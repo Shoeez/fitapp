@@ -29,7 +29,7 @@
 .heroName {
   font-size: var(--fs-xl);
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.005em;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -176,7 +176,7 @@
 .restTime {
   font-size: 28px;
   font-weight: 600;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.005em;
   line-height: 1.1;
 }
 .restBtns {
@@ -196,5 +196,5 @@
 .sumNum {
   font-size: var(--fs-xl);
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.005em;
 }

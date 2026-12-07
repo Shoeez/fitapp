@@ -33,7 +33,7 @@
 .routineName {
   font-size: var(--fs-xl);
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.005em;
   margin-bottom: 2px;
 }
 .routineActions {

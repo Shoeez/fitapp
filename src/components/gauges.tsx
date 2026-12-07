@@ -97,7 +97,7 @@ export function TickGauge({
         <circle cx={knob[0]} cy={knob[1]} r="8.5" fill="#fff" />
         <circle cx={knob[0]} cy={knob[1]} r="3.5" fill={over ? 'var(--pink)' : color} />
         {knobLabel && (() => {
-          const [lx, ly] = polar(c, c, rArc - 26, start + sweep * v)
+          const [lx, ly] = polar(c, c, rArc - 40, start + sweep * v)
           return (
             <text x={lx} y={ly} fill="#fff" fontSize="17" fontWeight="600" textAnchor="middle" dominantBaseline="middle">
               {knobLabel}

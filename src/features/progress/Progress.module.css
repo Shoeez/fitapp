@@ -17,13 +17,11 @@
   margin: var(--s2) 0 var(--s6);
 }
 .mesh {
-  height: min(60vw, 228px);
-  aspect-ratio: 200 / 446;
-  margin-top: -6px;
-  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.5));
+  height: min(58vw, 220px);
+  aspect-ratio: 320 / 880;
+  margin-top: -4px;
 }
-.mesh svg {
-  width: 100%;
+.mesh > div {
   height: 100%;
 }
 .end {
@@ -130,8 +128,9 @@
 }
 .driveNum {
   font-size: 26px;
-  font-weight: 300;
-  letter-spacing: -0.03em;
+  font-weight: 600;
+  font-family: var(--font-num);
+  letter-spacing: -0.005em;
 }
 .driveUnit {
   font-size: 12px;
@@ -148,7 +147,7 @@
   white-space: nowrap;
 }
 .delta[data-bad] {
-  color: var(--pink);
+  color: var(--text-2);
 }
 .deltaFlat {
   font-size: 12px;
@@ -158,9 +157,8 @@
   margin-top: var(--s8);
 }
 .kicker {
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: var(--fs-md);
+  font-weight: 600;
   color: var(--text-2);
 }
 .trendNum {
@@ -169,8 +167,9 @@
   gap: 8px;
   margin-top: 6px;
   font-size: 44px;
-  font-weight: 250;
-  letter-spacing: -0.04em;
+  font-weight: 600;
+  font-family: var(--font-num);
+  letter-spacing: -0.005em;
   line-height: 1.05;
 }
 .trendNum span:last-child {
@@ -215,12 +214,13 @@
   width: 8px;
   height: 12px;
   border-radius: 3px;
-  background: rgba(120, 170, 210, 0.35);
+  background: rgba(255, 255, 255, 0.12);
 }
 .chartNum {
   font-size: 34px;
-  font-weight: 300;
-  letter-spacing: -0.04em;
+  font-weight: 600;
+  font-family: var(--font-num);
+  letter-spacing: -0.005em;
   margin: 6px 0 2px;
 }
 .month {

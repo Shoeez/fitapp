@@ -1,0 +1,41 @@
+<!doctype html><html><head><style>html,body{margin:0;background:transparent}</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script></head>
+<body><script type="module">
+import * as THREE from 'three'
+window.draw = ({ pos, idx, W, H, mode, tint }) => {
+  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true })
+  r.setSize(W, H); r.setPixelRatio(1); r.setClearColor(0, 0)
+  r.outputColorSpace = THREE.SRGBColorSpace
+  r.toneMapping = THREE.ACESFilmicToneMapping
+  r.toneMappingExposure = 1.05
+  document.body.appendChild(r.domElement)
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  g.setIndex(idx)
+  g.computeVertexNormals()
+  g.computeBoundingBox()
+  const bb = g.boundingBox, c = new THREE.Vector3(); bb.getCenter(c)
+  g.translate(-c.x, -c.y, -c.z)
+  const h = bb.max.y - bb.min.y
+  const s = new THREE.Scene()
+  const mat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(tint), roughness: 0.55, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.6, sheen: 0.4, sheenRoughness: 0.8, sheenColor: new THREE.Color('#ffffff') })
+  const m = new THREE.Mesh(g, mat); s.add(m)
+  if (mode === 'mesh') {
+    const w = new THREE.LineSegments(new THREE.WireframeGeometry(g), new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.07 }))
+    s.add(w)
+  }
+  s.add(new THREE.HemisphereLight('#ffffff', '#1a1a1e', 0.25))
+  const key = new THREE.DirectionalLight('#fff6ee', 2.8); key.position.set(-5, 6, 5); s.add(key)
+  const fill = new THREE.DirectionalLight('#dfe8ff', 0.25); fill.position.set(5, 1, 4); s.add(fill)
+  const rimL = new THREE.DirectionalLight('#ffffff', 2.2); rimL.position.set(-6, 3, -5); s.add(rimL)
+  const rimR = new THREE.DirectionalLight('#ffffff', 2.2); rimR.position.set(6, 3, -5); s.add(rimR)
+  const top = new THREE.DirectionalLight('#ffffff', 0.8); top.position.set(0, 10, 0); s.add(top)
+  const pad = 1.02
+  const halfH = (h / 2) * pad, halfW = halfH * (W / H)
+  const cam = new THREE.OrthographicCamera(-halfW, halfW, halfH, -halfH, 0.1, 100)
+  cam.position.set(0, 0.2, 30); cam.lookAt(0, 0, 0)
+  r.render(s, cam)
+  return r.domElement.toDataURL('image/png')
+}
+window.ready = true
+</script></body></html>

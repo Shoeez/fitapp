@@ -19,7 +19,7 @@ export default function ExercisePage() {
       />
       {e ? (
         <>
-          <h1 style={{ fontSize: 30, fontWeight: 650, letterSpacing: '-0.03em', lineHeight: 1.1, margin: '-8px 0 18px' }}>{e.name}</h1>
+          <h1 style={{ fontSize: 28, fontWeight: 700, lineHeight: 1.15, margin: '-8px 0 18px' }}>{e.name}</h1>
           <ExerciseInfo exercise={e} />
         </>
       ) : (

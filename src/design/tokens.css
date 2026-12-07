@@ -1,19 +1,19 @@
 :root {
   /* surfaces */
-  --bg: #0b0b0c;
-  --surface: #151517;
-  --surface-2: #1d1d20;
-  --surface-3: #27272b;
-  --hairline: rgba(255, 255, 255, 0.06);
-  --glass: linear-gradient(160deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.035) 50%, rgba(255, 255, 255, 0.025) 100%);
-  --glass-line: rgba(255, 255, 255, 0.08);
-  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  --hairline-strong: rgba(255, 255, 255, 0.1);
+  --bg: #000;
+  --surface: #1c1c1e;
+  --surface-2: #2c2c2e;
+  --surface-3: #3a3a3c;
+  --hairline: rgba(255, 255, 255, 0.08);
+  --glass: #1c1c1e;
+  --glass-line: transparent;
+  --glass-shadow: none;
+  --hairline-strong: rgba(255, 255, 255, 0.12);
 
   /* text */
-  --text: #f4f4f6;
-  --text-2: rgba(244, 244, 246, 0.6);
-  --text-3: rgba(244, 244, 246, 0.36);
+  --text: #fff;
+  --text-2: rgba(235, 235, 245, 0.6);
+  --text-3: rgba(235, 235, 245, 0.3);
 
   /* accent and domain tints */
   --accent: #ff7a45;
@@ -25,22 +25,24 @@
   --food: #9cc59b;
   --good: #5ed38b;
   --teal: #5fd4e6;
-  --gold: #e8c27a;
+  --gold: #e9b86c;
   --pink: #f2a6b0;
   --protein: #f2a6b0;
   --carbs: #e8c27a;
   --fatc: #8fb8f0;
   --bad: #ff6b6b;
+  --over: #c7c7cc;
 
   /* type */
-  --font: 'Geist', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Helvetica Neue', sans-serif;
+  --font-num: ui-rounded, 'SF Pro Rounded', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --fs-xs: 12px;
   --fs-sm: 13px;
   --fs-md: 15px;
   --fs-lg: 17px;
   --fs-xl: 22px;
   --fs-title: 34px;
-  --fs-num: 44px;
+  --fs-num: 48px;
 
   /* spacing */
   --s1: 4px;
@@ -50,13 +52,13 @@
   --s5: 20px;
   --s6: 24px;
   --s8: 32px;
-  --gutter: 20px;
+  --gutter: 16px;
 
   /* shape */
-  --r-sm: 12px;
-  --r-md: 18px;
-  --r-lg: 22px;
-  --r-xl: 26px;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 18px;
+  --r-xl: 20px;
   --r-pill: 999px;
 
   /* safe areas */

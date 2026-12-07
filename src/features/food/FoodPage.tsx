@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { AnimatePresence, motion } from 'motion/react'
 import { CalendarDays, ChevronLeft, ChevronRight, Minus, Plus, Trash2 } from 'lucide-react'
@@ -25,6 +25,8 @@ export default function FoodPage() {
   const [date, setDate] = useState(dayKey())
   const [weekOff, setWeekOff] = useState(0)
   const [dir, setDir] = useState(0)
+  const [view, setView] = useState<'left' | 'eaten'>(() => (localStorage.getItem('kcal-view') === 'eaten' ? 'eaten' : 'left'))
+  useEffect(() => localStorage.setItem('kcal-view', view), [view])
   const [adding, setAdding] = useState<MealType | null | false>(false)
   const [editing, setEditing] = useState<FoodEntry | null>(null)
   const [editServings, setEditServings] = useState(1)
@@ -92,7 +94,7 @@ export default function FoodPage() {
       return over ? `${fmtNumber(-left)} over the ${fmtNumber(target)} target.` : `${fmtNumber(Math.round(tot.kcal))} eaten of ${fmtNumber(target)}. A solid day.`
     }
     if (!tot.kcal) return streak > 1 ? `You've been on target ${streak} days in a row. Keep it going.` : `Your target is ${fmtNumber(target)} for a steady deficit.`
-    if (over) return 'Over today. One day won’t undo a week, just reset tomorrow.'
+    if (over) return `${fmtNumber(-left)} past the target. Your weekly average matters more than one day.`
     return streak > 1 ? `${fmtNumber(Math.round(tot.kcal))} eaten so far. On target ${streak} days in a row.` : `${fmtNumber(Math.round(tot.kcal))} eaten of ${fmtNumber(target)} so far.`
   })()
 
@@ -157,14 +159,24 @@ export default function FoodPage() {
         </AnimatePresence>
       </div>
 
-      <Reveal i={0} className={st.hero} key={date}>
-        <div className={st.kicker}>{over ? 'Calories over' : isToday ? 'Calories left' : fmtDate(new Date(date + 'T12:00'), { weekday: 'long' })}</div>
-        <div className={st.heroNum} data-over={over || undefined}>
-          <Num value={isToday || over ? Math.abs(left) : Math.round(tot.kcal)} />
-          <span>{isToday || over ? 'kcal' : 'kcal eaten'}</span>
+      <section className={st.hero}>
+        <div className={st.heroHead}>
+          <div className={st.kicker}>{isToday ? 'Today' : fmtDate(new Date(date + 'T12:00'), { weekday: 'long', month: 'short', day: 'numeric' })}</div>
+          <div className={st.seg} role="tablist" aria-label="Show calories">
+            {(['left', 'eaten'] as const).map((m) => (
+              <button key={m} type="button" role="tab" aria-selected={view === m} onClick={() => setView(m)}>
+                {view === m && <motion.span layoutId="kcal-seg" className={st.segOn} transition={{ type: 'spring', bounce: 0.15, duration: 0.35 }} />}
+                <span>{m === 'left' ? 'Remaining' : 'Consumed'}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className={st.heroNum}>
+          <Num value={view === 'left' ? Math.abs(left) : Math.round(tot.kcal)} />
+          <span>{view === 'left' ? (over ? 'kcal over' : 'kcal left') : 'kcal eaten'}</span>
         </div>
         <p className={st.heroSentence}>{sentence}</p>
-      </Reveal>
+      </section>
 
       <Reveal i={1}>
         <div className={cx(ui.card, st.trend)}>
@@ -233,7 +245,7 @@ export default function FoodPage() {
                   zones={[
                     { to: m.goal * 0.9, color: 'rgba(255,255,255,0.22)' },
                     { to: m.goal * 1.15, color: m.color },
-                    { to: m.goal * 1.4, color: 'var(--pink)' },
+                    { to: m.goal * 1.4, color: 'var(--over)' },
                   ]}
                 />
               </div>

@@ -9,35 +9,10 @@ export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Bool
 
 export type Tone = 'dawn' | 'dusk' | 'sage' | 'graphite' | 'ember'
 
-const TONES: Record<Tone, string> = {
-  // teal and gold corners, like a sunrise behind the header
-  dawn: 'radial-gradient(75% 55% at 0% 0%, rgba(64, 128, 150, 0.42), transparent 70%), radial-gradient(70% 55% at 100% 4%, rgba(176, 138, 70, 0.42), transparent 70%)',
-  // navy to amber
-  dusk: 'radial-gradient(110% 60% at 10% 0%, rgba(46, 70, 130, 0.62), transparent 70%), radial-gradient(60% 45% at 95% 45%, rgba(196, 128, 44, 0.38), transparent 70%)',
-  sage: 'radial-gradient(90% 60% at 100% 0%, rgba(118, 164, 116, 0.38), transparent 70%), radial-gradient(60% 40% at 0% 30%, rgba(80, 120, 90, 0.22), transparent 70%)',
-  graphite: 'radial-gradient(90% 50% at 50% -10%, rgba(120, 130, 160, 0.22), transparent 70%)',
-  ember: 'radial-gradient(90% 55% at 90% 0%, rgba(255, 122, 69, 0.26), transparent 70%), radial-gradient(70% 45% at 0% 10%, rgba(90, 80, 160, 0.22), transparent 70%)',
-}
-
-export function Page({ children, bare, tone }: { children: ReactNode; bare?: boolean; tone?: Tone }) {
+// tone is kept for call sites, pages are plain black like the system apps
+export function Page({ children, bare }: { children: ReactNode; bare?: boolean; tone?: Tone }) {
   return (
-    <motion.main
-      className={cx(s.page, bare && s.pageBare)}
-      style={{ position: 'relative', isolation: 'isolate' }}
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ type: 'spring', stiffness: 260, damping: 30 }}
-    >
-      {tone && (
-        <motion.div
-          className={s.atmos}
-          style={{ background: TONES[tone] }}
-          aria-hidden
-          initial={{ opacity: 0, scale: 1.08 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.9, ease: [0.2, 0.8, 0.2, 1] }}
-        />
-      )}
+    <motion.main className={cx(s.page, bare && s.pageBare)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.18 }}>
       {children}
     </motion.main>
   )

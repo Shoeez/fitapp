@@ -11,6 +11,7 @@ import { TickGauge } from '../../components/gauges'
 import Body from '../../components/Body'
 import { Num, Reveal } from '../../components/motion'
 import { useProfile, totals } from '../../lib/profile'
+import { trendAt, weightTrend } from '../../lib/trend'
 import WeightSheet from '../../components/WeightSheet'
 import { DAY, dayKey, fmtDate, fmtMinutes, startOfDay, startOfWeek } from '../../lib/date'
 import { fmtCompact, fmtNumber, sessionDuration, sessionVolume, sessionsByDay, weekSummary } from '../../lib/stats'
@@ -92,7 +93,8 @@ export default function ProgressPage() {
   const latest = weights?.[weights.length - 1]
   const start = profile?.startWeightLbs ?? weights?.[0]?.lbs ?? 0
   const goal = profile?.goalWeightLbs ?? start
-  const current = latest?.lbs ?? start
+  const trend = useMemo(() => weightTrend(weights ?? []), [weights])
+  const current = trend.length ? round1(trend[trend.length - 1].trend) : start
   const lost = round1(start - current)
   // dial runs from goal (left) to a little above start (right)
   const lo = Math.min(goal, current) - 2
@@ -101,7 +103,8 @@ export default function ProgressPage() {
   const pct = start > goal ? Math.max(0, Math.min(100, Math.round(((start - current) / (start - goal)) * 100))) : 0
   const loggedToday = latest && latest.date === dayKey()
   const weekAgo = weights?.filter((w) => w.at <= Date.now() - 6 * DAY).pop()
-  const weekChange = latest && weekAgo ? round1(latest.lbs - weekAgo.lbs) : null
+  const trendWeekAgo = trendAt(trend, Date.now() - 7 * DAY)
+  const weekChange = trend.length && weekAgo && trendWeekAgo !== null ? round1(current - trendWeekAgo) : null
   const sinceLabel = profile ? fmtDate(profile.createdAt, { month: 'short', day: 'numeric' }) : ''
 
   const groups = useMemo(() => {
@@ -129,7 +132,7 @@ export default function ProgressPage() {
         title={
           <div className={st.title}>
             <div>Body Weight</div>
-            <span>As of {fmtDate(latest?.at ?? Date.now(), { month: 'short', day: 'numeric' })}</span>
+            <span>Trend as of {fmtDate(latest?.at ?? Date.now(), { month: 'short', day: 'numeric' })}</span>
           </div>
         }
         right={
@@ -160,7 +163,7 @@ export default function ProgressPage() {
           }
         >
           <motion.div className={st.mesh} initial={{ opacity: 0, y: 24, scale: 0.94 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 110, damping: 18, delay: 0.15 }}>
-            <Body variant="mesh" color="#7fd1c7" highlight={profile?.focus?.includes('belly') ? [{ x: 100, y: 190, r: 26 }] : undefined} />
+            <Body sex={profile?.sex} />
           </motion.div>
         </TickGauge>
         <motion.div className={st.pill} initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 20, delay: 0.5 }}>
@@ -233,7 +236,7 @@ export default function ProgressPage() {
       {weights && weights.length > 0 && profile && (
         <Reveal i={3}>
           <div className={cx(ui.card, st.trend)}>
-            <div className={st.kicker}>Weekly trend</div>
+            <div className={st.kicker}>Trend weight, last 7 days</div>
             <div className={st.trendNum}>
               {weekChange === null ? '—' : <Num value={weekChange} format={(n) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n).toFixed(1)}`} />}
               <span>lbs this week</span>
@@ -255,7 +258,7 @@ export default function ProgressPage() {
             />
             <div className={st.legend}>
               <span>
-                <i className={st.lgLine} /> Weight
+                <i className={st.lgLine} /> Trend
               </span>
               <span>
                 <i className={st.lgDash} /> Plan

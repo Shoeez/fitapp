@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useNavigate } from 'react-router-dom'
-import { Check, ChevronLeft, Droplet, Dumbbell, Beef, Sparkles } from 'lucide-react'
+import { Check, ChevronLeft, Droplet, Dumbbell, Beef } from 'lucide-react'
 import { db, uid } from '../../db/db'
 import { replaceRoutines } from '../../db/seed'
 import type { Equipment, Profile, Sex } from '../../db/types'
@@ -366,33 +366,20 @@ export default function Onboarding() {
     screen = (
       <div className={st.intro}>
         <div className={st.introStage}>
-          {[0, 1, 2].map((r) => (
-            <motion.span
-              key={r}
-              className={st.ring}
-              style={{ width: `${62 + r * 18}%`, height: `${20 + r * 6}%` }}
-              initial={{ opacity: 0, scale: 0.6 }}
-              animate={{ opacity: 1, scale: 1, rotate: r % 2 ? -8 : 8 }}
-              transition={{ type: 'spring', stiffness: 80, damping: 14, delay: 0.3 + r * 0.12 }}
-            />
-          ))}
-          <motion.div className={st.introBody} initial={{ opacity: 0, y: 30, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 90, damping: 16 }}>
-            <Body variant="glow" color="#ffb08a" highlight={[{ x: 100, y: 200, r: 30 }]} />
+          <motion.div className={st.introBody} initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ type: 'spring', bounce: 0, duration: 0.9 }}>
+            <Body sex="female" />
           </motion.div>
-          <div className={st.orbitDots}>
-            {[0, 1, 2].map((k) => (
-              <span key={k} style={{ animationDelay: `${-k * 3}s` }} />
-            ))}
-          </div>
+          <motion.div className={st.introBody} initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ type: 'spring', bounce: 0, duration: 0.9, delay: 0.08 }}>
+            <Body sex="male" />
+          </motion.div>
         </div>
-        <Reveal i={4}>
-          <p className={st.introKicker}>FITAPP</p>
-          <h1 className={st.introTitle}>A plan that fits your body and your habits</h1>
+        <Reveal i={0}>
+          <h1 className={st.introTitle}>Lose weight with a plan built from your numbers</h1>
         </Reveal>
-        <Reveal i={6}>
-          <p className={st.introSub}>A few quick questions and we will set your calories, protein, water and workouts. About a minute, and it all stays on this phone.</p>
+        <Reveal i={1}>
+          <p className={st.introSub}>Eleven questions set your calorie target, protein, water and workouts. It takes about a minute and nothing leaves this phone.</p>
         </Reveal>
-        <Reveal i={8}>
+        <Reveal i={2}>
           <Button variant="accent" block onClick={() => setStep(1)}>
             Get started
           </Button>
@@ -483,9 +470,7 @@ export default function Onboarding() {
         {(tips.length > 0 || focusNote) && (
           <Reveal i={7}>
             <div className={cx(ui.card, st.tips)}>
-              <div className={st.tipsHead}>
-                <Sparkles size={16} /> Built around you
-              </div>
+              <div className={st.tipsHead}>From your answers</div>
               {focusNote && <p>Belly and face fat come off as your overall body fat drops. The deficit does that work, workouts protect your muscle.</p>}
               {tips.map((tip) => (
                 <p key={tip}>{tip}</p>
