@@ -1829,7 +1829,7 @@
   "mistakes": [
    "Landing stiff-legged"
   ],
-  "kind": "cardio"
+  "kind": "time"
  },
  {
   "id": "rope-jumping",
@@ -1859,7 +1859,7 @@
    "Jumping too high",
    "Swinging from the shoulders"
   ],
-  "kind": "cardio"
+  "kind": "time"
  },
  {
   "id": "walking-treadmill",

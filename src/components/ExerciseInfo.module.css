@@ -14,8 +14,9 @@
 .stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  background: var(--surface);
-  border-radius: var(--r-lg);
+  background: var(--glass);
+  border: 1px solid var(--glass-line);
+  border-radius: var(--r-xl);
   padding: var(--s4) var(--s5);
 }
 .stats > div + div {

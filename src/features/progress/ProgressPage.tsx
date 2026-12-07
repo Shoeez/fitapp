@@ -4,7 +4,10 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronRight, Flame, Plus, Scale } from 'lucide-react'
 import { db } from '../../db/db'
 import { Button, Chips, Empty, Header, Page, Section, ui, cx } from '../../components/ui'
-import { Bars, DotCalendar, Spark } from '../../components/charts'
+import { Bars, DotCalendar } from '../../components/charts'
+import { WeightTrend } from '../../components/WeightTrend'
+import { useProfile } from '../../lib/profile'
+import { startOfDay } from '../../lib/date'
 import WeightSheet from '../../components/WeightSheet'
 import { DAY, fmtDate, fmtMinutes, relativeDay, startOfWeek } from '../../lib/date'
 import { fmtCompact, fmtNumber, sessionDuration, sessionVolume, sessionsByDay, weekStreak, weekSummary } from '../../lib/stats'
@@ -20,6 +23,7 @@ const METRICS: { id: Metric; label: string }[] = [
 
 export default function ProgressPage() {
   const settings = useSettings()
+  const profile = useProfile()
   const sessions = useLiveQuery(() => db.sessions.where('status').equals('done').reverse().sortBy('startedAt'), [])
   const weights = useLiveQuery(() => db.weights.orderBy('at').toArray(), [])
   const [metric, setMetric] = useState<Metric>('count')
@@ -58,7 +62,7 @@ export default function ProgressPage() {
   }, [list])
 
   return (
-    <Page>
+    <Page tone="dusk">
       <Header title="Progress" />
 
       <div className={st.stats}>
@@ -118,9 +122,17 @@ export default function ProgressPage() {
             <Plus size={15} /> Log
           </Button>
         </div>
-        {weights && weights.length > 1 && (
-          <div style={{ marginTop: 16 }}>
-            <Spark values={weights.slice(-30).map((w) => w.lbs)} />
+        {weights && weights.length > 0 && profile && (
+          <div style={{ marginTop: 18 }}>
+            <WeightTrend
+              weights={weights}
+              workoutDays={[...new Set(list.map((s) => startOfDay(s.startedAt).getTime() + 12 * 3600 * 1000))]}
+              goal={profile.goalWeightLbs}
+              paceLbs={profile.paceLbs}
+            />
+            <div className={ui.rowSub} style={{ marginTop: 10 }}>
+              Goal {profile.goalWeightLbs} lbs · dashed line is your planned pace
+            </div>
           </div>
         )}
       </div>

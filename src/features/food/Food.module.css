@@ -1,0 +1,250 @@
+.dates {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: var(--s4);
+}
+.date {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 0 8px;
+  border-radius: 18px;
+  border: 1px solid transparent;
+  min-width: 0;
+}
+.date:disabled {
+  opacity: 0.35;
+}
+.dateOn {
+  background: var(--glass);
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.dateName {
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+.dateOn .dateName {
+  color: var(--text);
+}
+.dateNum {
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  color: var(--text-2);
+}
+.dateOn .dateNum {
+  color: var(--text);
+}
+.dateDot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: transparent;
+}
+.dateDot[data-state='ok'] {
+  background: var(--food);
+}
+.dateDot[data-state='over'] {
+  background: var(--pink);
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  margin: var(--s2) 0 var(--s4);
+}
+.heroSide {
+  text-align: center;
+  min-width: 0;
+}
+.heroSideNum {
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.heroNum {
+  font-size: 44px;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1.05;
+  margin-top: 4px;
+}
+@media (max-width: 350px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 0;
+  }
+  .heroSideNum {
+    font-size: var(--fs-lg);
+  }
+}
+
+.macros {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.macro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: var(--s5) var(--s3) var(--s4);
+  text-align: center;
+}
+.macro > div:nth-of-type(2) {
+  width: 78%;
+}
+.macroLabel {
+  font-weight: 500;
+}
+.macroVal {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.macroVal span {
+  color: var(--text-3);
+  font-weight: 400;
+}
+
+.water {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  margin-top: 10px;
+  padding: var(--s4);
+}
+
+.meal {
+  margin-top: var(--s6);
+}
+.mealHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0 var(--s1) var(--s2);
+}
+.mealHead h2 {
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.mealCard {
+  padding: 0;
+  overflow: hidden;
+}
+.entry {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  width: 100%;
+  text-align: left;
+  padding: 14px var(--s5);
+  border-bottom: 1px solid var(--hairline);
+}
+.entry:active {
+  background: rgba(255, 255, 255, 0.04);
+}
+.addRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 16px var(--s5);
+  color: var(--text-2);
+  font-weight: 500;
+}
+.addRow:active {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.foodList {
+  display: flex;
+  flex-direction: column;
+}
+.foodRow {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: 12px 2px;
+  text-align: left;
+  border-bottom: 1px solid var(--hairline);
+  width: 100%;
+}
+.foodKcal {
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.foodKcal::after {
+  content: ' kcal';
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+  font-weight: 400;
+}
+.groupLabel {
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  margin: 4px 0 4px;
+}
+.pickedName {
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+.pickedKcal {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: var(--s5) 0 var(--s3);
+}
+.pickedKcal span {
+  font-size: 56px;
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+.pickedKcal small {
+  color: var(--text-2);
+  font-size: var(--fs-lg);
+}
+.macroRow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.macroRow div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.macroRow span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.macroRow b {
+  color: var(--text);
+  font-weight: 600;
+}
+.servingsRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  margin-top: var(--s5);
+  padding-top: var(--s4);
+  border-top: 1px solid var(--hairline);
+}
+.customGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 10px;
+}

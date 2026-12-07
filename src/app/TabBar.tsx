@@ -1,9 +1,10 @@
 import { NavLink } from 'react-router-dom'
-import { Dumbbell, LayoutGrid, LineChart } from 'lucide-react'
+import { Apple, Dumbbell, LayoutGrid, LineChart } from 'lucide-react'
 import st from './TabBar.module.css'
 
 const TABS = [
   { to: '/', label: 'Today', icon: LayoutGrid, end: true },
+  { to: '/food', label: 'Food', icon: Apple, end: false },
   { to: '/train', label: 'Train', icon: Dumbbell, end: false },
   { to: '/progress', label: 'Progress', icon: LineChart, end: false },
 ]

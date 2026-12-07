@@ -1,0 +1,230 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { ChevronLeft, Globe, Search } from 'lucide-react'
+import { FOODS, type Food } from '../../data/foods'
+import type { MealType } from '../../db/types'
+import { Button, Chips, IconButton, Sheet, Stepper, cx, ui } from '../../components/ui'
+import { addFood, recentFoods } from '../../lib/profile'
+import { searchOpenFoodFacts } from '../../lib/off'
+import listSt from '../../components/ExerciseList.module.css'
+import st from './Food.module.css'
+
+export const MEALS: { id: MealType; label: string }[] = [
+  { id: 'breakfast', label: 'Breakfast' },
+  { id: 'lunch', label: 'Lunch' },
+  { id: 'dinner', label: 'Dinner' },
+  { id: 'snack', label: 'Snacks' },
+]
+
+const mealForNow = (): MealType => {
+  const h = new Date().getHours()
+  return h < 11 ? 'breakfast' : h < 16 ? 'lunch' : h < 21 ? 'dinner' : 'snack'
+}
+
+type Mode = 'search' | 'recent' | 'custom'
+
+export default function AddFoodSheet({ open, onClose, date, meal: initialMeal }: { open: boolean; onClose: () => void; date: string; meal?: MealType }) {
+  const [meal, setMeal] = useState<MealType>(initialMeal ?? mealForNow())
+  const [mode, setMode] = useState<Mode>('search')
+  const [q, setQ] = useState('')
+  const [picked, setPicked] = useState<Food | null>(null)
+  const [servings, setServings] = useState(1)
+  const [recent, setRecent] = useState<Food[]>([])
+  const [online, setOnline] = useState<Food[] | null>(null)
+  const [onlineState, setOnlineState] = useState<'idle' | 'loading' | 'error'>('idle')
+  const [custom, setCustom] = useState({ name: '', kcal: '', protein: '', carbs: '', fat: '' })
+  const abort = useRef<AbortController | null>(null)
+
+  useEffect(() => {
+    if (!open) return
+    setMeal(initialMeal ?? mealForNow())
+    setMode('search')
+    setQ('')
+    setPicked(null)
+    setOnline(null)
+    setOnlineState('idle')
+    setCustom({ name: '', kcal: '', protein: '', carbs: '', fat: '' })
+    recentFoods().then((r) => setRecent(r.map((f) => ({ name: f.name, serving: f.serving, kcal: f.kcal, protein: f.protein, carbs: f.carbs, fat: f.fat, group: 'Recent' }))))
+  }, [open, initialMeal])
+
+  const local = useMemo(() => {
+    const n = q.trim().toLowerCase()
+    if (!n) return FOODS.slice(0, 40)
+    const words = n.split(/\s+/)
+    return FOODS.filter((f) => words.every((w) => f.name.toLowerCase().includes(w) || f.group.toLowerCase().includes(w)))
+  }, [q])
+
+  const searchOnline = async () => {
+    abort.current?.abort()
+    const c = new AbortController()
+    abort.current = c
+    setOnlineState('loading')
+    try {
+      const t = setTimeout(() => c.abort(), 12000)
+      setOnline(await searchOpenFoodFacts(q.trim(), c.signal))
+      clearTimeout(t)
+      setOnlineState('idle')
+    } catch {
+      setOnlineState('error')
+    }
+  }
+
+  const pick = (f: Food) => {
+    setPicked(f)
+    setServings(1)
+  }
+
+  const save = async (f: Food, n: number) => {
+    await addFood({ date, meal, name: f.name, serving: f.serving, servings: n, kcal: f.kcal, protein: f.protein, carbs: f.carbs, fat: f.fat })
+    onClose()
+  }
+
+  const rows = (list: Food[]) => (
+    <div className={st.foodList}>
+      {list.map((f, i) => (
+        <button key={`${f.name}-${i}`} type="button" className={st.foodRow} onClick={() => pick(f)}>
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <div className={ui.rowTitle}>{f.name}</div>
+            <div className={ui.rowSub}>
+              {f.serving} · P {Math.round(f.protein)} · C {Math.round(f.carbs)} · F {Math.round(f.fat)}
+            </div>
+          </div>
+          <div className={cx(st.foodKcal, 'num')}>{f.kcal}</div>
+        </button>
+      ))}
+    </div>
+  )
+
+  const n = (v: string) => Math.max(0, Number(v) || 0)
+
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={picked ? '' : 'Add food'}
+      action={
+        picked ? (
+          <IconButton aria-label="Back to search" onClick={() => setPicked(null)} style={{ width: 36, height: 36 }}>
+            <ChevronLeft size={18} />
+          </IconButton>
+        ) : undefined
+      }
+    >
+      {picked ? (
+        <div>
+          <h2 className={st.pickedName}>{picked.name}</h2>
+          <p className={ui.muted}>{picked.serving} per serving</p>
+          <div className={st.pickedKcal}>
+            <span className="num">{Math.round(picked.kcal * servings)}</span>
+            <small>kcal</small>
+          </div>
+          <div className={st.macroRow}>
+            <div>
+              <span style={{ background: 'var(--protein)' }} />
+              Protein <b className="num">{Math.round(picked.protein * servings)}g</b>
+            </div>
+            <div>
+              <span style={{ background: 'var(--carbs)' }} />
+              Carbs <b className="num">{Math.round(picked.carbs * servings)}g</b>
+            </div>
+            <div>
+              <span style={{ background: 'var(--fatc)' }} />
+              Fat <b className="num">{Math.round(picked.fat * servings)}g</b>
+            </div>
+          </div>
+          <div className={st.servingsRow}>
+            <span>Servings</span>
+            <Stepper value={servings} min={0.25} max={10} step={0.25} onChange={setServings} format={(v) => (v % 1 ? v.toFixed(2).replace(/0$/, '') : v)} />
+          </div>
+          <div style={{ margin: '18px 0' }}>
+            <Chips items={MEALS} value={meal} onChange={setMeal} />
+          </div>
+          <Button variant="accent" block onClick={() => save(picked, servings)}>
+            Add to {MEALS.find((m) => m.id === meal)?.label.toLowerCase()}
+          </Button>
+        </div>
+      ) : (
+        <>
+          <div style={{ marginBottom: 12 }}>
+            <Chips
+              items={[
+                { id: 'search', label: 'Search' },
+                { id: 'recent', label: 'Recent' },
+                { id: 'custom', label: 'Quick add' },
+              ]}
+              value={mode}
+              onChange={(m) => setMode(m as Mode)}
+            />
+          </div>
+          {mode === 'search' && (
+            <>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  ;(document.activeElement as HTMLElement)?.blur()
+                }}
+              >
+                <label className={listSt.search} style={{ marginBottom: 12 }}>
+                  <Search size={18} />
+                  <input type="search" placeholder="Eggs, rice, pizza…" value={q} onChange={(e) => setQ(e.target.value)} enterKeyHint="search" autoCorrect="off" />
+                </label>
+              </form>
+              {rows(local)}
+              {q.trim().length > 1 && (
+                <div style={{ marginTop: 16 }}>
+                  {online === null ? (
+                    <Button variant="secondary" block onClick={searchOnline} disabled={onlineState === 'loading'}>
+                      <Globe size={17} /> {onlineState === 'loading' ? 'Searching…' : `Search packaged foods for “${q.trim()}”`}
+                    </Button>
+                  ) : online.length ? (
+                    <>
+                      <div className={st.groupLabel}>Packaged foods · Open Food Facts</div>
+                      {rows(online)}
+                    </>
+                  ) : (
+                    <p className={ui.muted} style={{ textAlign: 'center' }}>
+                      No packaged foods found.
+                    </p>
+                  )}
+                  {onlineState === 'error' && (
+                    <p className={ui.muted} style={{ textAlign: 'center', marginTop: 8 }}>
+                      Couldn’t reach the food database. Check your connection or use Quick add.
+                    </p>
+                  )}
+                </div>
+              )}
+            </>
+          )}
+          {mode === 'recent' && (recent.length ? rows(recent) : <p className={ui.muted} style={{ textAlign: 'center', padding: 24 }}>Foods you log show up here for one-tap re-logging.</p>)}
+          {mode === 'custom' && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                if (!custom.name.trim() || !custom.kcal) return
+                save({ name: custom.name.trim(), serving: '1 serving', kcal: n(custom.kcal), protein: n(custom.protein), carbs: n(custom.carbs), fat: n(custom.fat), group: 'Custom' }, 1)
+              }}
+            >
+              <label className={ui.field}>
+                <span className={ui.fieldLabel}>Name</span>
+                <input className={ui.input} value={custom.name} onChange={(e) => setCustom({ ...custom, name: e.target.value })} placeholder="e.g. Mom’s chicken pasta" />
+              </label>
+              <div className={st.customGrid}>
+                {(['kcal', 'protein', 'carbs', 'fat'] as const).map((k) => (
+                  <label key={k} className={ui.field}>
+                    <span className={ui.fieldLabel}>{k === 'kcal' ? 'Calories' : `${k[0].toUpperCase()}${k.slice(1)} (g)`}</span>
+                    <input className={ui.input} inputMode="decimal" value={custom[k]} onChange={(e) => setCustom({ ...custom, [k]: e.target.value.replace(/[^\d.]/g, '') })} placeholder="0" />
+                  </label>
+                ))}
+              </div>
+              <div style={{ marginBottom: 16 }}>
+                <Chips items={MEALS} value={meal} onChange={setMeal} />
+              </div>
+              <Button type="submit" variant="accent" block disabled={!custom.name.trim() || !custom.kcal}>
+                Add
+              </Button>
+            </form>
+          )}
+        </>
+      )}
+    </Sheet>
+  )
+}

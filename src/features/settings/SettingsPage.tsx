@@ -7,11 +7,13 @@ import { importBackup, requestPersist, shareBackup, storageStatus } from '../../
 import { relativeDay } from '../../lib/date'
 import { fmtNumber } from '../../lib/stats'
 import { isStandalone } from '../../lib/platform'
+import { saveProfile, useTargets } from '../../lib/profile'
 import st from './Settings.module.css'
 
 export default function SettingsPage() {
   const nav = useNavigate()
   const s = useSettings()
+  const { profile, weight, t } = useTargets()
   const [name, setName] = useState<string | null>(null)
   const [height, setHeight] = useState<string | null>(null)
   const [persisted, setPersisted] = useState<boolean | null>(null)
@@ -29,7 +31,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <Page>
+    <Page tone="graphite">
       <BarHeader
         left={
           <IconButton aria-label="Back" onClick={() => nav(-1)}>
@@ -38,6 +40,37 @@ export default function SettingsPage() {
         }
         title="Settings"
       />
+
+      {profile && t && (
+        <Section title="Your plan">
+          <div className={ui.card}>
+            <div className={st.kv} style={{ borderTop: 0 }}>
+              <span className={ui.muted}>Daily calories</span>
+              <span className="num">{fmtNumber(t.kcal)} kcal</span>
+            </div>
+            <div className={st.kv}>
+              <span className={ui.muted}>Protein</span>
+              <span className="num">{t.protein} g</span>
+            </div>
+            <div className={st.kv}>
+              <span className={ui.muted}>Current to goal</span>
+              <span className="num">
+                {weight} → {profile.goalWeightLbs} lbs
+              </span>
+            </div>
+            <div className={st.kv}>
+              <span className={ui.muted}>Pace</span>
+              <span>{profile.paceLbs} lb / week</span>
+            </div>
+            <p className={ui.rowSub} style={{ margin: '8px 0 14px' }}>
+              Targets update automatically as you log your weight.
+            </p>
+            <Button variant="secondary" block onClick={() => nav('/welcome')}>
+              Redo setup
+            </Button>
+          </div>
+        </Section>
+      )}
 
       <Section title="Profile">
         <div className={ui.card}>
@@ -63,7 +96,9 @@ export default function SettingsPage() {
               onBlur={() => {
                 if (height === null) return
                 const n = Number(height)
-                saveSettings({ heightCm: n >= 100 && n <= 250 ? n : null }).then(() => setHeight(null))
+                const ok = n >= 100 && n <= 250
+                if (ok && profile) saveProfile({ ...profile, heightCm: n })
+                saveSettings({ heightCm: ok ? n : null }).then(() => setHeight(null))
               }}
               placeholder="e.g. 178"
             />

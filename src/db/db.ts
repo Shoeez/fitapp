@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie'
-import type { Routine, Session, WaterDay, WeightEntry } from './types'
+import type { FoodEntry, Routine, Session, WaterDay, WeightEntry } from './types'
 
 export interface KV {
   key: string
@@ -12,6 +12,7 @@ class FitDB extends Dexie {
   water!: Table<WaterDay, string>
   weights!: Table<WeightEntry, string>
   kv!: Table<KV, string>
+  food!: Table<FoodEntry, string>
 
   constructor() {
     super('fitapp')
@@ -21,6 +22,9 @@ class FitDB extends Dexie {
       water: 'date',
       weights: 'id, date, at',
       kv: 'key',
+    })
+    this.version(2).stores({
+      food: 'id, date, at, name',
     })
   }
 }

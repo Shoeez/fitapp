@@ -82,6 +82,38 @@ export interface WeightEntry {
   at: number
 }
 
+export type Sex = 'male' | 'female'
+export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack'
+export type Equipment = 'gym' | 'dumbbells' | 'bodyweight'
+
+export interface Profile {
+  sex: Sex
+  age: number
+  heightCm: number
+  startWeightLbs: number
+  goalWeightLbs: number
+  activity: number // multiplier, 1.2 to 1.725
+  paceLbs: number // target loss per week
+  focus: string[]
+  habits: string[]
+  equipment: Equipment
+  createdAt: number
+}
+
+export interface FoodEntry {
+  id: string
+  date: string
+  meal: MealType
+  name: string
+  serving: string
+  servings: number
+  kcal: number // per serving
+  protein: number
+  carbs: number
+  fat: number
+  at: number
+}
+
 export interface Settings {
   name: string
   heightCm: number | null

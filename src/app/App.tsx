@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { HashRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import TabBar from './TabBar'
 import UpdateToast from './UpdateToast'
 import ErrorBoundary from './ErrorBoundary'
@@ -12,6 +12,9 @@ import WorkoutPage from '../features/train/WorkoutPage'
 import ProgressPage from '../features/progress/ProgressPage'
 import SessionPage from '../features/progress/SessionPage'
 import SettingsPage from '../features/settings/SettingsPage'
+import FoodPage from '../features/food/FoodPage'
+import Onboarding from '../features/onboarding/Onboarding'
+import { useProfile } from '../lib/profile'
 
 function ScrollTop() {
   const { pathname } = useLocation()
@@ -21,17 +24,22 @@ function ScrollTop() {
   return null
 }
 
-const HIDE_TABS = [/^\/workout/, /^\/train\/routine/]
+const HIDE_TABS = [/^\/workout/, /^\/train\/routine/, /^\/welcome/]
 
 function Shell() {
   const { pathname } = useLocation()
   const showTabs = !HIDE_TABS.some((r) => r.test(pathname))
+  const profile = useProfile()
+  if (profile === undefined) return null
+  if (profile === null && pathname !== '/welcome') return <Navigate to="/welcome" replace />
   return (
     <>
       <ScrollTop />
       <ErrorBoundary key={pathname}>
         <Routes>
           <Route path="/" element={<TodayPage />} />
+          <Route path="/welcome" element={<Onboarding />} />
+          <Route path="/food" element={<FoodPage />} />
           <Route path="/train" element={<TrainPage />} />
           <Route path="/train/library" element={<LibraryPage />} />
           <Route path="/train/exercise/:id" element={<ExercisePage />} />

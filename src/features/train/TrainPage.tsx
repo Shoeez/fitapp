@@ -20,7 +20,7 @@ export default function TrainPage() {
   }
 
   return (
-    <Page>
+    <Page tone="graphite">
       <Header
         title="Train"
         actions={

@@ -105,7 +105,7 @@ for (eid, cat, sets, reps, rest, mistakes) in C:
         "images": imgs,
         "sets": sets, "reps": reps, "rest": rest,
         "mistakes": mistakes,
-        "kind": "cardio" if cat == "cardio" else ("time" if reps.endswith("s") or "s each" in reps else "reps"),
+        "kind": "cardio" if "min" in reps else ("time" if reps.endswith("s") or "s each" in reps else "reps"),
     })
 os.makedirs(os.path.join(ROOT, "src/data"), exist_ok=True)
 json.dump(out, open(os.path.join(ROOT, "src/data/exercises.json"), "w"), indent=1)

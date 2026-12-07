@@ -10,13 +10,14 @@
 .pageBare {
   padding-bottom: calc(var(--sab) + 32px);
 }
-.glow {
-  position: absolute;
+.atmos {
+  position: fixed;
   inset: 0 0 auto 0;
-  height: 380px;
+  height: 75vh;
   pointer-events: none;
   z-index: -1;
-  opacity: 0.9;
+  -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent);
+  mask-image: linear-gradient(to bottom, #000 35%, transparent);
 }
 .header {
   display: flex;
@@ -36,7 +37,7 @@
 }
 .title {
   font-size: var(--fs-title);
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.035em;
   line-height: 1.05;
 }
@@ -81,8 +82,10 @@
 
 /* card */
 .card {
-  background: var(--surface);
-  border-radius: var(--r-lg);
+  background: var(--glass);
+  border: 1px solid var(--glass-line);
+  box-shadow: var(--glass-shadow);
+  border-radius: var(--r-xl);
   padding: var(--s5);
   min-width: 0;
   position: relative;
@@ -99,7 +102,6 @@
 }
 .cardPress:active {
   transform: scale(0.985);
-  background: var(--surface-2);
 }
 .grid2 {
   display: grid;
@@ -202,7 +204,8 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: var(--surface-2);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -215,6 +218,7 @@
 }
 .iconBtnPlain {
   background: transparent;
+  border-color: transparent;
 }
 
 /* chips: horizontal scroller */
@@ -237,7 +241,7 @@
   height: 36px;
   padding: 0 16px;
   border-radius: var(--r-pill);
-  background: var(--surface);
+  background: rgba(255, 255, 255, 0.06);
   color: var(--text-2);
   font-size: var(--fs-sm);
   font-weight: 500;
@@ -250,7 +254,19 @@
 
 /* list rows */
 .list {
-  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.list > .row {
+  background: var(--glass);
+  border: 1px solid var(--glass-line);
+  box-shadow: var(--glass-shadow);
+  border-radius: var(--r-lg);
+}
+.listJoined {
+  background: var(--glass);
+  border: 1px solid var(--glass-line);
   border-radius: var(--r-lg);
   overflow: hidden;
 }
@@ -265,7 +281,7 @@
   position: relative;
   min-width: 0;
 }
-.row + .row::before {
+.listJoined .row + .row::before {
   content: '';
   position: absolute;
   top: 0;
@@ -310,10 +326,11 @@ a.row:active {
   flex-shrink: 0;
 }
 .iconCircle {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
-  background: var(--surface-2);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.06);
   display: inline-flex;
   align-items: center;
   justify-content: center;
