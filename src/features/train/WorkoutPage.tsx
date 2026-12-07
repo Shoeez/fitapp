@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { AnimatePresence, motion } from 'motion/react'
 import { Check, ChevronDown, Info, Minus, MoreHorizontal, Plus, Trash2 } from 'lucide-react'
 import { db } from '../../db/db'
 import { getExercise, imageUrl } from '../../db/exercises'
@@ -264,9 +265,12 @@ export default function WorkoutPage() {
                         }}
                         onFocus={(ev) => ev.target.select()}
                       />
-                      <button
+                      <motion.button
                         type="button"
                         className={st.doneBtn}
+                        whileTap={{ scale: 0.8 }}
+                        animate={set.done ? { scale: [1, 1.25, 1] } : { scale: 1 }}
+                        transition={{ type: 'spring', stiffness: 500, damping: 14 }}
                         aria-label={set.done ? `Undo set ${si + 1}` : `Complete set ${si + 1}`}
                         aria-pressed={set.done}
                         onPointerDown={(ev) => ev.preventDefault()}
@@ -280,8 +284,10 @@ export default function WorkoutPage() {
                           toggleDone(ei, si, patch)
                         }}
                       >
-                        <Check size={17} strokeWidth={2.6} />
-                      </button>
+                        <motion.span style={{ display: 'grid' }} animate={{ scale: set.done ? 1 : 0.85 }} transition={{ type: 'spring', stiffness: 600, damping: 16 }}>
+                          <Check size={17} strokeWidth={2.6} />
+                        </motion.span>
+                      </motion.button>
                     </div>
                   )
                 })}
@@ -304,9 +310,18 @@ export default function WorkoutPage() {
       </div>
       {restLeft > 0 && <div style={{ height: 96 }} aria-hidden />}
 
+      <AnimatePresence>
       {session.restEndsAt && restLeft > 0 && (
-        <div className={st.rest} role="timer" aria-live="off">
-          <div className={st.restBar} style={{ transform: `scaleX(${Math.min(1, restLeft / restTotal)})` }} />
+        <motion.div
+          className={st.rest}
+          role="timer"
+          aria-live="off"
+          initial={{ y: '100%' }}
+          animate={{ y: 0 }}
+          exit={{ y: '100%' }}
+          transition={{ type: 'spring', stiffness: 380, damping: 34 }}
+        >
+          <motion.div className={st.restBar} animate={{ scaleX: Math.min(1, restLeft / restTotal) }} transition={{ type: 'spring', stiffness: 90, damping: 20 }} />
           <div className={st.restInner}>
             <div style={{ minWidth: 0 }}>
               <div className={ui.rowSub}>Rest</div>
@@ -324,8 +339,9 @@ export default function WorkoutPage() {
               </Button>
             </div>
           </div>
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       <ExercisePicker open={picker} onClose={() => setPicker(false)} onDone={addExercises} />
 

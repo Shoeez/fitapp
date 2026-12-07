@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import { motion } from 'motion/react'
+import { useSpringNumber } from '../lib/motion'
 
 const polar = (cx: number, cy: number, r: number, deg: number) => {
   const a = ((deg - 90) * Math.PI) / 180
@@ -22,7 +24,11 @@ export function TickGauge({
   children,
   left,
   right,
+  mark,
+  knobLabel,
 }: {
+  mark?: { value: number; label?: string }
+  knobLabel?: string
   value: number
   size?: number
   sweep?: number
@@ -32,7 +38,7 @@ export function TickGauge({
   left?: ReactNode
   right?: ReactNode
 }) {
-  const v = Math.max(0, Math.min(1, value))
+  const v = Math.max(0, Math.min(1, useSpringNumber(Math.max(0, Math.min(1, value)), { stiffness: 60, damping: 16 })))
   const c = size / 2
   const start = -sweep / 2
   const end = sweep / 2
@@ -73,8 +79,31 @@ export function TickGauge({
         })}
         <path d={arcPath(c, c, rArc, start, end)} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="2" />
         {v > 0.005 && <path d={arcPath(c, c, rArc, start, start + sweep * v)} fill="none" stroke={`url(#${id})`} strokeWidth="3" strokeLinecap="round" />}
-        <circle cx={knob[0]} cy={knob[1]} r="8" fill="#fff" />
+        {mark && (() => {
+          const m = Math.max(0, Math.min(1, mark.value))
+          const [mx, my] = polar(c, c, rArc, start + sweep * m)
+          const [lx, ly] = polar(c, c, rArc - 22, start + sweep * m)
+          return (
+            <g>
+              <circle cx={mx} cy={my} r="5.5" fill={color} />
+              {mark.label && (
+                <text x={lx} y={ly} fill="#fff" fontSize="12" fontWeight="600" textAnchor="middle" dominantBaseline="middle">
+                  {mark.label}
+                </text>
+              )}
+            </g>
+          )
+        })()}
+        <circle cx={knob[0]} cy={knob[1]} r="8.5" fill="#fff" />
         <circle cx={knob[0]} cy={knob[1]} r="3.5" fill={over ? 'var(--pink)' : color} />
+        {knobLabel && (() => {
+          const [lx, ly] = polar(c, c, rArc - 26, start + sweep * v)
+          return (
+            <text x={lx} y={ly} fill="#fff" fontSize="17" fontWeight="600" textAnchor="middle" dominantBaseline="middle">
+              {knobLabel}
+            </text>
+          )
+        })()}
       </svg>
       <div style={{ position: 'absolute', inset: '22% 0 auto 0', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>{children}</div>
       {(left || right) && (
@@ -89,7 +118,7 @@ export function TickGauge({
 
 // smooth half-ring like the macro and demographic gauges
 export function Arc({ value, size = 120, stroke = 8, color = '#fff', track = 'rgba(255,255,255,0.1)', children }: { value: number; size?: number; stroke?: number; color?: string; track?: string; children?: ReactNode }) {
-  const v = Math.max(0, Math.min(1, value))
+  const v = Math.max(0, Math.min(1, useSpringNumber(Math.max(0, Math.min(1, value)), { stiffness: 60, damping: 16 })))
   const c = size / 2
   const r = c - stroke
   const sweep = 260
@@ -111,7 +140,50 @@ export function MiniBar({ value, color }: { value: number; color: string }) {
   const v = Math.max(0, Math.min(1, value))
   return (
     <div style={{ height: 6, borderRadius: 3, background: 'rgba(255,255,255,0.1)', overflow: 'hidden' }}>
-      <div style={{ width: `${v * 100}%`, height: '100%', borderRadius: 3, background: color, transition: 'width 0.5s var(--ease)' }} />
+      <motion.div
+        initial={{ scaleX: 0 }}
+        animate={{ scaleX: v }}
+        transition={{ type: 'spring', stiffness: 120, damping: 20 }}
+        style={{ width: '100%', height: '100%', borderRadius: 3, background: color, transformOrigin: 'left' }}
+      />
+    </div>
+  )
+}
+
+// segmented range bar with a triangle marker, like a sleep quality scale
+export function RangeBar({ value, max, zones, labels }: { value: number; max: number; zones: { to: number; color: string }[]; labels?: string[] }) {
+  const pos = Math.max(0, Math.min(1, value / max))
+  return (
+    <div>
+      <div style={{ position: 'relative', height: 16 }}>
+        <motion.div
+          initial={{ left: '0%' }}
+          animate={{ left: `${pos * 100}%` }}
+          transition={{ type: 'spring', stiffness: 120, damping: 18 }}
+          style={{ position: 'absolute', top: 0, width: 0, height: 0, marginLeft: -6, borderLeft: '6px solid transparent', borderRight: '6px solid transparent', borderTop: '8px solid #fff' }}
+        />
+      </div>
+      <div style={{ display: 'flex', gap: 4 }}>
+        {zones.map((z, i) => {
+          const from = i ? zones[i - 1].to : 0
+          const w = ((z.to - from) / max) * 100
+          const active = pos * max >= from && (pos * max < z.to || i === zones.length - 1)
+          return <div key={i} style={{ width: `${w}%`, height: 6, borderRadius: 3, background: z.color, opacity: active ? 1 : 0.3, transition: 'opacity 0.3s' }} />
+        })}
+      </div>
+      {labels && (
+        <div style={{ display: 'flex', marginTop: 6, fontSize: 11, color: 'var(--text-3)' }}>
+          {labels.map((l, i) => {
+            const from = i ? zones[i - 1].to : 0
+            const w = ((zones[i].to - from) / max) * 100
+            return (
+              <span key={l} style={{ width: `${w}%`, textAlign: 'center' }}>
+                {l}
+              </span>
+            )
+          })}
+        </div>
+      )}
     </div>
   )
 }

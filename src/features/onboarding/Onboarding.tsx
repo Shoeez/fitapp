@@ -1,11 +1,14 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
 import { useNavigate } from 'react-router-dom'
-import { Check, ChevronLeft } from 'lucide-react'
+import { Check, ChevronLeft, Droplet, Dumbbell, Beef, Sparkles } from 'lucide-react'
 import { db, uid } from '../../db/db'
 import { replaceRoutines } from '../../db/seed'
 import type { Equipment, Profile, Sex } from '../../db/types'
 import { Button, IconButton, Page, cx, ui } from '../../components/ui'
-import { TickGauge } from '../../components/gauges'
+import Body from '../../components/Body'
+import { Num, Reveal } from '../../components/motion'
+import { spring } from '../../lib/motion'
 import { saveProfile } from '../../lib/profile'
 import { saveSettings } from '../../lib/settings'
 import { ACTIVITY, PACES, bmi, targets, weeksToGoal } from '../../lib/plan'
@@ -55,38 +58,123 @@ interface Draft {
   equipment: Equipment | null
 }
 
-function NumberField({ value, onChange, unit, placeholder }: { value: string; onChange: (v: string) => void; unit: string; placeholder: string }) {
+const TICK = 12
+
+// horizontal scroll ruler with a typed value above it
+function Ruler({ value, onChange, min, max, unit, note }: { value: string; onChange: (v: string) => void; min: number; max: number; unit: string; note?: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const n = Number(value)
+  const lastEmit = useRef(n)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (el && n >= min && n <= max) el.scrollLeft = (n - min) * TICK
+    // only on mount, scrolling drives the value afterwards
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const onScroll = () => {
+    const el = ref.current
+    if (!el) return
+    const v = Math.max(min, Math.min(max, min + Math.round(el.scrollLeft / TICK)))
+    if (v !== lastEmit.current) {
+      lastEmit.current = v
+      onChange(String(v))
+    }
+  }
+  const typed = (raw: string) => {
+    const v = raw.replace(/[^\d]/g, '').slice(0, 3)
+    onChange(v)
+    const x = Number(v)
+    if (x >= min && x <= max && ref.current) {
+      lastEmit.current = x
+      ref.current.scrollLeft = (x - min) * TICK
+    }
+  }
+  const count = max - min + 1
   return (
-    <label className={st.numField}>
-      <input
-        inputMode="decimal"
-        value={value}
-        placeholder={placeholder}
-        onChange={(e) => onChange(e.target.value.replace(',', '.').replace(/[^\d.]/g, '').slice(0, 5))}
-        autoFocus
-        className="num"
-      />
-      <span>{unit}</span>
-    </label>
+    <div className={st.ruler}>
+      <label className={st.rulerValue}>
+        <input inputMode="numeric" value={value} onChange={(e) => typed(e.target.value)} onFocus={(e) => e.target.select()} className="num" aria-label={unit} style={{ width: `${Math.max(2, value.length) + 0.3}ch` }} />
+        <span>{unit}</span>
+      </label>
+      <div className={st.rulerNote}>{note}</div>
+      <div className={st.rulerTrack}>
+        <div className={st.rulerScroll} ref={ref} onScroll={onScroll}>
+          <span className={st.rulerPad} />
+          {Array.from({ length: count }, (_, i) => {
+            const v = min + i
+            const major = v % 10 === 0
+            const mid = v % 5 === 0
+            return (
+              <span key={v} className={st.tick} data-major={major || undefined} data-mid={mid || undefined}>
+                {major && <em>{v}</em>}
+              </span>
+            )
+          })}
+          <span className={st.rulerPad} />
+        </div>
+        <motion.span className={st.rulerNeedle} layoutId="needle" />
+      </div>
+    </div>
   )
 }
 
 function Option({ on, onClick, children, sub }: { on: boolean; onClick: () => void; children: ReactNode; sub?: string }) {
   return (
-    <button type="button" className={cx(st.option, on && st.optionOn)} onClick={onClick} aria-pressed={on}>
+    <motion.button type="button" className={cx(st.option, on && st.optionOn)} onClick={onClick} aria-pressed={on} whileTap={{ scale: 0.97 }} transition={spring}>
       <div style={{ minWidth: 0, flex: 1 }}>
         <div className={st.optionLabel}>{children}</div>
         {sub && <div className={ui.rowSub}>{sub}</div>}
       </div>
-      <span className={cx(st.radio, on && st.radioOn)}>{on && <Check size={14} strokeWidth={3} />}</span>
-    </button>
+      <span className={cx(st.radio, on && st.radioOn)}>
+        <AnimatePresence>
+          {on && (
+            <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} transition={{ type: 'spring', stiffness: 600, damping: 18 }} style={{ display: 'grid' }}>
+              <Check size={14} strokeWidth={3} />
+            </motion.span>
+          )}
+        </AnimatePresence>
+      </span>
+    </motion.button>
   )
+}
+
+function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <motion.button type="button" layout className={cx(st.chip, on && st.chipOn)} onClick={onClick} aria-pressed={on} whileTap={{ scale: 0.93 }} transition={spring}>
+      <AnimatePresence initial={false}>
+        {on && (
+          <motion.span initial={{ width: 0, opacity: 0 }} animate={{ width: 18, opacity: 1 }} exit={{ width: 0, opacity: 0 }} transition={spring} style={{ display: 'inline-flex', overflow: 'hidden' }}>
+            <Check size={14} strokeWidth={3} />
+          </motion.span>
+        )}
+      </AnimatePresence>
+      {children}
+    </motion.button>
+  )
+}
+
+const TIPS: Record<string, string> = {
+  eggs: 'Eggs are a great start. Two give you 12 g of protein for about 140 calories.',
+  'skip-breakfast': 'Skipping breakfast is fine. Just make lunch protein heavy so you are not starving by 4pm.',
+  'rice-bread': 'Keep rice or bread to one fist sized portion per meal and fill the rest with protein and veg.',
+  delivery: 'Log a delivery order before you place it. Seeing the number first changes what you pick.',
+  'fast-food': 'At fast food spots, a grilled option and no sugary drink usually saves 400 to 600 calories.',
+  'sugary-drinks': 'Swapping one soda a day for a zero sugar one saves about 1,000 calories a week.',
+  'sweet-coffee': 'Each sugar packet is about 16 calories. Cutting two a day adds up to a pound in 3 months.',
+  'late-snacks': 'Eat dinner a little later or plan a small protein snack so the night craving has an answer.',
+  cook: 'Cooking at home is your biggest edge. Weigh oil, it is the easiest 200 calories to miss.',
+  water: 'Already drinking water is a big win. A glass before each meal helps you feel full sooner.',
 }
 
 export default function Onboarding() {
   const nav = useNavigate()
-  const [step, setStep] = useState(0)
-  const [d, setD] = useState<Draft>({ name: '', sex: null, age: '', height: '', weight: '', goal: '', focus: [], activity: null, pace: 1, habits: [], equipment: null })
+  const [step, setStepRaw] = useState(0)
+  const [dir, setDir] = useState(1)
+  const setStep = (n: number) => {
+    setDir(n > step ? 1 : -1)
+    setStepRaw(n)
+  }
+  const [d, setD] = useState<Draft>({ name: '', sex: null, age: '28', height: '170', weight: '190', goal: '', focus: [], activity: null, pace: 1, habits: [], equipment: null })
   const set = (patch: Partial<Draft>) => setD((x) => ({ ...x, ...patch }))
   const toggle = (k: 'focus' | 'habits', id: string) => set({ [k]: d[k].includes(id) ? d[k].filter((x) => x !== id) : [...d[k], id] } as Partial<Draft>)
 
@@ -108,17 +196,19 @@ export default function Onboarding() {
     }
   }, [d])
 
+  const first = d.name.trim() || 'friend'
   const steps: { key: string; title: string; sub?: string; valid: boolean; body: ReactNode }[] = [
     {
       key: 'name',
-      title: 'What should we call you?',
+      title: 'First, what should we call you?',
+      sub: 'This plan is built around you, so let’s start with your name.',
       valid: d.name.trim().length > 0,
       body: <input className={cx(ui.input, st.bigInput)} value={d.name} onChange={(e) => set({ name: e.target.value })} placeholder="First name" autoFocus maxLength={24} autoComplete="given-name" />,
     },
     {
       key: 'sex',
-      title: 'Your sex',
-      sub: 'Used only to estimate how many calories your body burns.',
+      title: `Nice to meet you, ${first}.`,
+      sub: 'Which sex should we use for your calorie math? It only changes how we estimate what your body burns.',
       valid: !!d.sex,
       body: (
         <div className={st.options}>
@@ -131,33 +221,54 @@ export default function Onboarding() {
         </div>
       ),
     },
-    { key: 'age', title: 'How old are you?', valid: num(d.age) >= 14 && num(d.age) <= 100, body: <NumberField value={d.age} onChange={(v) => set({ age: v })} unit="years" placeholder="25" /> },
-    { key: 'height', title: 'How tall are you?', valid: num(d.height) >= 120 && num(d.height) <= 230, body: <NumberField value={d.height} onChange={(v) => set({ height: v })} unit="cm" placeholder="175" /> },
+    {
+      key: 'age',
+      title: `How old are you, ${first}?`,
+      sub: 'Metabolism slows a little each decade, so this tunes your target.',
+      valid: num(d.age) >= 14 && num(d.age) <= 100,
+      body: <Ruler value={d.age} onChange={(v) => set({ age: v })} min={14} max={100} unit="years" />,
+    },
+    {
+      key: 'height',
+      title: 'How tall are you?',
+      sub: 'Drag the ruler or tap the number to type.',
+      valid: num(d.height) >= 120 && num(d.height) <= 230,
+      body: <Ruler value={d.height} onChange={(v) => set({ height: v })} min={120} max={230} unit="cm" note={`about ${Math.floor(num(d.height) / 30.48)}′${Math.round((num(d.height) / 2.54) % 12)}″`} />,
+    },
     {
       key: 'weight',
-      title: 'What do you weigh now?',
+      title: 'What do you weigh today?',
       sub: 'Your best guess is fine. You can update it any time.',
       valid: num(d.weight) >= 70 && num(d.weight) <= 700,
-      body: <NumberField value={d.weight} onChange={(v) => set({ weight: v })} unit="lbs" placeholder="190" />,
+      body: <Ruler value={d.weight} onChange={(v) => set({ weight: v })} min={80} max={500} unit="lbs" />,
     },
     {
       key: 'goal',
-      title: 'What weight are you aiming for?',
+      title: 'Where do you want to get to?',
       sub: d.height && num(d.goal) ? `That is a BMI of ${bmi(num(d.height), num(d.goal)).toFixed(1)}. A healthy range is about 18.5 to 25.` : 'Pick a first milestone. You can always set a new one later.',
       valid: num(d.goal) >= 70 && num(d.goal) < num(d.weight) + 50,
-      body: <NumberField value={d.goal} onChange={(v) => set({ goal: v })} unit="lbs" placeholder={d.weight ? String(Math.round(num(d.weight) * 0.9)) : '170'} />,
+      body: (
+        <Ruler
+          value={d.goal}
+          onChange={(v) => set({ goal: v })}
+          min={80}
+          max={500}
+          unit="lbs"
+          note={num(d.goal) && num(d.weight) > num(d.goal) ? <span style={{ color: 'var(--accent)' }}>{num(d.weight) - num(d.goal)} lbs to lose</span> : undefined}
+        />
+      ),
     },
     {
       key: 'focus',
-      title: 'What do you most want to lose?',
+      title: `What do you most want to lose, ${first}?`,
       sub: 'Fat comes off the whole body, not one spot, so no exercise targets a single area. Losing overall fat is what slims your face and stomach. We will track your waist so you can see the change.',
       valid: d.focus.length > 0,
       body: (
         <div className={st.chips}>
           {FOCUS.map((f) => (
-            <button key={f.id} type="button" className={cx(st.chip, d.focus.includes(f.id) && st.chipOn)} onClick={() => toggle('focus', f.id)} aria-pressed={d.focus.includes(f.id)}>
+            <Chip key={f.id} on={d.focus.includes(f.id)} onClick={() => toggle('focus', f.id)}>
               {f.label}
-            </button>
+            </Chip>
           ))}
         </div>
       ),
@@ -194,22 +305,22 @@ export default function Onboarding() {
     },
     {
       key: 'habits',
-      title: 'What does your eating look like?',
-      sub: 'Pick everything that sounds like you. This shapes your tips.',
+      title: 'What does a normal food day look like?',
+      sub: 'No judgement. Pick everything that sounds like you and your tips will be built around it.',
       valid: true,
       body: (
         <div className={st.chips}>
           {HABITS.map((f) => (
-            <button key={f.id} type="button" className={cx(st.chip, d.habits.includes(f.id) && st.chipOn)} onClick={() => toggle('habits', f.id)} aria-pressed={d.habits.includes(f.id)}>
+            <Chip key={f.id} on={d.habits.includes(f.id)} onClick={() => toggle('habits', f.id)}>
               {f.label}
-            </button>
+            </Chip>
           ))}
         </div>
       ),
     },
     {
       key: 'equipment',
-      title: 'Where will you train?',
+      title: `Last one, ${first}. Where will you train?`,
       sub: 'Your starter routines are built around this.',
       valid: !!d.equipment,
       body: (
@@ -224,6 +335,12 @@ export default function Onboarding() {
     },
   ]
 
+  const next = () => {
+    const nextKey = steps[step]?.key
+    if (nextKey === 'goal' && !d.goal) set({ goal: String(Math.round(num(d.weight) * 0.9)) })
+    setStep(step + 1)
+  }
+
   const finish = async () => {
     if (!profile) return
     const t = targets(profile, profile.startWeightLbs)
@@ -236,104 +353,166 @@ export default function Onboarding() {
     nav('/', { replace: true })
   }
 
-  // intro
-  if (step === 0)
-    return (
-      <Page tone="dawn" bare>
-        <div className={st.intro}>
-          <div className={st.introGauge}>
-            <TickGauge value={0.68}>
-              <span className={st.introKicker}>Day one</span>
-            </TickGauge>
-          </div>
-          <h1 className={st.introTitle}>Let’s build your plan</h1>
-          <p className={st.introSub}>A few questions to set your calorie target, protein, water and workouts. It takes about a minute and stays on this phone.</p>
-          <Button variant="primary" block onClick={() => setStep(1)}>
-            Get started
-          </Button>
-        </div>
-      </Page>
-    )
+  const slide = {
+    initial: (dr: number) => ({ x: dr * 70, opacity: 0, filter: 'blur(6px)' }),
+    animate: { x: 0, opacity: 1, filter: 'blur(0px)' },
+    exit: (dr: number) => ({ x: dr * -70, opacity: 0, filter: 'blur(6px)', pointerEvents: 'none' as const }),
+  }
 
   const i = step - 1
-  // plan summary
-  if (i >= steps.length && profile) {
+  let screen: ReactNode
+
+  if (step === 0) {
+    screen = (
+      <div className={st.intro}>
+        <div className={st.introStage}>
+          {[0, 1, 2].map((r) => (
+            <motion.span
+              key={r}
+              className={st.ring}
+              style={{ width: `${62 + r * 18}%`, height: `${20 + r * 6}%` }}
+              initial={{ opacity: 0, scale: 0.6 }}
+              animate={{ opacity: 1, scale: 1, rotate: r % 2 ? -8 : 8 }}
+              transition={{ type: 'spring', stiffness: 80, damping: 14, delay: 0.3 + r * 0.12 }}
+            />
+          ))}
+          <motion.div className={st.introBody} initial={{ opacity: 0, y: 30, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 90, damping: 16 }}>
+            <Body variant="glow" color="#ffb08a" highlight={[{ x: 100, y: 200, r: 30 }]} />
+          </motion.div>
+          <div className={st.orbitDots}>
+            {[0, 1, 2].map((k) => (
+              <span key={k} style={{ animationDelay: `${-k * 3}s` }} />
+            ))}
+          </div>
+        </div>
+        <Reveal i={4}>
+          <p className={st.introKicker}>FITAPP</p>
+          <h1 className={st.introTitle}>A plan that fits your body and your habits</h1>
+        </Reveal>
+        <Reveal i={6}>
+          <p className={st.introSub}>A few quick questions and we will set your calories, protein, water and workouts. About a minute, and it all stays on this phone.</p>
+        </Reveal>
+        <Reveal i={8}>
+          <Button variant="accent" block onClick={() => setStep(1)}>
+            Get started
+          </Button>
+        </Reveal>
+      </div>
+    )
+  } else if (i >= steps.length && profile) {
     const t = targets(profile, profile.startWeightLbs)
     const weeks = weeksToGoal(profile, profile.startWeightLbs, t.deficit)
     const goalDate = addDays(new Date(), weeks * 7)
-    return (
-      <Page tone="dawn" bare>
-        <div className={st.top}>
-          <IconButton aria-label="Back" onClick={() => setStep(step - 1)}>
-            <ChevronLeft size={22} />
-          </IconButton>
-        </div>
-        <p className={st.kicker}>Your plan, {d.name.trim()}</p>
-        <TickGauge value={t.kcal / t.tdee} color="var(--gold)">
-          <span className={cx(st.planNum, 'num')}>{fmtNumber(t.kcal)}</span>
-          <span className={ui.muted}>calories a day</span>
-        </TickGauge>
-        <p className={st.planLine}>
-          You burn about <b>{fmtNumber(t.tdee)}</b> a day. Eating {fmtNumber(t.kcal)} creates a {fmtNumber(t.deficit)} calorie deficit
-          {weeks > 0 && (
-            <>
-              , which reaches <b>{profile.goalWeightLbs} lbs</b> around <b>{fmtDate(goalDate, { month: 'long', year: 'numeric' })}</b>
-            </>
-          )}
-          .
-        </p>
-        {t.floored && <p className={cx(st.planLine, ui.faint)}>Your target is set at the safe minimum, so progress may be a little slower than the pace you picked.</p>}
-        <div className={st.planGrid}>
-          <div className={ui.card}>
-            <div className={ui.rowSub}>Protein</div>
-            <div className={cx(st.planSmall, 'num')}>
-              {t.protein}
-              <span className={ui.unit}>g</span>
-            </div>
+    const tips = d.habits.map((h) => TIPS[h]).filter(Boolean).slice(0, 3)
+    const focusNote = d.focus.includes('face') || d.focus.includes('belly')
+    screen = (
+      <div className={st.plan}>
+        <Reveal i={0}>
+          <p className={st.kicker}>Your plan, {first}</p>
+          <div className={st.planNum}>
+            <Num value={t.kcal} />
+            <span>kcal / day</span>
           </div>
-          <div className={ui.card}>
-            <div className={ui.rowSub}>Water</div>
-            <div className={cx(st.planSmall, 'num')}>
-              {(t.waterMl / 1000).toFixed(1)}
-              <span className={ui.unit}>L</span>
-            </div>
-          </div>
-          <div className={ui.card}>
-            <div className={ui.rowSub}>Workouts</div>
-            <div className={cx(st.planSmall, 'num')}>
-              4<span className={ui.unit}>/ week</span>
-            </div>
-          </div>
-        </div>
-        <Button variant="accent" block onClick={finish}>
-          Start my plan
-        </Button>
-        <p className={cx(ui.small, ui.faint)} style={{ textAlign: 'center', marginTop: 14 }}>
-          Estimates, not medical advice. Check with a doctor if you have a health condition.
-        </p>
-      </Page>
-    )
-  }
+          <p className={st.planLine}>
+            You burn about <b>{fmtNumber(t.tdee)}</b> a day. Eating {fmtNumber(t.kcal)} gives a steady {fmtNumber(t.deficit)} calorie deficit.
+          </p>
+        </Reveal>
 
-  const s = steps[i]
-  return (
-    <Page tone="dawn" bare>
-      <div className={st.top}>
-        <IconButton aria-label="Back" onClick={() => setStep(step - 1)}>
-          <ChevronLeft size={22} />
-        </IconButton>
-        <div className={st.progress}>
-          <span style={{ width: `${((i + 1) / steps.length) * 100}%` }} />
+        <Reveal i={2}>
+          <div className={cx(ui.card, st.journey)}>
+            <div className={st.journeyHead}>
+              <div>
+                <div className={st.jLabel}>Today</div>
+                <div className={st.jVal}>
+                  {profile.startWeightLbs}
+                  <span>lbs</span>
+                </div>
+              </div>
+              <div style={{ textAlign: 'right' }}>
+                <div className={st.jLabel}>{weeks > 0 ? fmtDate(goalDate, { month: 'short', year: 'numeric' }) : 'Goal'}</div>
+                <div className={st.jVal} style={{ color: 'var(--accent)' }}>
+                  {profile.goalWeightLbs}
+                  <span>lbs</span>
+                </div>
+              </div>
+            </div>
+            <svg viewBox="0 0 300 90" className={st.journeySvg} aria-hidden>
+              <defs>
+                <linearGradient id="jfill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stopColor="var(--accent)" stopOpacity="0.35" />
+                  <stop offset="1" stopColor="var(--accent)" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              <motion.path d="M8 14 C 80 20, 140 50, 292 76 L 292 90 L 8 90 Z" fill="url(#jfill)" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.9, duration: 0.6 }} />
+              <motion.path
+                d="M8 14 C 80 20, 140 50, 292 76"
+                fill="none"
+                stroke="var(--accent)"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                initial={{ pathLength: 0 }}
+                animate={{ pathLength: 1 }}
+                transition={{ duration: 1.4, delay: 0.35, ease: [0.3, 0.7, 0.2, 1] }}
+              />
+              <circle cx="8" cy="14" r="5" fill="#fff" />
+              <motion.circle cx="292" cy="76" r="6" fill="var(--accent)" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 400, damping: 12, delay: 1.6 }} />
+            </svg>
+            <div className={ui.rowSub}>
+              {weeks > 0 ? `About ${weeks} weeks at ${profile.paceLbs} lb a week` : 'You are already at your goal. We will help you hold it.'}
+            </div>
+          </div>
+        </Reveal>
+
+        <div className={st.planGrid}>
+          {[
+            { icon: Beef, label: 'Protein', value: t.protein, unit: 'g', color: 'var(--protein)' },
+            { icon: Droplet, label: 'Water', value: t.waterMl / 1000, unit: 'L', color: 'var(--water)', fmt: (n: number) => n.toFixed(1) },
+            { icon: Dumbbell, label: 'Workouts', value: 4, unit: '/ wk', color: 'var(--teal)' },
+          ].map((c, k) => (
+            <Reveal i={4 + k} key={c.label} className={cx(ui.card, st.planCard)}>
+              <c.icon size={18} color={c.color} />
+              <div className={ui.rowSub}>{c.label}</div>
+              <div className={st.planSmall}>
+                <Num value={c.value} format={c.fmt} />
+                <span>{c.unit}</span>
+              </div>
+            </Reveal>
+          ))}
         </div>
-        <span className={cx(ui.small, ui.faint, 'num')} style={{ width: 44, textAlign: 'right' }}>
-          {i + 1}/{steps.length}
-        </span>
+
+        {(tips.length > 0 || focusNote) && (
+          <Reveal i={7}>
+            <div className={cx(ui.card, st.tips)}>
+              <div className={st.tipsHead}>
+                <Sparkles size={16} /> Built around you
+              </div>
+              {focusNote && <p>Belly and face fat come off as your overall body fat drops. The deficit does that work, workouts protect your muscle.</p>}
+              {tips.map((tip) => (
+                <p key={tip}>{tip}</p>
+              ))}
+            </div>
+          </Reveal>
+        )}
+        {t.floored && <p className={cx(st.planLine, ui.faint)}>Your target is set at the safe minimum, so progress may be a little slower than the pace you picked.</p>}
+
+        <Reveal i={8} style={{ marginTop: 24 }}>
+          <Button variant="accent" block onClick={finish}>
+            Start my plan
+          </Button>
+          <p className={cx(ui.small, ui.faint)} style={{ textAlign: 'center', marginTop: 14 }}>
+            Estimates, not medical advice. Check with a doctor if you have a health condition.
+          </p>
+        </Reveal>
       </div>
+    )
+  } else {
+    const s = steps[i]
+    screen = (
       <form
         className={st.step}
         onSubmit={(e) => {
           e.preventDefault()
-          if (s.valid) setStep(step + 1)
+          if (s.valid) next()
         }}
       >
         <h1 className={st.q}>{s.title}</h1>
@@ -345,6 +524,33 @@ export default function Onboarding() {
           </Button>
         </div>
       </form>
+    )
+  }
+
+  return (
+    <Page tone="ember" bare>
+      {step > 0 && (
+        <div className={st.top}>
+          <IconButton aria-label="Back" onClick={() => setStep(step - 1)}>
+            <ChevronLeft size={22} />
+          </IconButton>
+          {i < steps.length && (
+            <>
+              <div className={st.progress}>
+                <motion.span animate={{ width: `${((i + 1) / steps.length) * 100}%` }} transition={{ type: 'spring', stiffness: 160, damping: 22 }} />
+              </div>
+              <span className={cx(ui.small, ui.faint, 'num')} style={{ width: 44, textAlign: 'right' }}>
+                {i + 1}/{steps.length}
+              </span>
+            </>
+          )}
+        </div>
+      )}
+      <AnimatePresence mode="popLayout" initial={false} custom={dir}>
+        <motion.div key={step} custom={dir} variants={slide} initial="initial" animate="animate" exit="exit" transition={{ type: 'spring', stiffness: 300, damping: 32 }}>
+          {screen}
+        </motion.div>
+      </AnimatePresence>
     </Page>
   )
 }

@@ -5,27 +5,171 @@
   justify-content: flex-end;
   padding-bottom: var(--s4);
 }
-.introGauge {
-  margin: auto 0 var(--s8);
+.introStage {
+  position: relative;
+  flex: 1;
+  min-height: 300px;
+  max-height: 460px;
+  display: grid;
+  place-items: center;
+  margin: var(--s4) 0 var(--s6);
+}
+.introBody {
+  height: 100%;
+  max-height: 420px;
+  aspect-ratio: 200 / 446;
+  filter: drop-shadow(0 0 30px rgba(255, 122, 69, 0.35));
+  z-index: 1;
+}
+.introBody svg {
+  width: 100%;
+  height: 100%;
+}
+.ring {
+  position: absolute;
+  left: 50%;
+  top: 58%;
+  translate: -50% -50%;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 160, 120, 0.22);
+}
+.orbitDots {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+.orbitDots span {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 10px 3px var(--accent);
+  offset-path: ellipse(40% 13% at 50% 58%);
+  animation: orbit 9s linear infinite;
+}
+@keyframes orbit {
+  to {
+    offset-distance: 100%;
+  }
 }
 .introKicker {
-  margin-top: 18%;
-  font-size: var(--fs-sm);
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--text-2);
+  font-size: 12px;
+  letter-spacing: 0.3em;
+  color: var(--accent);
+  margin-bottom: var(--s2);
 }
 .introTitle {
-  font-size: 40px;
-  font-weight: 600;
+  font-size: 36px;
+  font-weight: 500;
   letter-spacing: -0.04em;
-  line-height: 1.05;
+  line-height: 1.08;
   margin-bottom: var(--s3);
 }
 .introSub {
   color: var(--text-2);
-  font-size: var(--fs-lg);
-  margin-bottom: var(--s8);
+  font-size: var(--fs-md);
+  margin-bottom: var(--s6);
+}
+.ruler {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.rulerValue {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.rulerValue input {
+  min-width: 0;
+  background: none;
+  border: 0;
+  outline: none;
+  padding: 0;
+  font-size: 88px !important;
+  font-weight: 200;
+  letter-spacing: -0.05em;
+  text-align: center;
+  caret-color: var(--accent);
+  line-height: 1;
+}
+.rulerValue span {
+  font-size: 20px;
+  color: var(--text-2);
+}
+.rulerNote {
+  min-height: 22px;
+  margin-top: 6px;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.rulerTrack {
+  position: relative;
+  width: calc(100% + 2 * var(--gutter));
+  margin-top: var(--s6);
+}
+.rulerScroll {
+  display: flex;
+  align-items: flex-start;
+  height: 84px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 25%, #000 75%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 25%, #000 75%, transparent);
+  touch-action: pan-x;
+}
+.rulerScroll::-webkit-scrollbar {
+  display: none;
+}
+.rulerPad {
+  flex: 0 0 calc(50% - 6px);
+}
+.tick {
+  position: relative;
+  flex: 0 0 12px;
+  height: 22px;
+  scroll-snap-align: center;
+  display: flex;
+  justify-content: center;
+}
+.tick::before {
+  content: '';
+  width: 1.5px;
+  height: 100%;
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.28);
+}
+.tick[data-mid] {
+  height: 32px;
+}
+.tick[data-major] {
+  height: 42px;
+}
+.tick[data-major]::before {
+  background: rgba(255, 255, 255, 0.6);
+}
+.tick em {
+  position: absolute;
+  top: 52px;
+  font-style: normal;
+  font-size: 12px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+.rulerNeedle {
+  position: absolute;
+  left: 50%;
+  top: -6px;
+  width: 3px;
+  height: 56px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 12px var(--accent);
+  pointer-events: none;
 }
 .top {
   display: flex;
@@ -45,7 +189,6 @@
   height: 100%;
   background: #fff;
   border-radius: 2px;
-  transition: width 0.35s var(--ease);
 }
 .step {
   display: flex;
@@ -77,34 +220,6 @@
   border-radius: var(--r-md);
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid var(--glass-line);
-}
-.numField {
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 10px;
-  padding: var(--s6) 0;
-  border-bottom: 1px solid var(--hairline-strong);
-}
-.numField input {
-  width: 4.2ch;
-  min-width: 0;
-  background: none;
-  border: 0;
-  outline: none;
-  font-size: 72px !important;
-  font-weight: 600;
-  letter-spacing: -0.05em;
-  text-align: right;
-  caret-color: var(--accent);
-}
-.numField input::placeholder {
-  color: var(--text-3);
-}
-.numField span {
-  font-size: 22px;
-  color: var(--text-2);
-  width: 4.2ch;
 }
 .options {
   display: flex;
@@ -154,6 +269,8 @@
 }
 .chip {
   min-height: 44px;
+  display: inline-flex;
+  align-items: center;
   padding: 10px 16px;
   border-radius: var(--r-pill);
   background: var(--glass);
@@ -168,39 +285,106 @@
   border-color: #fff;
 }
 .kicker {
-  color: var(--text-2);
-  text-align: center;
-  margin-bottom: var(--s4);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.plan {
+  padding-bottom: var(--s6);
 }
 .planNum {
-  font-size: 56px;
-  font-weight: 600;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: var(--s2);
+  font-size: 76px;
+  font-weight: 200;
   letter-spacing: -0.05em;
   line-height: 1;
-  margin-top: 8%;
+}
+.planNum span:last-child {
+  font-size: var(--fs-md);
+  letter-spacing: 0;
+  color: var(--text-2);
+  font-weight: 400;
 }
 .planLine {
-  text-align: center;
   color: var(--text-2);
-  margin: var(--s4) 0;
+  margin: var(--s3) 0 var(--s5);
 }
 .planLine b {
   color: var(--text);
   font-weight: 600;
 }
+.journey {
+  padding-bottom: var(--s4);
+}
+.journeyHead {
+  display: flex;
+  justify-content: space-between;
+}
+.jLabel {
+  font-size: 12px;
+  color: var(--text-3);
+}
+.jVal {
+  font-size: 26px;
+  font-weight: 300;
+  letter-spacing: -0.03em;
+}
+.jVal span {
+  font-size: 13px;
+  color: var(--text-3);
+  margin-left: 4px;
+  letter-spacing: 0;
+}
+.journeySvg {
+  width: 100%;
+  height: auto;
+  margin: var(--s3) 0;
+  overflow: visible;
+}
 .planGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
-  margin: var(--s6) 0;
+  margin-top: 12px;
 }
-.planGrid > div {
+.planCard {
   padding: var(--s4);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 .planSmall {
-  font-size: 26px;
-  font-weight: 600;
+  font-size: 24px;
+  font-weight: 300;
   letter-spacing: -0.03em;
-  margin-top: 4px;
   white-space: nowrap;
+}
+.planSmall span:last-child {
+  font-size: 12px;
+  color: var(--text-3);
+  margin-left: 3px;
+  letter-spacing: 0;
+}
+.tips {
+  margin-top: 12px;
+}
+.tipsHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent);
+  font-weight: 600;
+  margin-bottom: var(--s2);
+}
+.tips p {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  padding: 10px 0;
+}
+.tips p + p {
+  border-top: 1px solid var(--hairline);
 }

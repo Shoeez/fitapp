@@ -1,6 +1,8 @@
-import { useEffect, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
+import { AnimatePresence, motion, useDragControls, type HTMLMotionProps, type PanInfo } from 'motion/react'
+import { spring } from '../lib/motion'
 import s from './ui.module.css'
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
@@ -19,10 +21,25 @@ const TONES: Record<Tone, string> = {
 
 export function Page({ children, bare, tone }: { children: ReactNode; bare?: boolean; tone?: Tone }) {
   return (
-    <main className={cx(s.page, bare && s.pageBare)} style={{ position: 'relative', isolation: 'isolate' }}>
-      {tone && <div className={s.atmos} style={{ background: TONES[tone] }} aria-hidden />}
+    <motion.main
+      className={cx(s.page, bare && s.pageBare)}
+      style={{ position: 'relative', isolation: 'isolate' }}
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ type: 'spring', stiffness: 260, damping: 30 }}
+    >
+      {tone && (
+        <motion.div
+          className={s.atmos}
+          style={{ background: TONES[tone] }}
+          aria-hidden
+          initial={{ opacity: 0, scale: 1.08 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.9, ease: [0.2, 0.8, 0.2, 1] }}
+        />
+      )}
       {children}
-    </main>
+    </motion.main>
   )
 }
 
@@ -62,7 +79,8 @@ export function Section({ title, link, children }: { title?: ReactNode; link?: R
   )
 }
 
-type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+type BtnProps = Omit<HTMLMotionProps<'button'>, 'children'> & {
+  children?: ReactNode
   variant?: 'primary' | 'accent' | 'secondary' | 'ghost' | 'danger'
   block?: boolean
   small?: boolean
@@ -70,11 +88,40 @@ type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 
 export function Button({ variant = 'primary', block, small, className, ...rest }: BtnProps) {
   const v = { primary: s.btnPrimary, accent: s.btnAccent, secondary: s.btnSecondary, ghost: s.btnGhost, danger: s.btnDanger }[variant]
-  return <button type="button" className={cx(s.btn, v, block && s.btnBlock, small && s.btnSm, className)} {...rest} />
+  return (
+    <motion.button
+      type="button"
+      whileTap={{ scale: 0.96 }}
+      transition={{ type: 'spring', stiffness: 600, damping: 30 }}
+      className={cx(s.btn, v, block && s.btnBlock, small && s.btnSm, className)}
+      {...rest}
+    />
+  )
 }
 
-export function IconButton({ plain, className, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { plain?: boolean }) {
-  return <button type="button" className={cx(s.iconBtn, plain && s.iconBtnPlain, className)} {...rest} />
+export function IconButton({ plain, className, ...rest }: Omit<HTMLMotionProps<'button'>, 'children'> & { plain?: boolean; children?: ReactNode }) {
+  return (
+    <motion.button
+      type="button"
+      whileTap={{ scale: 0.88 }}
+      transition={{ type: 'spring', stiffness: 600, damping: 28 }}
+      className={cx(s.iconBtn, plain && s.iconBtnPlain, className)}
+      {...rest}
+    />
+  )
+}
+
+// card that springs when pressed
+export function PressCard({ className, ...rest }: HTMLMotionProps<'button'>) {
+  return (
+    <motion.button
+      type="button"
+      whileTap={{ scale: 0.975 }}
+      transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+      className={cx(s.card, s.cardPress, className)}
+      {...rest}
+    />
+  )
 }
 
 export function Ring({
@@ -146,23 +193,46 @@ export function Sheet({
       window.removeEventListener('keydown', onKey)
     }
   }, [open, onClose])
-  if (!open) return null
+  const controls = useDragControls()
+  const onDragEnd = (_: unknown, info: PanInfo) => {
+    if (info.offset.y > 110 || info.velocity.y > 600) onClose()
+  }
   return createPortal(
-    <>
-      <div className={s.backdrop} onClick={onClose} />
-      <div className={s.sheet} role="dialog" aria-modal="true">
-        <div className={s.sheetHandle} />
-        <div className={s.sheetHead}>
-          <div className={s.sheetTitle}>{title}</div>
-          {action ?? (
-            <IconButton onClick={onClose} aria-label="Close" style={{ width: 36, height: 36 }}>
-              <X size={18} />
-            </IconButton>
-          )}
-        </div>
-        <div className={s.sheetBody}>{children}</div>
-      </div>
-    </>,
+    <AnimatePresence>
+      {open && (
+        <>
+          <motion.div className={s.backdrop} onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} />
+          <motion.div
+            className={s.sheet}
+            role="dialog"
+            aria-modal="true"
+            initial={{ y: '100%' }}
+            animate={{ y: 0 }}
+            exit={{ y: '100%' }}
+            transition={spring}
+            drag="y"
+            dragListener={false}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={{ top: 0.05, bottom: 0.9 }}
+            onDragEnd={onDragEnd}
+            dragControls={controls}
+          >
+            <div className={s.sheetGrab} onPointerDown={(e) => controls.start(e)} style={{ touchAction: 'none' }}>
+              <div className={s.sheetHandle} />
+            </div>
+            <div className={s.sheetHead} onPointerDown={(e) => controls.start(e)} style={{ touchAction: 'none' }}>
+              <div className={s.sheetTitle}>{title}</div>
+              {action ?? (
+                <IconButton onClick={onClose} aria-label="Close" style={{ width: 36, height: 36 }}>
+                  <X size={18} />
+                </IconButton>
+              )}
+            </div>
+            <div className={s.sheetBody}>{children}</div>
+          </motion.div>
+        </>
+      )}
+    </AnimatePresence>,
     document.body,
   )
 }
@@ -207,16 +277,18 @@ export function Chips<T extends string>({
   return (
     <div className={s.chips} role="tablist">
       {items.map((it) => (
-        <button
+        <motion.button
           key={it.id}
           type="button"
           role="tab"
           aria-selected={value === it.id}
           className={cx(s.chip, value === it.id && s.chipOn)}
           onClick={() => onChange(it.id)}
+          whileTap={{ scale: 0.94 }}
+          transition={{ type: 'spring', stiffness: 600, damping: 28 }}
         >
           {it.label}
-        </button>
+        </motion.button>
       ))}
     </div>
   )

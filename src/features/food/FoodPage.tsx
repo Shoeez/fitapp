@@ -1,19 +1,30 @@
 import { useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Beef, Droplet, Flame, Minus, Plus, Trash2, Wheat } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
+import { CalendarDays, ChevronLeft, ChevronRight, Minus, Plus, Trash2 } from 'lucide-react'
 import { db } from '../../db/db'
 import type { FoodEntry, MealType } from '../../db/types'
-import { Button, Header, IconButton, Page, Sheet, Stepper, cx, ui } from '../../components/ui'
-import { Arc, MiniBar } from '../../components/gauges'
-import { addDays, dayKey, fmtDate, startOfWeek } from '../../lib/date'
+import { Button, IconButton, Page, Sheet, Stepper, cx, ui } from '../../components/ui'
+import { RangeBar } from '../../components/gauges'
+import { Num, Reveal } from '../../components/motion'
+import { DAY, addDays, dayKey, fmtDate, startOfWeek } from '../../lib/date'
 import { fmtNumber } from '../../lib/stats'
 import { totals, useDayFood, useTargets } from '../../lib/profile'
 import { useSettings } from '../../lib/settings'
 import AddFoodSheet, { MEALS } from './AddFoodSheet'
 import st from './Food.module.css'
 
+type DayState = 'ok' | 'over' | 'partial' | 'none' | 'future'
+
+const weekNo = (d: Date) => {
+  const jan1 = new Date(d.getFullYear(), 0, 1)
+  return Math.ceil(((d.getTime() - jan1.getTime()) / DAY + ((jan1.getDay() + 6) % 7) + 1) / 7)
+}
+
 export default function FoodPage() {
   const [date, setDate] = useState(dayKey())
+  const [weekOff, setWeekOff] = useState(0)
+  const [dir, setDir] = useState(0)
   const [adding, setAdding] = useState<MealType | null | false>(false)
   const [editing, setEditing] = useState<FoodEntry | null>(null)
   const [editServings, setEditServings] = useState(1)
@@ -21,105 +32,247 @@ export default function FoodPage() {
   const settings = useSettings()
   const entries = useDayFood(date)
   const water = useLiveQuery(() => db.water.get(date), [date])
-  const weekFood = useLiveQuery(() => {
-    const from = dayKey(startOfWeek())
-    const to = dayKey(addDays(startOfWeek(), 6))
-    return db.food.where('date').between(from, to, true, true).toArray()
-  }, [])
+  const weekStart = useMemo(() => addDays(startOfWeek(), weekOff * 7), [weekOff])
+  // enough history for the streak plus the viewed week
+  const history = useLiveQuery(() => {
+    const from = dayKey(Math.min(weekStart.getTime(), Date.now() - 45 * DAY))
+    return db.food.where('date').aboveOrEqual(from).toArray()
+  }, [weekStart])
 
   const tot = totals(entries ?? [])
   const target = t?.kcal ?? 2000
   const left = Math.round(target - tot.kcal)
   const over = left < 0
+  const todayKey = dayKey()
+  const isToday = date === todayKey
 
-  const days = Array.from({ length: 7 }, (_, i) => addDays(startOfWeek(), i))
   const kcalByDay = useMemo(() => {
     const m = new Map<string, number>()
-    for (const f of weekFood ?? []) m.set(f.date, (m.get(f.date) ?? 0) + f.kcal * f.servings)
+    for (const f of history ?? []) m.set(f.date, (m.get(f.date) ?? 0) + f.kcal * f.servings)
     return m
-  }, [weekFood])
+  }, [history])
+
+  const stateOf = (k: string): DayState => {
+    if (k > todayKey) return 'future'
+    const kc = kcalByDay.get(k) ?? 0
+    if (!kc) return 'none'
+    if (kc > target + 100) return 'over'
+    if (k !== todayKey && kc < target * 0.6) return 'partial'
+    return k === todayKey ? 'partial' : 'ok'
+  }
+
+  // consecutive on-target days ending yesterday
+  let streak = 0
+  for (let i = 1; i < 45; i++) {
+    if (stateOf(dayKey(Date.now() - i * DAY)) === 'ok') streak++
+    else break
+  }
+
+  const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
+  // current week shows a rolling 7 days so Monday is not empty
+  const trendDays = weekOff === 0 ? Array.from({ length: 7 }, (_, i) => addDays(new Date(), i - 6)) : days
+  const weekVals = trendDays.map((d) => ({ d, k: dayKey(d), v: kcalByDay.get(dayKey(d)) ?? 0 }))
+  const logged = weekVals.filter((x) => x.v > 0 && x.k < todayKey)
+  const weekAvg = logged.length ? logged.reduce((n, x) => n + x.v, 0) / logged.length : 0
+  const chartMax = Math.max(target * 1.3, ...weekVals.map((x) => x.v))
 
   const ml = water?.ml ?? 0
   const waterGoal = t?.waterMl ?? settings.waterGoalMl
   const addWater = (n: number) => db.water.put({ date, ml: Math.max(0, ml + n * settings.glassMl) })
 
   const macros = [
-    { key: 'protein', label: 'Protein', icon: Beef, val: tot.protein, goal: t?.protein ?? 140, color: 'var(--protein)' },
-    { key: 'carbs', label: 'Carbs', icon: Wheat, val: tot.carbs, goal: t?.carbs ?? 200, color: 'var(--carbs)' },
-    { key: 'fat', label: 'Fat', icon: Flame, val: tot.fat, goal: t?.fat ?? 60, color: 'var(--fatc)' },
+    { key: 'protein', label: 'Protein', val: tot.protein, goal: t?.protein ?? 140, color: 'var(--protein)', note: 'Keeps you full and protects muscle' },
+    { key: 'carbs', label: 'Carbs', val: tot.carbs, goal: t?.carbs ?? 200, color: 'var(--carbs)', note: 'Fuel for training' },
+    { key: 'fat', label: 'Fat', val: tot.fat, goal: t?.fat ?? 60, color: 'var(--fatc)', note: 'Small amounts, big calories' },
   ]
+
+  const sentence = (() => {
+    if (!isToday) {
+      if (!tot.kcal) return 'Nothing logged this day.'
+      return over ? `${fmtNumber(-left)} over the ${fmtNumber(target)} target.` : `${fmtNumber(Math.round(tot.kcal))} eaten of ${fmtNumber(target)}. A solid day.`
+    }
+    if (!tot.kcal) return streak > 1 ? `You've been on target ${streak} days in a row. Keep it going.` : `Your target is ${fmtNumber(target)} for a steady deficit.`
+    if (over) return 'Over today. One day won’t undo a week, just reset tomorrow.'
+    return streak > 1 ? `${fmtNumber(Math.round(tot.kcal))} eaten so far. On target ${streak} days in a row.` : `${fmtNumber(Math.round(tot.kcal))} eaten of ${fmtNumber(target)} so far.`
+  })()
+
+  const go = (n: number) => {
+    setDir(n)
+    setWeekOff((w) => Math.min(0, w + n))
+  }
 
   return (
     <Page tone="sage">
-      <Header eyebrow={date === dayKey() ? 'Today' : fmtDate(new Date(date + 'T12:00'), { weekday: 'long', month: 'short', day: 'numeric' })} title="Food" />
-
-      <div className={st.dates}>
-        {days.map((d) => {
-          const k = dayKey(d)
-          const on = k === date
-          const kc = kcalByDay.get(k) ?? 0
-          const future = d > new Date()
-          return (
-            <button key={k} type="button" className={cx(st.date, on && st.dateOn)} onClick={() => !future && setDate(k)} disabled={future} aria-pressed={on}>
-              <span className={st.dateName}>{fmtDate(d, { weekday: 'short' })}</span>
-              <span className={cx(st.dateNum, 'num')}>{d.getDate()}</span>
-              <span className={st.dateDot} data-state={kc === 0 ? 'none' : kc > target + 100 ? 'over' : 'ok'} />
-            </button>
-          )
-        })}
+      <div className={st.weekNav}>
+        <IconButton plain aria-label="Previous week" onClick={() => go(-1)}>
+          <ChevronLeft size={22} />
+        </IconButton>
+        <div className={st.weekTitle}>
+          {fmtDate(weekStart, { month: 'short' })}, Week {weekNo(weekStart)}
+        </div>
+        <IconButton plain aria-label="Next week" onClick={() => go(1)} disabled={weekOff === 0}>
+          <ChevronRight size={22} />
+        </IconButton>
+        <IconButton
+          aria-label="Today"
+          className={st.calBtn}
+          onClick={() => {
+            setDir(weekOff < 0 ? 1 : 0)
+            setWeekOff(0)
+            setDate(todayKey)
+          }}
+        >
+          <CalendarDays size={18} />
+        </IconButton>
       </div>
 
-      <div className={st.hero}>
-        <div className={st.heroSide}>
-          <div className={cx(st.heroSideNum, 'num')}>{fmtNumber(target)}</div>
-          <div className={ui.rowSub}>Target</div>
+      <div className={st.daysWrap}>
+        <AnimatePresence mode="popLayout" initial={false} custom={dir}>
+          <motion.div
+            key={weekOff}
+            className={st.days}
+            custom={dir}
+            initial={{ x: dir * 60, opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={{ x: dir * -60, opacity: 0 }}
+            transition={{ type: 'spring', stiffness: 380, damping: 34 }}
+          >
+            {days.map((d) => {
+              const k = dayKey(d)
+              const state = stateOf(k)
+              const on = k === date
+              return (
+                <button key={k} type="button" className={st.day} onClick={() => state !== 'future' && setDate(k)} disabled={state === 'future'} aria-pressed={on}>
+                  <span className={st.dayName}>{fmtDate(d, { weekday: 'narrow' })}</span>
+                  <motion.span className={st.circle} data-state={state} data-today={k === todayKey || undefined} whileTap={{ scale: 0.85 }}>
+                    {on && <motion.span layoutId="food-day" className={st.circleSel} transition={{ type: 'spring', stiffness: 500, damping: 34 }} />}
+                    <span className={cx(st.circleNum, 'num')} data-on={on || undefined}>
+                      {d.getDate()}
+                    </span>
+                  </motion.span>
+                </button>
+              )
+            })}
+          </motion.div>
+        </AnimatePresence>
+      </div>
+
+      <Reveal i={0} className={st.hero} key={date}>
+        <div className={st.kicker}>{over ? 'Calories over' : isToday ? 'Calories left' : fmtDate(new Date(date + 'T12:00'), { weekday: 'long' })}</div>
+        <div className={st.heroNum} data-over={over || undefined}>
+          <Num value={isToday || over ? Math.abs(left) : Math.round(tot.kcal)} />
+          <span>{isToday || over ? 'kcal' : 'kcal eaten'}</span>
         </div>
-        <Arc value={tot.kcal / target} size={196} stroke={7} color={over ? 'var(--pink)' : '#fff'}>
-          <Flame size={18} color="var(--text-2)" />
-          <div className={cx(st.heroNum, 'num')}>{fmtNumber(Math.round(tot.kcal))}</div>
-          <div className={ui.rowSub}>kcal eaten</div>
-        </Arc>
-        <div className={st.heroSide}>
-          <div className={cx(st.heroSideNum, 'num')} style={{ color: over ? 'var(--pink)' : undefined }}>
-            {fmtNumber(Math.abs(left))}
+        <p className={st.heroSentence}>{sentence}</p>
+      </Reveal>
+
+      <Reveal i={1}>
+        <div className={cx(ui.card, st.trend)}>
+          <div className={st.trendHead}>
+            <div>
+              <div className={st.kicker}>{weekOff === 0 ? 'Last 7 days' : 'Weekly trend'}</div>
+              <div className={st.trendNum}>
+                {weekAvg ? <Num value={weekAvg} /> : '—'}
+                <span>avg kcal / day</span>
+              </div>
+            </div>
+            <span className={st.targetTag}>
+              <i /> {fmtNumber(target)}
+            </span>
           </div>
-          <div className={ui.rowSub}>{over ? 'Over' : 'Left'}</div>
+          <div className={st.chart}>
+            <div className={st.targetLine} style={{ bottom: `calc(22px + (100% - 22px) * ${target / chartMax})` }} />
+            {weekVals.map((x, i) => {
+              const state = stateOf(x.k)
+              return (
+                <button key={x.k} type="button" className={st.col} onClick={() => state !== 'future' && setDate(x.k)} disabled={state === 'future'}>
+                  <div className={st.barTrack}>
+                    <motion.div
+                      className={st.bar}
+                      data-state={state}
+                      data-on={x.k === date || undefined}
+                      initial={{ scaleY: 0 }}
+                      animate={{ scaleY: state === 'future' ? 1 : x.v / chartMax }}
+                      transition={{ type: 'spring', stiffness: 160, damping: 20, delay: 0.1 + i * 0.04 }}
+                    />
+                  </div>
+                  <span className={st.colLabel} data-on={x.k === date || undefined}>
+                    {fmtDate(x.d, { weekday: 'short' })}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+          <div className={st.legend}>
+            <span><i data-s="ok" /> On target</span>
+            <span><i data-s="partial" /> Under</span>
+            <span><i data-s="over" /> Over</span>
+          </div>
         </div>
-      </div>
+      </Reveal>
 
-      <div className={st.macros}>
-        {macros.map((m) => (
-          <div key={m.key} className={cx(ui.card, st.macro)}>
-            <m.icon size={20} color={m.color} />
-            <div className={st.macroLabel}>{m.label}</div>
-            <MiniBar value={m.val / m.goal} color={m.color} />
-            <div className={cx(st.macroVal, 'num')}>
-              {Math.round(m.val)}g <span>/ {m.goal}g</span>
+      <Reveal i={2}>
+        <div className={cx(ui.card, st.macroCard)}>
+          {macros.map((m) => {
+            const pct = m.goal ? m.val / m.goal : 0
+            return (
+              <div key={m.key} className={st.mRow}>
+                <div className={st.macroTop}>
+                  <div>
+                    <div className={st.kicker} style={{ color: m.color }}>{m.label}</div>
+                    <div className={st.macroNum}>
+                      <Num value={m.val} />
+                      <span>/ {m.goal} g</span>
+                    </div>
+                  </div>
+                  <div className={st.macroNote}>{pct >= 0.9 && pct <= 1.15 ? 'On target' : pct > 1.15 ? 'Above target' : m.note}</div>
+                </div>
+                <RangeBar
+                  value={Math.min(m.val, m.goal * 1.4)}
+                  max={m.goal * 1.4}
+                  zones={[
+                    { to: m.goal * 0.9, color: 'rgba(255,255,255,0.22)' },
+                    { to: m.goal * 1.15, color: m.color },
+                    { to: m.goal * 1.4, color: 'var(--pink)' },
+                  ]}
+                />
+              </div>
+            )
+          })}
+        </div>
+      </Reveal>
+
+      <Reveal i={3}>
+        <div className={cx(ui.card, st.water)}>
+          <div className={st.macroTop}>
+            <div>
+              <div className={st.kicker} style={{ color: 'var(--water)' }}>Water</div>
+              <div className={st.macroNum}>
+                <Num value={ml / 1000} format={(n) => n.toFixed(2).replace(/0$/, '')} />
+                <span>/ {(waterGoal / 1000).toFixed(1)} L</span>
+              </div>
+            </div>
+            <div className={st.waterBtns}>
+              <IconButton aria-label="Remove a glass" onClick={() => addWater(-1)} disabled={ml === 0}>
+                <Minus size={18} />
+              </IconButton>
+              <IconButton aria-label="Add a glass" onClick={() => addWater(1)} style={{ background: 'var(--water-soft)', color: 'var(--water)' }}>
+                <Plus size={18} />
+              </IconButton>
             </div>
           </div>
-        ))}
-      </div>
-
-      <div className={cx(ui.card, st.water)}>
-        <span className={ui.iconCircle} style={{ color: 'var(--water)' }}>
-          <Droplet size={19} />
-        </span>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontWeight: 600 }}>Water</div>
-          <div className={ui.rowSub}>
-            <span className="num">{fmtNumber(ml)}</span> / {fmtNumber(waterGoal)} ml
-          </div>
-          <div style={{ marginTop: 8 }}>
-            <MiniBar value={ml / waterGoal} color="var(--water)" />
+          <div className={st.glasses}>
+            {Array.from({ length: Math.ceil(waterGoal / settings.glassMl) }, (_, i) => (
+              <motion.span
+                key={i}
+                className={st.glass}
+                animate={{ opacity: i < Math.round(ml / settings.glassMl) ? 1 : 0.18, scaleY: i < Math.round(ml / settings.glassMl) ? 1 : 0.6 }}
+                transition={{ type: 'spring', stiffness: 400, damping: 22, delay: i * 0.015 }}
+              />
+            ))}
           </div>
         </div>
-        <IconButton aria-label="Remove a glass" onClick={() => addWater(-1)} disabled={ml === 0}>
-          <Minus size={18} />
-        </IconButton>
-        <IconButton aria-label="Add a glass" onClick={() => addWater(1)} style={{ background: 'var(--water-soft)', color: 'var(--water)' }}>
-          <Plus size={18} />
-        </IconButton>
-      </div>
+      </Reveal>
 
       {MEALS.map((meal) => {
         const list = (entries ?? []).filter((e) => e.meal === meal.id)
@@ -131,10 +284,17 @@ export default function FoodPage() {
               <span className={cx(ui.muted, 'num')}>{kc ? `${fmtNumber(kc)} kcal` : ''}</span>
             </div>
             <div className={cx(ui.card, st.mealCard)}>
+              <AnimatePresence initial={false}>
               {list.map((e) => (
-                <button
+                <motion.button
                   key={e.id}
                   type="button"
+                  layout
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ type: 'spring', stiffness: 380, damping: 34 }}
+                  whileTap={{ scale: 0.98 }}
                   className={st.entry}
                   onClick={() => {
                     setEditing(e)
@@ -149,8 +309,9 @@ export default function FoodPage() {
                     </div>
                   </div>
                   <span className={cx(st.foodKcal, 'num')}>{Math.round(e.kcal * e.servings)}</span>
-                </button>
+                </motion.button>
               ))}
+              </AnimatePresence>
               <button type="button" className={st.addRow} onClick={() => setAdding(meal.id)}>
                 <Plus size={17} /> Add {meal.label.toLowerCase()}
               </button>

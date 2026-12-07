@@ -6,8 +6,12 @@ import { CATEGORIES, EXERCISES, getExercise, imageUrl } from '../../db/exercises
 import { getActiveSession, startSession } from '../../db/sessions'
 import type { Routine } from '../../db/types'
 import { Button, Empty, Header, IconButton, Page, Section, ui, cx } from '../../components/ui'
+import { Reveal } from '../../components/motion'
+import { motion } from 'motion/react'
 import { daysLabel } from '../../lib/date'
 import st from './Train.module.css'
+
+const MLink = motion.create(Link)
 
 export default function TrainPage() {
   const nav = useNavigate()
@@ -52,8 +56,8 @@ export default function TrainPage() {
             <Button onClick={() => nav('/train/routine/new')}>Create routine</Button>
           </Empty>
         )}
-        {routines?.map((r) => (
-          <div key={r.id} className={cx(ui.card, st.routine)}>
+        {routines?.map((r, i) => (
+          <Reveal i={i} key={r.id} className={cx(ui.card, st.routine)}>
             <button type="button" className={st.routineMain} onClick={() => nav(`/train/routine/${r.id}`)}>
               <div className={st.thumbs}>
                 {r.items.slice(0, 3).map((it, i) => {
@@ -74,7 +78,7 @@ export default function TrainPage() {
                 Start
               </Button>
             </div>
-          </div>
+          </Reveal>
         ))}
         <button type="button" className={cx(ui.card, ui.cardPress, st.quick)} onClick={() => start(null)} disabled={!!active}>
           <span className={ui.iconCircle}>
@@ -90,11 +94,16 @@ export default function TrainPage() {
 
       <Section title="Exercise library" link={<Link to="/train/library">See all</Link>}>
         <div className={st.cats}>
-          {CATEGORIES.map((c) => (
-            <Link key={c.id} to={`/train/library?c=${c.id}`} className={cx(ui.card, ui.cardPress, st.cat)}>
+          {CATEGORIES.map((c, i) => (
+            <MLink
+              key={c.id}
+              initial={{ opacity: 0, scale: 0.92 }}
+              animate={{ opacity: 1, scale: 1 }}
+              whileTap={{ scale: 0.95 }}
+              transition={{ type: 'spring', stiffness: 300, damping: 22, delay: 0.2 + i * 0.03 }} to={`/train/library?c=${c.id}`} className={cx(ui.card, ui.cardPress, st.cat)}>
               <span className={st.catName}>{c.label}</span>
               <span className={ui.rowSub}>{EXERCISES.filter((e) => e.category === c.id).length}</span>
-            </Link>
+            </MLink>
           ))}
         </div>
       </Section>

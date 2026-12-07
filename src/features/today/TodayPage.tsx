@@ -1,15 +1,16 @@
 import { useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowRight, Beef, ChevronRight, Droplet, Dumbbell, Flame, Scale, Share, Sparkles, Target, TrendingDown, TrendingUp, X } from 'lucide-react'
+import { motion } from 'motion/react'
+import { ArrowRight, Beef, ChevronRight, Droplet, Flame, Footprints, Plus, Scale, Share, Sparkles, X } from 'lucide-react'
 import { db } from '../../db/db'
 import { getActiveSession, startSession } from '../../db/sessions'
 import type { Routine } from '../../db/types'
-import { Button, IconButton, Page, Section, ui, cx } from '../../components/ui'
-import { DotCalendar } from '../../components/charts'
-import { TickGauge } from '../../components/gauges'
-import { DAY, addDays, dayKey, fmtDate, startOfDay, startOfWeek } from '../../lib/date'
-import { sessionDuration, sessionsByDay, weekStreak, weekSummary, fmtNumber } from '../../lib/stats'
+import { IconButton, Page, PressCard, ui, cx } from '../../components/ui'
+import BodyHub, { type HubNode } from '../../components/BodyHub'
+import { Num, Reveal } from '../../components/motion'
+import { DAY, addDays, dayKey, startOfDay } from '../../lib/date'
+import { sessionDuration, sessionsByDay, weekSummary, fmtNumber } from '../../lib/stats'
 import { saveSettings, useSettings } from '../../lib/settings'
 import { totals, useDayFood, useTargets } from '../../lib/profile'
 import { workoutKcal } from '../../lib/plan'
@@ -24,18 +25,6 @@ const greeting = () => {
 
 const estimateMinutes = (r: Routine) => Math.max(10, Math.round(r.items.reduce((n, it) => n + it.sets * (45 + it.rest), 0) / 60 / 5) * 5)
 
-function Delta({ value, unit, goodWhenDown = true }: { value: number; unit?: string; goodWhenDown?: boolean }) {
-  if (!value) return null
-  const down = value < 0
-  const good = down === goodWhenDown
-  return (
-    <span className={st.delta} style={{ color: good ? 'var(--good)' : 'var(--pink)' }}>
-      {down ? '▼' : '▲'} {Math.abs(value)}
-      {unit}
-    </span>
-  )
-}
-
 export default function TodayPage() {
   const nav = useNavigate()
   const settings = useSettings()
@@ -45,26 +34,35 @@ export default function TodayPage() {
   const active = useLiveQuery(() => getActiveSession(), [])
   const water = useLiveQuery(() => db.water.get(dayKey()), [])
   const food = useDayFood()
-  const weekFood = useLiveQuery(() => db.food.where('date').aboveOrEqual(dayKey(startOfWeek())).toArray(), [])
-  const weights = useLiveQuery(() => db.weights.orderBy('at').toArray(), [])
+  const since = dayKey(addDays(new Date(), -14))
+  const pastFood = useLiveQuery(() => db.food.where('date').between(since, dayKey(), true, false).toArray(), [since])
+  const pastWater = useLiveQuery(() => db.water.where('date').between(since, dayKey(), true, false).toArray(), [since])
 
   const now = new Date()
   const hour = now.getHours()
   const byDay = useMemo(() => sessionsByDay(sessions ?? []), [sessions])
-  const activeDays = useMemo(() => new Set(byDay.keys()), [byDay])
   const todays = byDay.get(dayKey()) ?? []
   const tot = totals(food ?? [])
   const ml = water?.ml ?? 0
   const week = weekSummary(sessions ?? [])
-  const streak = weekStreak(sessions ?? [], settings.weeklyGoal)
+
+  // score past days to compare today against
+  const pastScores = useMemo(() => {
+    if (!t || !pastFood) return []
+    const days = new Map<string, typeof pastFood>()
+    for (const f of pastFood) days.set(f.date, [...(days.get(f.date) ?? []), f])
+    return [...days.entries()].map(([k, list]) =>
+      dayScore({ t, tot: totals(list), waterMl: pastWater?.find((w) => w.date === k)?.ml ?? 0, trained: byDay.has(k), hour: 22 }),
+    )
+  }, [t, pastFood, pastWater, byDay])
 
   if (!profile || !t || !weight) return null
 
   const burned = workoutKcal(todays.reduce((n, s) => n + sessionDuration(s), 0) / 60, weight)
   const left = Math.round(t.kcal - tot.kcal)
-  const over = left < 0
   const lost = Math.round((profile.startWeightLbs - weight) * 10) / 10
   const toGo = Math.max(0, Math.round((weight - profile.goalWeightLbs) * 10) / 10)
+  const totalToLose = Math.max(0.1, profile.startWeightLbs - profile.goalWeightLbs)
 
   const dow = now.getDay()
   const todayRoutine = routines?.find((r) => r.days.includes(dow))
@@ -73,43 +71,95 @@ export default function TodayPage() {
 
   const insight = todayInsight({ p: profile, t, tot, waterMl: ml, hour, daysSinceWorkout: daysSince, weightChange: -lost })
   const score = dayScore({ t, tot, waterMl: ml, trained: todays.length > 0, hour })
+  const beat = pastScores.length ? Math.round((pastScores.filter((x) => x < score).length / pastScores.length) * 100) : null
 
-  const weekKcal = new Map<string, number>()
-  for (const f of weekFood ?? []) weekKcal.set(f.date, (weekKcal.get(f.date) ?? 0) + f.kcal * f.servings)
-  // only finished days, today is still in progress
-  const loggedDays = [...weekKcal.entries()].filter(([k]) => k !== dayKey()).map(([, v]) => v)
-  const avgKcal = loggedDays.length ? Math.round(loggedDays.reduce((a, b) => a + b, 0) / loggedDays.length) : 0
+  const pct = (a: number, b: number) => `${Math.min(999, Math.round((a / b) * 100))}%`
+  const nodes: HubNode[] = [
+    {
+      id: 'water',
+      label: 'Water',
+      value: `${(ml / 1000).toFixed(1)} L`,
+      icon: Droplet,
+      detail: `${fmtNumber(ml)} of ${fmtNumber(t.waterMl)} ml. Staying hydrated keeps hunger in check and energy up.`,
+      spots: [{ x: 100, y: 40, r: 26 }],
+    },
+    {
+      id: 'calories',
+      label: 'Calories',
+      value: left >= 0 ? `${fmtNumber(left)} left` : `${fmtNumber(-left)} over`,
+      icon: Flame,
+      detail: `${fmtNumber(Math.round(tot.kcal))} eaten of ${fmtNumber(t.kcal)}. A steady ${fmtNumber(t.deficit)} calorie deficit is what trims your stomach and face over time.`,
+      spots: [{ x: 100, y: 175, r: 34 }],
+    },
+    {
+      id: 'activity',
+      label: 'Activity',
+      value: `${week.count} / ${settings.weeklyGoal}`,
+      icon: Footprints,
+      detail: todays.length ? `Workout done today, about ${burned} kcal burned.` : `${week.count} of ${settings.weeklyGoal} workouts this week. Movement protects muscle while you lose fat.`,
+      spots: [
+        { x: 80, y: 300, r: 26 },
+        { x: 120, y: 300, r: 26 },
+      ],
+    },
+    {
+      id: 'protein',
+      label: 'Protein',
+      value: pct(tot.protein, t.protein),
+      icon: Beef,
+      detail: `${Math.round(tot.protein)} of ${t.protein} g. Protein keeps you full and holds on to muscle in a deficit.`,
+      spots: [
+        { x: 100, y: 108, r: 30 },
+        { x: 52, y: 150, r: 18 },
+        { x: 148, y: 150, r: 18 },
+      ],
+    },
+    {
+      id: 'weight',
+      label: 'Weight',
+      value: `${weight} lbs`,
+      icon: Scale,
+      detail: lost > 0 ? `${lost} lbs down, ${toGo} to go. ${Math.round((lost / totalToLose) * 100)}% of the way to ${profile.goalWeightLbs}.` : `${toGo} lbs to your goal of ${profile.goalWeightLbs}. Weigh in each morning for the clearest trend.`,
+      spots: [
+        { x: 100, y: 150, r: 46 },
+        { x: 100, y: 230, r: 36 },
+      ],
+    },
+  ]
 
-  const weekAgo = weights?.filter((w) => w.at <= Date.now() - 6 * DAY).pop()
-  const weekChange = weekAgo ? Math.round((weight - weekAgo.lbs) * 10) / 10 : 0
+  const headline = tot.kcal === 0 ? 'Let’s make today count.' : left < 0 ? 'A little over today.' : score >= 75 ? 'Your body is doing well today.' : 'You’re on track today.'
+  const sub = [
+    tot.kcal === 0 ? 'Nothing logged yet.' : left >= 0 ? 'Calories on target.' : 'Calories over target.',
+    tot.protein >= t.protein * 0.6 ? 'Protein is strong.' : 'Protein needs a boost.',
+    todays.length ? 'Workout done.' : todayRoutine ? 'Workout planned.' : 'Rest day.',
+  ].join(' ')
 
   const start = async (r: Routine) => {
     await startSession(r)
     nav('/workout')
   }
 
-  const headline =
-    tot.kcal === 0 ? 'Let’s make today count.' : over ? 'A little over today.' : score >= 75 ? 'You’re doing well today.' : 'You’re on track today.'
-
   const showInstall = isIOS() && !isStandalone() && !settings.installHintDismissed
-  const weekDays = Array.from({ length: 7 }, (_, i) => addDays(startOfWeek(), i))
 
   return (
     <Page tone="dawn">
-      <header className={st.head}>
-        <div style={{ minWidth: 0 }}>
-          <div className={st.hello}>
-            {greeting()}, {settings.name || 'there'}
-          </div>
-          <h1 className={st.headline}>{headline}</h1>
-        </div>
+      <div className={st.top}>
+        <span className={st.brand}>FITAPP</span>
         <IconButton aria-label="Settings" onClick={() => nav('/settings')} className={st.avatar}>
           {(settings.name || '?')[0].toUpperCase()}
         </IconButton>
-      </header>
+      </div>
+
+      <Reveal i={0}>
+        <div className={st.hello}>
+          {greeting()}, {settings.name || 'there'}
+        </div>
+        <h1 className={st.headline}>{headline}</h1>
+        <p className={st.sub}>{sub}</p>
+      </Reveal>
 
       {showInstall && (
-        <div className={cx(ui.card, st.install)}>
+        <Reveal i={1} className={cx(ui.card, st.install)}>
           <div style={{ minWidth: 0 }}>
             <div style={{ fontWeight: 600, marginBottom: 4 }}>Install FitApp</div>
             <div className={ui.small} style={{ color: 'var(--text-2)' }}>
@@ -119,189 +169,50 @@ export default function TodayPage() {
           <IconButton plain aria-label="Dismiss" onClick={() => saveSettings({ installHintDismissed: true })}>
             <X size={18} />
           </IconButton>
-        </div>
+        </Reveal>
       )}
 
       {active && (
-        <Link to="/workout" className={cx(ui.card, ui.cardPress, st.resume)}>
-          <span className={st.liveDot} />
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontWeight: 600 }}>Workout in progress</div>
-            <div className={ui.rowSub}>{active.name}</div>
-          </div>
-          <ChevronRight size={20} />
-        </Link>
+        <Reveal i={1}>
+          <Link to="/workout" className={cx(ui.card, st.resume)}>
+            <span className={st.liveDot} />
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontWeight: 600 }}>Workout in progress</div>
+              <div className={ui.rowSub}>{active.name}</div>
+            </div>
+            <ChevronRight size={20} />
+          </Link>
+        </Reveal>
       )}
 
-      <div className={st.week}>
-        {weekDays.map((d) => {
-          const k = dayKey(d)
-          const kc = weekKcal.get(k) ?? 0
-          const trained = activeDays.has(k)
-          const isToday = k === dayKey()
-          const future = d.getTime() > now.getTime() && !isToday
-          const state = future ? 'future' : kc === 0 ? 'empty' : kc > t.kcal + 100 ? 'over' : 'ok'
-          return (
-            <div key={k} className={st.day}>
-              <span className={cx(st.dayName, isToday && st.dayNameOn)}>{fmtDate(d, { weekday: 'short' })}</span>
-              <span className={st.dayCircle} data-state={state} data-today={isToday || undefined}>
-                <span className="num">{d.getDate()}</span>
-              </span>
-              <span className={st.trainDot} style={{ opacity: trained ? 1 : 0 }} />
-            </div>
-          )
-        })}
+      <div className={st.hubWrap}>
+        <BodyHub nodes={nodes} />
       </div>
 
-      <div className={st.gaugeWrap}>
-        <TickGauge
-          value={tot.kcal / t.kcal}
-          over={over}
-          left={
-            <div className={st.gaugeSide}>
-              <span className="num">{fmtNumber(Math.round(tot.kcal))}</span>
-              <small>Eaten</small>
-            </div>
-          }
-          right={
-            <div className={st.gaugeSide}>
-              <span className="num">{fmtNumber(burned)}</span>
-              <small>Burned</small>
-            </div>
-          }
-        >
-          <div className={st.gaugeLabel}>{over ? 'Calories over' : 'Calories left'}</div>
-          <div className={cx(st.gaugeNum, 'num')} style={{ color: over ? 'var(--pink)' : undefined }}>
-            {fmtNumber(Math.abs(left))}
-          </div>
-          <div className={st.gaugeSub}>of {fmtNumber(t.kcal)} kcal</div>
-        </TickGauge>
-        <div className={st.pill}>
-          {lost > 0 ? (
-            <>
-              <b className="num">{lost} lbs</b> down since you started
-            </>
-          ) : (
-            <>
-              <b className="num">{toGo} lbs</b> to your goal of {profile.goalWeightLbs}
-            </>
-          )}
+      <Reveal i={3} className={cx(ui.card, st.score)}>
+        <div className={st.scoreNum}>
+          <Num value={score} />
         </div>
-      </div>
-
-      {/* workout card, like the re-test card */}
-      <div className={cx(ui.card, st.next)}>
-        {todays.length > 0 ? (
-          <>
-            <div style={{ minWidth: 0 }}>
-              <div className={st.nextTitle}>Workout done</div>
-              <div className={ui.rowSub}>
-                {todays[todays.length - 1].name} · about {fmtNumber(burned)} kcal burned
-              </div>
-            </div>
-            <button type="button" className={st.whitePill} onClick={() => nav(`/progress/session/${todays[todays.length - 1].id}`)}>
-              View
-            </button>
-          </>
-        ) : todayRoutine ? (
-          <>
-            <div style={{ minWidth: 0 }}>
-              <div className={st.nextTitle}>{todayRoutine.name}</div>
-              <div className={ui.rowSub}>
-                Today · {todayRoutine.items.length} exercises · {estimateMinutes(todayRoutine)} min
-              </div>
-            </div>
-            <button type="button" className={st.whitePill} onClick={() => start(todayRoutine)} disabled={!!active}>
-              Start
-            </button>
-          </>
-        ) : (
-          <>
-            <div style={{ minWidth: 0 }}>
-              <div className={st.nextTitle}>Rest day</div>
-              <div className={ui.rowSub}>A 30 minute walk still burns about 150 kcal</div>
-            </div>
-            <button type="button" className={st.whitePill} onClick={() => nav('/train')}>
-              Train
-            </button>
-          </>
-        )}
-      </div>
-
-      <Section title="What’s driving it" link={<Link to="/food">Log food</Link>}>
-        <div className={ui.list}>
-          <Link to="/food" className={ui.row}>
-            <span className={ui.iconCircle}>
-              <Beef size={19} color="var(--protein)" />
-            </span>
-            <div className={ui.rowMain}>
-              <div className={ui.rowTitle}>Protein</div>
-              <div className={ui.rowSub}>Goal {t.protein} g</div>
-            </div>
-            <div className={st.metric}>
-              <span className="num">{Math.round(tot.protein)}</span>
-              <small>g</small>
-            </div>
-          </Link>
-          <Link to="/food" className={ui.row}>
-            <span className={ui.iconCircle}>
-              <Droplet size={19} color="var(--water)" />
-            </span>
-            <div className={ui.rowMain}>
-              <div className={ui.rowTitle}>Water</div>
-              <div className={ui.rowSub}>Goal {(t.waterMl / 1000).toFixed(1)} L</div>
-            </div>
-            <div className={st.metric}>
-              <span className="num">{(ml / 1000).toFixed(1)}</span>
-              <small>L</small>
-            </div>
-          </Link>
-          <Link to="/train" className={ui.row}>
-            <span className={ui.iconCircle}>
-              <Dumbbell size={18} color="var(--accent)" />
-            </span>
-            <div className={ui.rowMain}>
-              <div className={ui.rowTitle}>Workouts</div>
-              <div className={ui.rowSub}>This week</div>
-            </div>
-            <div className={st.metric}>
-              <span className="num">{week.count}</span>
-              <small>/ {settings.weeklyGoal}</small>
-            </div>
-          </Link>
-          <Link to="/progress" className={ui.row}>
-            <span className={ui.iconCircle}>
-              <Scale size={18} color="var(--gold)" />
-            </span>
-            <div className={ui.rowMain}>
-              <div className={ui.rowTitle}>Body weight</div>
-              <div className={ui.rowSub}>7 day change</div>
-            </div>
-            <div className={st.metric}>
-              <span className="num">{weight}</span>
-              <small>lbs</small>
-              <Delta value={weekChange} />
-            </div>
-          </Link>
-        </div>
-      </Section>
-
-      <div className={cx(ui.card, st.score)}>
-        <div className={cx(st.scoreNum, 'num')}>{score}</div>
         <div className={st.scoreDivider} />
         <div style={{ minWidth: 0 }}>
           <div className={st.scoreTitle}>Day score</div>
-          <div className={ui.rowSub} style={{ whiteSpace: 'normal' }}>
-            Calories, protein, water and training against your plan so far today.
+          <div className={st.scoreSub}>
+            {beat !== null ? (
+              <>
+                Better than <b>{beat}%</b> of your recent days.
+              </>
+            ) : (
+              'Calories, protein, water and training against your plan so far.'
+            )}
           </div>
         </div>
-      </div>
+      </Reveal>
 
-      <div className={cx(ui.card, st.insight)}>
+      <Reveal i={4} className={cx(ui.card, st.insight)}>
         <div className={st.insightHead}>
-          <span className={st.sparkle}>
+          <motion.span className={st.sparkle} animate={{ rotate: [0, 12, -8, 0] }} transition={{ duration: 2.4, repeat: Infinity, repeatDelay: 3 }}>
             <Sparkles size={18} />
-          </span>
+          </motion.span>
           <div style={{ minWidth: 0 }}>
             <div className={st.insightKicker}>FitApp noticed</div>
             <div className={st.insightTitle}>{insight.title}</div>
@@ -309,85 +220,55 @@ export default function TodayPage() {
           </div>
         </div>
         {insight.action && (
-          <Link to={insight.action.to} className={st.action}>
-            <span className={st.actionIcon}>
-              <ArrowRight size={16} />
-            </span>
-            <div style={{ minWidth: 0 }}>
-              <div className={st.actionLabel}>
-                {insight.action.label} <ArrowRight size={15} style={{ display: 'inline', verticalAlign: '-2px' }} />
+          <motion.div whileTap={{ scale: 0.98 }} transition={{ type: 'spring', stiffness: 500, damping: 30 }}>
+            <Link to={insight.action.to} className={st.action}>
+              <span className={st.actionIcon}>
+                <ArrowRight size={16} />
+              </span>
+              <div style={{ minWidth: 0 }}>
+                <div className={st.actionLabel}>
+                  {insight.action.label} <ArrowRight size={15} style={{ display: 'inline', verticalAlign: '-2px' }} />
+                </div>
+                <div className={ui.rowSub}>{insight.action.sub}</div>
               </div>
-              <div className={ui.rowSub}>{insight.action.sub}</div>
-            </div>
-          </Link>
+            </Link>
+          </motion.div>
         )}
-      </div>
+      </Reveal>
 
-      <Section title="This week">
-        <div className={ui.grid2}>
-          <div className={cx(ui.card, st.tile)}>
-            <div className={ui.label}>
-              <Flame size={15} /> Avg calories
-            </div>
-            <div className={cx(st.tileNum, 'num')}>{avgKcal ? fmtNumber(avgKcal) : '—'}</div>
-            <div className={st.tileFoot}>
-              {avgKcal ? (
-                <>
-                  <Delta value={avgKcal - t.kcal} goodWhenDown /> <span className={ui.faint}>vs target</span>
-                </>
-              ) : (
-                <span className={ui.faint}>Shows after a full day logged</span>
-              )}
+      <Reveal i={5}>
+        <PressCard
+          className={st.next}
+          onClick={() => (todays.length ? nav(`/progress/session/${todays[todays.length - 1].id}`) : todayRoutine && !active ? start(todayRoutine) : nav('/train'))}
+        >
+          <div style={{ minWidth: 0 }}>
+            <div className={st.nextTitle}>{todays.length ? 'Workout complete' : todayRoutine ? todayRoutine.name : 'Rest day'}</div>
+            <div className={ui.rowSub} style={{ whiteSpace: 'normal' }}>
+              {todays.length
+                ? `${todays[todays.length - 1].name} · about ${burned} kcal burned`
+                : todayRoutine
+                  ? `${todayRoutine.items.length} exercises · about ${estimateMinutes(todayRoutine)} minutes`
+                  : 'A 30 minute walk still burns about 150 kcal'}
             </div>
           </div>
-          <div className={cx(ui.card, st.tile)}>
-            <div className={ui.label}>
-              <Target size={15} /> Week streak
-            </div>
-            <div className={cx(st.tileNum, 'num')}>{streak}</div>
-            <div className={st.tileFoot}>
-              <span className={ui.faint}>weeks hitting {settings.weeklyGoal} workouts</span>
-            </div>
-          </div>
-          <div className={cx(ui.card, st.tile)}>
-            <div className={ui.label}>
-              {lost >= 0 ? <TrendingDown size={15} /> : <TrendingUp size={15} />} Total change
-            </div>
-            <div className={cx(st.tileNum, 'num')}>
-              {lost > 0 ? '−' : lost < 0 ? '+' : ''}
-              {Math.abs(lost)}
-              <span className={ui.unit}>lbs</span>
-            </div>
-            <div className={st.tileFoot}>
-              <span className={ui.faint}>since {fmtDate(profile.createdAt, { month: 'short', day: 'numeric' })}</span>
-            </div>
-          </div>
-          <div className={cx(ui.card, st.tile)}>
-            <div className={ui.label}>
-              <Dumbbell size={15} /> Time trained
-            </div>
-            <div className={cx(st.tileNum, 'num')}>
-              {Math.round(week.seconds / 60)}
-              <span className={ui.unit}>min</span>
-            </div>
-            <div className={st.tileFoot}>
-              <span className={ui.faint}>{week.count} sessions</span>
-            </div>
-          </div>
-        </div>
-      </Section>
+          <span className={st.whitePill}>{todays.length ? 'View' : todayRoutine ? 'Start' : 'Train'}</span>
+        </PressCard>
+      </Reveal>
 
-      <Section title="Consistency" link={<Link to="/progress">Progress</Link>}>
-        <div className={ui.card}>
-          <DotCalendar active={activeDays} />
-        </div>
-      </Section>
-
-      {!food?.length && hour < 10 && (
-        <Button variant="secondary" block onClick={() => nav('/food')} style={{ marginTop: 20 }}>
-          Log breakfast
-        </Button>
-      )}
+      <Reveal i={6} className={st.quick}>
+        {[
+          { label: 'Food', icon: Flame, to: '/food' },
+          { label: 'Water', icon: Droplet, to: '/food' },
+          { label: 'Weight', icon: Scale, to: '/progress' },
+        ].map((q) => (
+          <motion.div key={q.label} whileTap={{ scale: 0.94 }} transition={{ type: 'spring', stiffness: 500, damping: 26 }} style={{ flex: 1 }}>
+            <Link to={q.to} className={st.quickBtn}>
+              <Plus size={15} />
+              {q.label}
+            </Link>
+          </motion.div>
+        ))}
+      </Reveal>
     </Page>
   )
 }
