@@ -1,0 +1,69 @@
+.bars {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  width: 100%;
+}
+.barCol {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.barTrack {
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.bar {
+  width: min(100%, 22px);
+  border-radius: 6px;
+  transition: height 0.5s var(--ease);
+}
+.barLabel {
+  font-size: 11px;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.cal {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.calMonth {
+  min-width: 0;
+}
+.calLabel {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  text-align: center;
+  margin-bottom: 12px;
+}
+.calGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  row-gap: 9px;
+  justify-items: center;
+}
+.dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.24);
+}
+.dot[data-future] {
+  background: rgba(255, 255, 255, 0.08);
+}
+.dot[data-today] {
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--text-3);
+}
+.dot[data-on] {
+  width: 9px;
+  height: 9px;
+  margin: -2px;
+  background: var(--accent);
+}

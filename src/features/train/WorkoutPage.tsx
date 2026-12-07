@@ -1,0 +1,409 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Check, ChevronDown, Info, Minus, MoreHorizontal, Plus, Trash2 } from 'lucide-react'
+import { db } from '../../db/db'
+import { getExercise, imageUrl } from '../../db/exercises'
+import { buildSessionExercise, discardSession, finishSession, getActiveSession, lastSetsFor } from '../../db/sessions'
+import type { Session, SetLog } from '../../db/types'
+import { BarHeader, Button, Empty, IconButton, Page, Sheet, ui, cx } from '../../components/ui'
+import Demo from '../../components/Demo'
+import ExerciseInfo from '../../components/ExerciseInfo'
+import ExercisePicker from '../../components/ExercisePicker'
+import { fmtDuration, fmtMinutes } from '../../lib/date'
+import { doneSets, sessionVolume, fmtNumber } from '../../lib/stats'
+import { beep, unlockAudio } from '../../lib/beep'
+import st from './Workout.module.css'
+
+const useNow = (ms: number) => {
+  const [now, setNow] = useState(Date.now())
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), ms)
+    const onVis = () => setNow(Date.now())
+    document.addEventListener('visibilitychange', onVis)
+    return () => {
+      clearInterval(t)
+      document.removeEventListener('visibilitychange', onVis)
+    }
+  }, [ms])
+  return now
+}
+
+const parseNum = (v: string) => {
+  const clean = v.replace(',', '.').replace(/[^\d.]/g, '')
+  if (clean === '') return null
+  const n = Number(clean)
+  return Number.isFinite(n) ? n : null
+}
+
+export default function WorkoutPage() {
+  const nav = useNavigate()
+  const [session, setSession] = useState<Session | null | undefined>(undefined)
+  const [prev, setPrev] = useState<Record<string, SetLog[] | null>>({})
+  const [picker, setPicker] = useState(false)
+  const [info, setInfo] = useState<string | null>(null)
+  const [menu, setMenu] = useState<number | null>(null)
+  const [finishing, setFinishing] = useState(false)
+  const [draft, setDraft] = useState<Record<string, string>>({})
+  const now = useNow(500)
+  const beeped = useRef<number | null>(null)
+
+  useEffect(() => {
+    getActiveSession().then((s) => setSession(s ?? null))
+  }, [])
+
+  useEffect(() => {
+    if (!session) return
+    const missing = session.exercises.map((e) => e.exerciseId).filter((id) => !(id in prev))
+    if (!missing.length) return
+    Promise.all(missing.map(async (id) => [id, await lastSetsFor(id)] as const)).then((pairs) =>
+      setPrev((p) => ({ ...p, ...Object.fromEntries(pairs) })),
+    )
+  }, [session, prev])
+
+  const commit = useCallback((next: Session) => {
+    setSession(next)
+    db.sessions.put(next).catch((e) => console.error('save failed', e))
+  }, [])
+
+  const restLeft = session?.restEndsAt ? Math.max(0, Math.ceil((session.restEndsAt - now) / 1000)) : 0
+  useEffect(() => {
+    if (session?.restEndsAt && restLeft === 0 && beeped.current !== session.restEndsAt) {
+      beeped.current = session.restEndsAt
+      beep()
+    }
+  }, [restLeft, session?.restEndsAt])
+
+  const current = useMemo(() => {
+    if (!session) return null
+    for (let i = 0; i < session.exercises.length; i++) {
+      const ex = session.exercises[i]
+      const idx = ex.sets.findIndex((x) => !x.done)
+      if (idx >= 0) return { i, set: idx }
+    }
+    return null
+  }, [session])
+
+  if (session === undefined) return null
+  if (session === null)
+    return (
+      <Page bare>
+        <Empty title="No active workout">
+          <p style={{ marginBottom: 16 }}>Start one from the Train tab.</p>
+          <Button onClick={() => nav('/train', { replace: true })}>Go to Train</Button>
+        </Empty>
+      </Page>
+    )
+
+  const setField = (ei: number, si: number, patch: Partial<SetLog>) => {
+    const exercises = session.exercises.map((ex, i) =>
+      i !== ei ? ex : { ...ex, sets: ex.sets.map((x, j) => (j === si ? { ...x, ...patch } : x)) },
+    )
+    commit({ ...session, exercises })
+  }
+
+  const toggleDone = (ei: number, si: number, patch: Partial<SetLog> = {}) => {
+    unlockAudio()
+    const ex = session.exercises[ei]
+    const done = !ex.sets[si].done
+    const exercises = session.exercises.map((x, i) =>
+      i !== ei ? x : { ...x, sets: x.sets.map((y, j) => (j === si ? { ...y, ...patch, done } : y)) },
+    )
+    const anyLeft = exercises.some((x) => x.sets.some((y) => !y.done))
+    const startRest = done && ex.rest > 0 && anyLeft
+    commit({
+      ...session,
+      exercises,
+      restEndsAt: startRest ? Date.now() + ex.rest * 1000 : done ? null : session.restEndsAt,
+      restTotal: startRest ? ex.rest : session.restTotal,
+    })
+  }
+
+  const addSet = (ei: number) => {
+    const ex = session.exercises[ei]
+    const last = ex.sets[ex.sets.length - 1]
+    const sets = [...ex.sets, { weight: last?.weight ?? null, reps: last?.reps ?? null, done: false }]
+    commit({ ...session, exercises: session.exercises.map((x, i) => (i === ei ? { ...x, sets } : x)) })
+  }
+  const removeSet = (ei: number) => {
+    const ex = session.exercises[ei]
+    if (ex.sets.length <= 1) return
+    commit({ ...session, exercises: session.exercises.map((x, i) => (i === ei ? { ...x, sets: x.sets.slice(0, -1) } : x)) })
+  }
+  const removeExercise = (ei: number) => commit({ ...session, exercises: session.exercises.filter((_, i) => i !== ei) })
+  const addExercises = async (ids: string[]) => {
+    const added = await Promise.all(
+      ids.map((id) => {
+        const e = getExercise(id)!
+        return buildSessionExercise(id, e.sets, e.reps, e.rest)
+      }),
+    )
+    commit({ ...session, exercises: [...session.exercises, ...added] })
+  }
+  const adjustRest = (d: number) => {
+    if (!session.restEndsAt) return
+    const restEndsAt = Math.max(Date.now(), session.restEndsAt + d * 1000)
+    commit({ ...session, restEndsAt, restTotal: Math.max(1, (session.restTotal ?? 60) + d) })
+  }
+
+  const done = doneSets(session)
+  const elapsed = Math.floor((now - session.startedAt) / 1000)
+  const cur = current ? session.exercises[current.i] : null
+  const curEx = cur ? getExercise(cur.exerciseId) : null
+  const restTotal = Math.max(restLeft, session.restTotal ?? 60)
+
+  return (
+    <Page bare>
+      <BarHeader
+        left={
+          <IconButton aria-label="Minimize workout" onClick={() => nav('/')}>
+            <ChevronDown size={22} />
+          </IconButton>
+        }
+        title={
+          <div className={st.headTitle}>
+            <span>{session.name}</span>
+            <span className="num">{fmtDuration(elapsed)}</span>
+          </div>
+        }
+        right={
+          <Button small variant="accent" onClick={() => setFinishing(true)}>
+            Finish
+          </Button>
+        }
+      />
+
+      {curEx && current && (
+        <div className={st.hero}>
+          <Demo exercise={curEx} compact />
+          <div className={st.heroMeta}>
+            <div style={{ minWidth: 0 }}>
+              <div className={st.heroName}>{curEx.name}</div>
+              <div className={ui.rowSub}>
+                Set {current.set + 1} of {cur!.sets.length} · target {cur!.target}
+              </div>
+            </div>
+            <IconButton aria-label="How to do it" onClick={() => setInfo(curEx.id)}>
+              <Info size={19} />
+            </IconButton>
+          </div>
+        </div>
+      )}
+      {!current && session.exercises.length > 0 && (
+        <div className={cx(ui.card, st.allDone)}>
+          <Check size={20} color="var(--good)" />
+          <div style={{ flex: 1 }}>All sets complete. Tap Finish to save.</div>
+        </div>
+      )}
+
+      <div className={ui.stack}>
+        {session.exercises.map((ex, ei) => {
+          const e = getExercise(ex.exerciseId)
+          if (!e) return null
+          const p = prev[ex.exerciseId]
+          const kind = e.kind
+          const valLabel = kind === 'reps' ? 'Reps' : kind === 'time' ? 'Sec' : 'Min'
+          return (
+            <div key={`${ex.exerciseId}-${ei}`} className={cx(ui.card, st.ex)} data-current={current?.i === ei || undefined}>
+              <div className={st.exHead}>
+                <button type="button" className={st.exTitle} onClick={() => setInfo(e.id)}>
+                  <img className={ui.thumb} src={imageUrl(e.images[0])} alt="" style={{ width: 40, height: 40 }} />
+                  <div className={ui.rowMain}>
+                    <div className={ui.rowTitle}>{e.name}</div>
+                    <div className={ui.rowSub}>
+                      {ex.sets.length} × {ex.target}
+                      {ex.rest ? ` · ${ex.rest}s rest` : ''}
+                    </div>
+                  </div>
+                </button>
+                <IconButton plain aria-label="Exercise options" onClick={() => setMenu(ei)} style={{ width: 36, height: 36 }}>
+                  <MoreHorizontal size={18} />
+                </IconButton>
+              </div>
+
+              <div className={st.table} data-kind={kind}>
+                <span className={st.th}>Set</span>
+                <span className={st.th}>Last</span>
+                {kind === 'reps' && <span className={st.th}>lbs</span>}
+                <span className={st.th}>{valLabel}</span>
+                <span className={st.th} />
+                {ex.sets.map((set, si) => {
+                  const kW = `${ei}-${si}-w`
+                  const kR = `${ei}-${si}-r`
+                  const last = p?.[si]
+                  return (
+                    <div key={si} className={st.tr} data-done={set.done || undefined}>
+                      <span className={st.setNum}>{si + 1}</span>
+                      <span className={cx(st.prev, 'num')}>
+                        {last ? (kind === 'reps' && last.weight ? `${last.weight}×${last.reps}` : `${last.reps ?? '—'}`) : '—'}
+                      </span>
+                      {kind === 'reps' && (
+                        <input
+                          className={cx(st.cell, 'num')}
+                          inputMode="decimal"
+                          aria-label={`Set ${si + 1} weight in pounds`}
+                          placeholder="0"
+                          value={draft[kW] ?? (set.weight ?? '').toString()}
+                          onChange={(ev) => setDraft((d) => ({ ...d, [kW]: ev.target.value }))}
+                          onBlur={(ev) => {
+                            setField(ei, si, { weight: parseNum(ev.target.value) })
+                            setDraft(({ [kW]: _, ...rest }) => rest)
+                          }}
+                          onFocus={(ev) => ev.target.select()}
+                        />
+                      )}
+                      <input
+                        className={cx(st.cell, 'num')}
+                        inputMode="numeric"
+                        aria-label={`Set ${si + 1} ${valLabel.toLowerCase()}`}
+                        placeholder="0"
+                        value={draft[kR] ?? (set.reps ?? '').toString()}
+                        onChange={(ev) => setDraft((d) => ({ ...d, [kR]: ev.target.value }))}
+                        onBlur={(ev) => {
+                          setField(ei, si, { reps: parseNum(ev.target.value) })
+                          setDraft(({ [kR]: _, ...rest }) => rest)
+                        }}
+                        onFocus={(ev) => ev.target.select()}
+                      />
+                      <button
+                        type="button"
+                        className={st.doneBtn}
+                        aria-label={set.done ? `Undo set ${si + 1}` : `Complete set ${si + 1}`}
+                        aria-pressed={set.done}
+                        onPointerDown={(ev) => ev.preventDefault()}
+                        onClick={() => {
+                          // commit any value still being typed before marking done
+                          const patch: Partial<SetLog> = {}
+                          if (draft[kW] !== undefined) patch.weight = parseNum(draft[kW])
+                          if (draft[kR] !== undefined) patch.reps = parseNum(draft[kR])
+                          setDraft(({ [kW]: _a, [kR]: _b, ...rest }) => rest)
+                          ;(document.activeElement as HTMLElement | null)?.blur?.()
+                          toggleDone(ei, si, patch)
+                        }}
+                      >
+                        <Check size={17} strokeWidth={2.6} />
+                      </button>
+                    </div>
+                  )
+                })}
+              </div>
+              <div className={st.setTools}>
+                <Button small variant="ghost" onClick={() => removeSet(ei)} disabled={ex.sets.length <= 1}>
+                  <Minus size={15} /> Set
+                </Button>
+                <Button small variant="ghost" onClick={() => addSet(ei)}>
+                  <Plus size={15} /> Set
+                </Button>
+              </div>
+            </div>
+          )
+        })}
+
+        <Button variant="secondary" block onClick={() => setPicker(true)}>
+          <Plus size={18} /> Add exercise
+        </Button>
+      </div>
+      {restLeft > 0 && <div style={{ height: 96 }} aria-hidden />}
+
+      {session.restEndsAt && restLeft > 0 && (
+        <div className={st.rest} role="timer" aria-live="off">
+          <div className={st.restBar} style={{ transform: `scaleX(${Math.min(1, restLeft / restTotal)})` }} />
+          <div className={st.restInner}>
+            <div style={{ minWidth: 0 }}>
+              <div className={ui.rowSub}>Rest</div>
+              <div className={cx(st.restTime, 'num')}>{fmtDuration(restLeft)}</div>
+            </div>
+            <div className={st.restBtns}>
+              <Button small variant="secondary" onClick={() => adjustRest(-15)}>
+                −15
+              </Button>
+              <Button small variant="secondary" onClick={() => adjustRest(15)}>
+                +15
+              </Button>
+              <Button small variant="primary" onClick={() => commit({ ...session, restEndsAt: null })}>
+                Skip
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <ExercisePicker open={picker} onClose={() => setPicker(false)} onDone={addExercises} />
+
+      <Sheet open={info !== null} onClose={() => setInfo(null)} title={info ? getExercise(info)?.name : ''}>
+        {info && getExercise(info) && <ExerciseInfo exercise={getExercise(info)!} compact />}
+      </Sheet>
+
+      <Sheet open={menu !== null} onClose={() => setMenu(null)} title={menu !== null ? getExercise(session.exercises[menu]?.exerciseId)?.name : ''}>
+        <div className={ui.stack}>
+          <Button
+            variant="secondary"
+            block
+            onClick={() => {
+              const id = session.exercises[menu!].exerciseId
+              setMenu(null)
+              setInfo(id)
+            }}
+          >
+            <Info size={17} /> How to do it
+          </Button>
+          <Button
+            variant="danger"
+            block
+            onClick={() => {
+              removeExercise(menu!)
+              setMenu(null)
+            }}
+          >
+            <Trash2 size={17} /> Remove from workout
+          </Button>
+        </div>
+      </Sheet>
+
+      <Sheet open={finishing} onClose={() => setFinishing(false)} title="Finish workout">
+        <div className={st.summary}>
+          <div>
+            <div className={cx(st.sumNum, 'num')}>{fmtMinutes(elapsed)}</div>
+            <div className={ui.rowSub}>Duration</div>
+          </div>
+          <div>
+            <div className={cx(st.sumNum, 'num')}>{done}</div>
+            <div className={ui.rowSub}>Sets</div>
+          </div>
+          <div>
+            <div className={cx(st.sumNum, 'num')}>{fmtNumber(sessionVolume(session))}</div>
+            <div className={ui.rowSub}>lbs lifted</div>
+          </div>
+        </div>
+        {done === 0 && (
+          <p className={ui.muted} style={{ marginBottom: 16 }}>
+            No sets are checked off yet. Only completed sets are saved.
+          </p>
+        )}
+        <div className={ui.stack}>
+          <Button
+            variant="accent"
+            block
+            disabled={done === 0}
+            onClick={async () => {
+              await finishSession(session.id)
+              nav(`/progress/session/${session.id}`, { replace: true })
+            }}
+          >
+            Save workout
+          </Button>
+          <Button
+            variant="ghost"
+            block
+            style={{ color: 'var(--bad)' }}
+            onClick={async () => {
+              await discardSession(session.id)
+              nav('/train', { replace: true })
+            }}
+          >
+            Discard workout
+          </Button>
+        </div>
+      </Sheet>
+    </Page>
+  )
+}

@@ -1,0 +1,60 @@
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  padding: var(--s5);
+}
+.stats > div {
+  min-width: 0;
+}
+.stats > div + div {
+  border-left: 1px solid var(--hairline);
+  padding-left: var(--s4);
+}
+.statNum {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+.chartHead {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: var(--s4);
+}
+.chartNum {
+  font-size: 34px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  margin: 8px 0 2px;
+}
+.weightHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--s3);
+}
+.month {
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  margin: 0 0 var(--s2) var(--s1);
+}
+.dateBox {
+  width: 44px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.1;
+}
+.dateBox span {
+  font-size: 11px;
+  color: var(--text-3);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.dateBox b {
+  font-size: 20px;
+  font-weight: 600;
+}

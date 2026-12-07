@@ -1,0 +1,58 @@
+import { useEffect } from 'react'
+import { HashRouter, Route, Routes, useLocation } from 'react-router-dom'
+import TabBar from './TabBar'
+import UpdateToast from './UpdateToast'
+import ErrorBoundary from './ErrorBoundary'
+import TodayPage from '../features/today/TodayPage'
+import TrainPage from '../features/train/TrainPage'
+import LibraryPage from '../features/train/LibraryPage'
+import ExercisePage from '../features/train/ExercisePage'
+import RoutineEditor from '../features/train/RoutineEditor'
+import WorkoutPage from '../features/train/WorkoutPage'
+import ProgressPage from '../features/progress/ProgressPage'
+import SessionPage from '../features/progress/SessionPage'
+import SettingsPage from '../features/settings/SettingsPage'
+
+function ScrollTop() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pathname])
+  return null
+}
+
+const HIDE_TABS = [/^\/workout/, /^\/train\/routine/]
+
+function Shell() {
+  const { pathname } = useLocation()
+  const showTabs = !HIDE_TABS.some((r) => r.test(pathname))
+  return (
+    <>
+      <ScrollTop />
+      <ErrorBoundary key={pathname}>
+        <Routes>
+          <Route path="/" element={<TodayPage />} />
+          <Route path="/train" element={<TrainPage />} />
+          <Route path="/train/library" element={<LibraryPage />} />
+          <Route path="/train/exercise/:id" element={<ExercisePage />} />
+          <Route path="/train/routine/:id" element={<RoutineEditor />} />
+          <Route path="/workout" element={<WorkoutPage />} />
+          <Route path="/progress" element={<ProgressPage />} />
+          <Route path="/progress/session/:id" element={<SessionPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="*" element={<TodayPage />} />
+        </Routes>
+      </ErrorBoundary>
+      {showTabs && <TabBar />}
+      <UpdateToast />
+    </>
+  )
+}
+
+export default function App() {
+  return (
+    <HashRouter>
+      <Shell />
+    </HashRouter>
+  )
+}

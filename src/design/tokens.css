@@ -1,0 +1,62 @@
+:root {
+  /* surfaces */
+  --bg: #0b0b0c;
+  --surface: #151517;
+  --surface-2: #1d1d20;
+  --surface-3: #27272b;
+  --hairline: rgba(255, 255, 255, 0.06);
+  --hairline-strong: rgba(255, 255, 255, 0.1);
+
+  /* text */
+  --text: #f4f4f6;
+  --text-2: rgba(244, 244, 246, 0.6);
+  --text-3: rgba(244, 244, 246, 0.36);
+
+  /* accent and domain tints */
+  --accent: #ff7a45;
+  --accent-soft: rgba(255, 122, 69, 0.14);
+  --accent-ink: #1c0d06;
+  --water: #6cc4e8;
+  --water-soft: rgba(108, 196, 232, 0.14);
+  --sleep: #8f8cf0;
+  --food: #9cc59b;
+  --good: #5ed38b;
+  --bad: #ff6b6b;
+
+  /* type */
+  --font: 'Geist', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-md: 15px;
+  --fs-lg: 17px;
+  --fs-xl: 22px;
+  --fs-title: 34px;
+  --fs-num: 44px;
+
+  /* spacing */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 20px;
+  --s6: 24px;
+  --s8: 32px;
+  --gutter: 20px;
+
+  /* shape */
+  --r-sm: 12px;
+  --r-md: 18px;
+  --r-lg: 22px;
+  --r-pill: 999px;
+
+  /* safe areas */
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+
+  --tabbar-h: 64px;
+  --content-max: 560px;
+
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}

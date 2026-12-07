@@ -1,0 +1,202 @@
+.headTitle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.2;
+  min-width: 0;
+}
+.headTitle span:first-child {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.headTitle span:last-child {
+  font-size: var(--fs-sm);
+  color: var(--accent);
+  font-weight: 500;
+}
+.hero {
+  margin-bottom: var(--s4);
+}
+.heroMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  margin-top: var(--s3);
+}
+.heroName {
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.allDone {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  margin-bottom: var(--s4);
+}
+
+.ex {
+  padding: var(--s4) var(--s4) var(--s2);
+  transition: box-shadow 0.2s;
+}
+.ex[data-current] {
+  box-shadow: inset 0 0 0 1px rgba(255, 122, 69, 0.35);
+}
+.exHead {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-bottom: var(--s3);
+}
+.exTitle {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  text-align: left;
+}
+
+.table {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) minmax(0, 72px) minmax(0, 72px) 44px;
+  column-gap: 8px;
+  row-gap: 6px;
+  align-items: center;
+}
+.table:not([data-kind='reps']) {
+  grid-template-columns: 30px minmax(0, 1fr) minmax(0, 88px) 44px;
+}
+.tr {
+  display: contents;
+}
+.th {
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+  text-align: center;
+  padding-bottom: 2px;
+}
+.th:nth-child(2) {
+  text-align: left;
+}
+.setNum {
+  text-align: center;
+  font-weight: 600;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.prev {
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cell {
+  height: 40px;
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  border-radius: 10px;
+  background: var(--surface-2);
+  text-align: center;
+  font-weight: 600;
+  outline: none;
+  padding: 0 4px;
+}
+.cell:focus {
+  box-shadow: inset 0 0 0 1.5px var(--hairline-strong);
+}
+.doneBtn {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text-3);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: center;
+  transition: background 0.15s, color 0.15s, transform 0.15s;
+}
+.doneBtn:active {
+  transform: scale(0.92);
+}
+.tr[data-done] .doneBtn {
+  background: var(--good);
+  color: #08140d;
+}
+.tr[data-done] .cell {
+  background: rgba(94, 211, 139, 0.1);
+}
+.setTools {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--s1);
+}
+
+.rest {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 45;
+  max-width: var(--content-max);
+  margin: 0 auto;
+  background: rgba(30, 30, 34, 0.86);
+  backdrop-filter: blur(20px) saturate(1.4);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  border-top: 1px solid var(--hairline);
+  border-radius: 22px 22px 0 0;
+  overflow: hidden;
+  animation: up 0.25s var(--ease);
+}
+@keyframes up {
+  from {
+    transform: translateY(100%);
+  }
+}
+.restBar {
+  height: 3px;
+  background: var(--accent);
+  transform-origin: left;
+  transition: transform 0.5s linear;
+}
+.restInner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: var(--s3) calc(var(--s5) + var(--sar)) calc(var(--sab) + var(--s3)) calc(var(--s5) + var(--sal));
+}
+.restTime {
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.restBtns {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: var(--surface-2);
+  border-radius: var(--r-md);
+  padding: var(--s4);
+  margin-bottom: var(--s4);
+}
+.sumNum {
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
