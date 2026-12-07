@@ -1,12 +1,12 @@
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useNavigate } from 'react-router-dom'
-import { Check, ChevronLeft, Droplet, Dumbbell, Beef } from 'lucide-react'
+import { Check, ChevronLeft, Droplet, Dumbbell, Beef, Sparkles } from 'lucide-react'
 import { db, uid } from '../../db/db'
 import { replaceRoutines } from '../../db/seed'
 import type { Equipment, Profile, Sex } from '../../db/types'
 import { Button, IconButton, Page, cx, ui } from '../../components/ui'
-import Body from '../../components/Body'
+import Body, { bodyLevel, type Region } from '../../components/Body'
 import { Num, Reveal } from '../../components/motion'
 import { spring } from '../../lib/motion'
 import { saveProfile } from '../../lib/profile'
@@ -153,6 +153,87 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
   )
 }
 
+const FOCUS_REGIONS: Record<string, Region[]> = {
+  belly: ['belly'],
+  face: ['face'],
+  arms: ['arms'],
+  thighs: ['thighs'],
+  back: ['chest'],
+  overall: ['face', 'chest', 'belly', 'arms', 'thighs'],
+}
+const REGION_FOCUS: Record<Region, string> = { face: 'face', chest: 'back', belly: 'belly', arms: 'arms', thighs: 'thighs' }
+
+// you today next to you at your goal
+function NowGoal({ sex, now, goal, compact }: { sex?: Sex; now: number; goal: number; compact?: boolean }) {
+  return (
+    <div className={st.nowGoal} data-compact={compact || undefined}>
+      <div>
+        <div className={st.ngFig}>
+          <Body sex={sex} level={now} finish="silver" />
+        </div>
+        <span>Now</span>
+      </div>
+      <motion.span className={st.ngArrow} animate={{ x: [0, 6, 0] }} transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}>
+        →
+      </motion.span>
+      <div>
+        <div className={st.ngFig}>
+          <Body sex={sex} level={goal} finish="glow" />
+        </div>
+        <span style={{ color: 'var(--accent)' }}>Goal</span>
+      </div>
+    </div>
+  )
+}
+
+const BUILD = ['Reading your body stats', 'Setting your calorie target', 'Balancing protein and water', 'Building your workouts']
+
+// short pause that shows the work, the figure slims from now to goal while the list fills
+function Building({ sex, now, goal, name, onDone }: { sex: Sex; now: number; goal: number; name: string; onDone: () => void }) {
+  const [k, setK] = useState(0)
+  useEffect(() => {
+    if (k > BUILD.length) {
+      const t = setTimeout(onDone, 350)
+      return () => clearTimeout(t)
+    }
+    const t = setTimeout(() => setK(k + 1), k === 0 ? 450 : 650)
+    return () => clearTimeout(t)
+  }, [k, onDone])
+  const lvl = Math.round(now + (goal - now) * Math.min(1, k / BUILD.length))
+  const pct = Math.min(1, k / BUILD.length)
+  return (
+    <div className={st.build}>
+      <div className={st.buildStage}>
+        <svg viewBox="0 0 200 200" className={st.buildRing} aria-hidden>
+          <circle cx="100" cy="100" r="92" />
+          <motion.circle cx="100" cy="100" r="92" pathLength={1} initial={{ pathLength: 0 }} animate={{ pathLength: pct }} transition={{ type: 'spring', stiffness: 60, damping: 18 }} />
+        </svg>
+        <div className={st.buildFig}>
+          <Body sex={sex} level={lvl} finish="glow" />
+        </div>
+        <div className={st.buildScan} />
+      </div>
+      <h2 className={st.buildTitle}>Building your plan, {name}</h2>
+      <ul className={st.buildList}>
+        {BUILD.map((b, j) => (
+          <motion.li key={b} data-done={j < k || undefined} initial={{ opacity: 0, y: 8 }} animate={{ opacity: j <= k ? 1 : 0.35, y: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 24, delay: j * 0.06 }}>
+            <span className={st.buildTick}>
+              <AnimatePresence>
+                {j < k && (
+                  <motion.svg viewBox="0 0 16 16" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 18 }}>
+                    <motion.path d="M3.5 8.5l3 3 6-7" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.25 }} />
+                  </motion.svg>
+                )}
+              </AnimatePresence>
+            </span>
+            {b}
+          </motion.li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 const TIPS: Record<string, string> = {
   eggs: 'Eggs are a great start. Two give you 12 g of protein for about 140 calories.',
   'skip-breakfast': 'Skipping breakfast is fine. Just make lunch protein heavy so you are not starving by 4pm.',
@@ -169,6 +250,8 @@ const TIPS: Record<string, string> = {
 export default function Onboarding() {
   const nav = useNavigate()
   const [step, setStepRaw] = useState(0)
+  const [built, setBuilt] = useState(false)
+  const doneBuilding = useCallback(() => setBuilt(true), [])
   const [dir, setDir] = useState(1)
   const setStep = (n: number) => {
     setDir(n > step ? 1 : -1)
@@ -197,6 +280,9 @@ export default function Onboarding() {
   }, [d])
 
   const first = d.name.trim() || 'friend'
+  const lvlNow = num(d.height) && num(d.weight) ? bodyLevel(num(d.height), num(d.weight)) : 1
+  const lvlGoal = num(d.height) && num(d.goal) ? bodyLevel(num(d.height), num(d.goal)) : lvlNow
+  const focusRegions = [...new Set(d.focus.flatMap((f) => FOCUS_REGIONS[f] ?? []))]
   const steps: { key: string; title: string; sub?: string; valid: boolean; body: ReactNode }[] = [
     {
       key: 'name',
@@ -211,13 +297,15 @@ export default function Onboarding() {
       sub: 'Which sex should we use for your calorie math? It only changes how we estimate what your body burns.',
       valid: !!d.sex,
       body: (
-        <div className={st.options}>
-          <Option on={d.sex === 'male'} onClick={() => set({ sex: 'male' })}>
-            Male
-          </Option>
-          <Option on={d.sex === 'female'} onClick={() => set({ sex: 'female' })}>
-            Female
-          </Option>
+        <div className={st.sexPick}>
+          {(['female', 'male'] as const).map((x) => (
+            <motion.button key={x} type="button" className={st.sexCard} data-on={d.sex === x || undefined} aria-pressed={d.sex === x} onClick={() => set({ sex: x })} whileTap={{ scale: 0.96 }} transition={spring}>
+              <div className={st.sexFig}>
+                <Body sex={x} finish={d.sex === x ? 'glow' : 'silver'} />
+              </div>
+              <span>{x === 'male' ? 'Male' : 'Female'}</span>
+            </motion.button>
+          ))}
         </div>
       ),
     },
@@ -240,7 +328,14 @@ export default function Onboarding() {
       title: 'What do you weigh today?',
       sub: 'Your best guess is fine. You can update it any time.',
       valid: num(d.weight) >= 70 && num(d.weight) <= 700,
-      body: <Ruler value={d.weight} onChange={(v) => set({ weight: v })} min={80} max={500} unit="lbs" />,
+      body: (
+        <>
+          <div className={st.stage}>
+            <Body sex={d.sex ?? undefined} level={lvlNow} finish="glow" />
+          </div>
+          <Ruler value={d.weight} onChange={(v) => set({ weight: v })} min={80} max={500} unit="lbs" />
+        </>
+      ),
     },
     {
       key: 'goal',
@@ -248,6 +343,8 @@ export default function Onboarding() {
       sub: d.height && num(d.goal) ? `That is a BMI of ${bmi(num(d.height), num(d.goal)).toFixed(1)}. A healthy range is about 18.5 to 25.` : 'Pick a first milestone. You can always set a new one later.',
       valid: num(d.goal) >= 70 && num(d.goal) < num(d.weight) + 50,
       body: (
+        <>
+        <NowGoal sex={d.sex ?? undefined} now={lvlNow} goal={lvlGoal} />
         <Ruler
           value={d.goal}
           onChange={(v) => set({ goal: v })}
@@ -256,20 +353,27 @@ export default function Onboarding() {
           unit="lbs"
           note={num(d.goal) && num(d.weight) > num(d.goal) ? <span style={{ color: 'var(--accent)' }}>{num(d.weight) - num(d.goal)} lbs to lose</span> : undefined}
         />
+        </>
       ),
     },
     {
       key: 'focus',
       title: `What do you most want to lose, ${first}?`,
-      sub: 'Fat comes off the whole body, not one spot, so no exercise targets a single area. Losing overall fat is what slims your face and stomach. We will track your waist so you can see the change.',
+      sub: 'Fat comes off the whole body, not one spot. Losing overall fat is what slims your face and stomach, and we track your waist so you see it.',
       valid: d.focus.length > 0,
       body: (
-        <div className={st.chips}>
-          {FOCUS.map((f) => (
-            <Chip key={f.id} on={d.focus.includes(f.id)} onClick={() => toggle('focus', f.id)}>
-              {f.label}
-            </Chip>
-          ))}
+        <div className={st.focusPick}>
+          <div className={st.focusFig}>
+            <Body sex={d.sex ?? undefined} level={lvlNow} finish="glow" regions={focusRegions} color="#ff7a45" onRegion={(r) => toggle('focus', REGION_FOCUS[r])} />
+            <span className={st.focusHint}>Tap the body</span>
+          </div>
+          <div className={st.focusList}>
+            {FOCUS.map((f) => (
+              <Chip key={f.id} on={d.focus.includes(f.id)} onClick={() => toggle('focus', f.id)}>
+                {f.label}
+              </Chip>
+            ))}
+          </div>
         </div>
       ),
     },
@@ -366,26 +470,44 @@ export default function Onboarding() {
     screen = (
       <div className={st.intro}>
         <div className={st.introStage}>
-          <motion.div className={st.introBody} initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ type: 'spring', bounce: 0, duration: 0.9 }}>
-            <Body sex="female" />
+          {[0, 1, 2].map((r) => (
+            <motion.span
+              key={r}
+              className={st.ring}
+              style={{ width: `${62 + r * 18}%`, height: `${20 + r * 6}%` }}
+              initial={{ opacity: 0, scale: 0.6 }}
+              animate={{ opacity: 1, scale: 1, rotate: r % 2 ? -8 : 8 }}
+              transition={{ type: 'spring', stiffness: 80, damping: 14, delay: 0.3 + r * 0.12 }}
+            />
+          ))}
+          <motion.div className={st.introBody} initial={{ opacity: 0, y: 30, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 90, damping: 16 }}>
+            <Body sex="female" finish="glow" />
           </motion.div>
-          <motion.div className={st.introBody} initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ type: 'spring', bounce: 0, duration: 0.9, delay: 0.08 }}>
-            <Body sex="male" />
+          <motion.div className={st.introBody} initial={{ opacity: 0, y: 30, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 90, damping: 16, delay: 0.1 }}>
+            <Body sex="male" finish="glow" />
           </motion.div>
+          <div className={st.orbitDots}>
+            {[0, 1, 2].map((k) => (
+              <span key={k} style={{ animationDelay: `${-k * 3}s` }} />
+            ))}
+          </div>
         </div>
-        <Reveal i={0}>
-          <h1 className={st.introTitle}>Lose weight with a plan built from your numbers</h1>
+        <Reveal i={4}>
+          <p className={st.introKicker}>FITAPP</p>
+          <h1 className={st.introTitle}>A plan that fits your body and your habits</h1>
         </Reveal>
-        <Reveal i={1}>
-          <p className={st.introSub}>Eleven questions set your calorie target, protein, water and workouts. It takes about a minute and nothing leaves this phone.</p>
+        <Reveal i={6}>
+          <p className={st.introSub}>A few quick questions and we will set your calories, protein, water and workouts. About a minute, and it all stays on this phone.</p>
         </Reveal>
-        <Reveal i={2}>
+        <Reveal i={8}>
           <Button variant="accent" block onClick={() => setStep(1)}>
             Get started
           </Button>
         </Reveal>
       </div>
     )
+  } else if (i >= steps.length && profile && !built) {
+    screen = <Building sex={profile.sex} now={lvlNow} goal={lvlGoal} name={first} onDone={doneBuilding} />
   } else if (i >= steps.length && profile) {
     const t = targets(profile, profile.startWeightLbs)
     const weeks = weeksToGoal(profile, profile.startWeightLbs, t.deficit)
@@ -423,6 +545,7 @@ export default function Onboarding() {
                 </div>
               </div>
             </div>
+            <NowGoal sex={profile.sex} now={bodyLevel(profile.heightCm, profile.startWeightLbs)} goal={bodyLevel(profile.heightCm, profile.goalWeightLbs)} compact />
             <svg viewBox="0 0 300 90" className={st.journeySvg} aria-hidden>
               <defs>
                 <linearGradient id="jfill" x1="0" y1="0" x2="0" y2="1">
@@ -470,7 +593,9 @@ export default function Onboarding() {
         {(tips.length > 0 || focusNote) && (
           <Reveal i={7}>
             <div className={cx(ui.card, st.tips)}>
-              <div className={st.tipsHead}>From your answers</div>
+              <div className={st.tipsHead}>
+                <Sparkles size={16} /> Built around you
+              </div>
               {focusNote && <p>Belly and face fat come off as your overall body fat drops. The deficit does that work, workouts protect your muscle.</p>}
               {tips.map((tip) => (
                 <p key={tip}>{tip}</p>

@@ -171,7 +171,7 @@ export default function FoodPage() {
             ))}
           </div>
         </div>
-        <div className={st.heroNum}>
+        <div className={st.heroNum} data-over={(view === "left" && over) || undefined}>
           <Num value={view === 'left' ? Math.abs(left) : Math.round(tot.kcal)} />
           <span>{view === 'left' ? (over ? 'kcal over' : 'kcal left') : 'kcal eaten'}</span>
         </div>

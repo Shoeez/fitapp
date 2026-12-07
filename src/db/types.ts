@@ -82,6 +82,27 @@ export interface WeightEntry {
   at: number
 }
 
+export type MeasureKey = 'waist' | 'hips' | 'neck' | 'chest'
+
+// tape measurements in cm, any subset per day
+export interface Measurement {
+  id: string
+  date: string
+  at: number
+  waist?: number
+  hips?: number
+  neck?: number
+  chest?: number
+}
+
+export interface Photo {
+  id: string
+  date: string
+  at: number
+  blob: Blob
+  lbs?: number
+}
+
 export type Sex = 'male' | 'female'
 export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack'
 export type Equipment = 'gym' | 'dumbbells' | 'bodyweight'

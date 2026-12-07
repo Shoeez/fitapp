@@ -11,7 +11,7 @@ const srv = http.createServer((q, s) => { const f = path.join(root, decodeURICom
   await p.goto('http://localhost:8711/render.html'); await p.waitForFunction(() => window.ready)
   const jobs = JSON.parse(process.argv[2])
   for (const j of jobs) {
-    const geo = JSON.parse(fs.readFileSync(path.join(root, `geo-${j.sex}.json`)))
+    const geo = JSON.parse(fs.readFileSync(path.join(root, j.geo || `geo-${j.sex}.json`)))
     const url = await p.evaluate((a) => window.draw(a), { ...geo, W: j.W || 600, H: j.H || 1320, mode: j.mode, tint: j.tint })
     fs.writeFileSync(path.join(root, j.out), Buffer.from(url.split(',')[1], 'base64'))
     console.log('wrote', j.out)

@@ -8,7 +8,7 @@ import { BarHeader, Chips, Empty, IconButton, Page, PressCard, Section, ui, cx }
 import { Bars, DotCalendar } from '../../components/charts'
 import { WeightTrend } from '../../components/WeightTrend'
 import { TickGauge } from '../../components/gauges'
-import Body from '../../components/Body'
+import Body, { REGIONS, bodyLevel, type Region } from '../../components/Body'
 import { Num, Reveal } from '../../components/motion'
 import { useProfile, totals } from '../../lib/profile'
 import { trendAt, weightTrend } from '../../lib/trend'
@@ -16,6 +16,7 @@ import WeightSheet from '../../components/WeightSheet'
 import { DAY, dayKey, fmtDate, fmtMinutes, startOfDay, startOfWeek } from '../../lib/date'
 import { fmtCompact, fmtNumber, sessionDuration, sessionVolume, sessionsByDay, weekSummary } from '../../lib/stats'
 import { useSettings } from '../../lib/settings'
+import { BurnCard, MeasureCard, PhotoCard } from './BodyCards'
 import st from './Progress.module.css'
 
 type Metric = 'count' | 'seconds' | 'volume'
@@ -163,7 +164,7 @@ export default function ProgressPage() {
           }
         >
           <motion.div className={st.mesh} initial={{ opacity: 0, y: 24, scale: 0.94 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 110, damping: 18, delay: 0.15 }}>
-            <Body sex={profile?.sex} />
+            <Body sex={profile?.sex} finish="silver" level={profile ? bodyLevel(profile.heightCm, current) : 1} regions={profile?.focus?.filter((f): f is Region => (REGIONS as string[]).includes(f))} color="#5fd4e6" />
           </motion.div>
         </TickGauge>
         <motion.div className={st.pill} initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 20, delay: 0.5 }}>
@@ -268,10 +269,18 @@ export default function ProgressPage() {
               </span>
             </div>
           </div>
+          <BurnCard profile={profile} trend={trend} current={current} />
         </Reveal>
       )}
 
-      <Reveal i={4}>
+      {profile && (
+        <Reveal i={4}>
+          <MeasureCard profile={profile} />
+          <PhotoCard current={current} />
+        </Reveal>
+      )}
+
+      <Reveal i={5}>
         <Section title="Training">
           <div className={ui.card}>
             <div className={st.kicker}>Last 8 weeks</div>

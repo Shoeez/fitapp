@@ -2,7 +2,7 @@
 <script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script></head>
 <body><script type="module">
 import * as THREE from 'three'
-window.draw = ({ pos, idx, W, H, mode, tint }) => {
+window.draw = ({ pos, idx, edges, W, H, mode, tint, rim, line }) => {
   const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true })
   r.setSize(W, H); r.setPixelRatio(1); r.setClearColor(0, 0)
   r.outputColorSpace = THREE.SRGBColorSpace
@@ -19,10 +19,49 @@ window.draw = ({ pos, idx, W, H, mode, tint }) => {
   const h = bb.max.y - bb.min.y
   const s = new THREE.Scene()
   const mat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(tint), roughness: 0.55, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.6, sheen: 0.4, sheenRoughness: 0.8, sheenColor: new THREE.Color('#ffffff') })
-  const m = new THREE.Mesh(g, mat); s.add(m)
-  if (mode === 'mesh') {
-    const w = new THREE.LineSegments(new THREE.WireframeGeometry(g), new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.07 }))
-    s.add(w)
+  let useMat = mat
+  if (mode === 'holo' || mode === 'silver') {
+    useMat = new THREE.ShaderMaterial({
+      transparent: mode === 'holo',
+      uniforms: { uIn: { value: new THREE.Color(tint) }, uRim: { value: new THREE.Color(rim || '#ffffff') }, uH: { value: h }, uMode: { value: mode === 'holo' ? 1 : 0 }, uGrid: { value: h / 95 } },
+      vertexShader: `varying vec3 vN; varying vec3 vP;
+        void main(){ vec4 mv = modelViewMatrix*vec4(position,1.0); vN = normalize(normalMatrix*normal); vP = position; gl_Position = projectionMatrix*mv; }`,
+      fragmentShader: `uniform vec3 uIn; uniform vec3 uRim; uniform float uH; uniform float uMode; uniform float uGrid; varying vec3 vN; varying vec3 vP;
+        float gridLine(float v){ float d = abs(fract(v/uGrid - 0.5) - 0.5); float w = fwidth(v/uGrid); return 1.0 - smoothstep(0.0, w*1.2, d); }
+        void main(){
+          vec3 N = normalize(vN);
+          float f = pow(1.0 - abs(N.z), 1.6);
+          float gy = gridLine(vP.y);
+          float gx = gridLine(vP.x);
+          float grid = max(gy, gx*0.7);
+          vec3 L1 = normalize(vec3(-0.75,0.55,0.5));
+          vec3 L2 = normalize(vec3(0.7,0.2,0.4));
+          float dif = pow(max(dot(N,L1),0.0), 1.2)*0.8 + max(dot(N,L2),0.0)*0.2;
+          if (uMode > 0.5) {
+            float core = exp(-pow((vP.y - uH*0.1)/(uH*0.17), 2.0)) * smoothstep(uH*0.16, 0.0, abs(vP.x));
+            vec3 c = uIn*(0.28 + 0.35*dif) + uRim*f*1.1 + uIn*core*0.9 + uRim*grid*0.22;
+            float a = clamp(0.42 + 0.6*f + core*0.4 + grid*0.15, 0.0, 1.0);
+            gl_FragColor = vec4(c, a);
+          } else {
+            vec3 c = uIn*(0.1 + 0.95*dif) + vec3(1.0)*f*0.6;
+            c = mix(c, c*0.62, grid*0.55);
+            gl_FragColor = vec4(c, 1.0);
+          }
+          #include <colorspace_fragment>
+        }`,
+    })
+  }
+  const m = new THREE.Mesh(g, useMat); s.add(m)
+  if (mode === 'holo') {
+    const pre = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ colorWrite: false }))
+    pre.renderOrder = 0; m.renderOrder = 1
+    useMat.depthFunc = THREE.LessEqualDepth; useMat.depthWrite = false
+    s.add(pre)
+  }
+  if (line && edges) {
+    m.material.polygonOffset = true; m.material.polygonOffsetFactor = 1; m.material.polygonOffsetUnits = 1
+    const eg = new THREE.BufferGeometry(); eg.setAttribute('position', g.getAttribute('position')); eg.setIndex(edges)
+    s.add(new THREE.LineSegments(eg, new THREE.LineBasicMaterial({ color: line.color, transparent: true, opacity: line.opacity })))
   }
   s.add(new THREE.HemisphereLight('#ffffff', '#1a1a1e', 0.25))
   const key = new THREE.DirectionalLight('#fff6ee', 2.8); key.position.set(-5, 6, 5); s.add(key)

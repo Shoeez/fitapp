@@ -38,7 +38,7 @@
 .title {
   font-size: var(--fs-title);
   font-weight: 600;
-  letter-spacing: -0.005em;
+  letter-spacing: -0.035em;
   line-height: 1.05;
 }
 .titleSm {
@@ -72,7 +72,7 @@
 .sectionTitle {
   font-size: var(--fs-xl);
   font-weight: 600;
-  letter-spacing: -0.005em;
+  letter-spacing: -0.02em;
 }
 .sectionLink {
   font-size: var(--fs-sm);
@@ -86,7 +86,7 @@
   border: 1px solid var(--glass-line);
   box-shadow: var(--glass-shadow);
   border-radius: var(--r-xl);
-  padding: var(--s4);
+  padding: var(--s5);
   min-width: 0;
   position: relative;
 }
@@ -129,7 +129,7 @@
 .big {
   font-size: var(--fs-num);
   font-weight: 600;
-  letter-spacing: -0.005em;
+  letter-spacing: -0.045em;
   line-height: 1;
 }
 .unit {

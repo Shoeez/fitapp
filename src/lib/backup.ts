@@ -1,17 +1,20 @@
 import { db } from '../db/db'
 import { saveSettings } from './settings'
 
-const VERSION = 1
+const VERSION = 2
 
 export const exportData = async () => {
-  const [routines, sessions, water, weights, kv] = await Promise.all([
+  const [routines, sessions, water, weights, kv, food, measures] = await Promise.all([
     db.routines.toArray(),
     db.sessions.toArray(),
     db.water.toArray(),
     db.weights.toArray(),
     db.kv.toArray(),
+    db.food.toArray(),
+    db.measures.toArray(),
   ])
-  return { app: 'fitapp', version: VERSION, exportedAt: new Date().toISOString(), routines, sessions, water, weights, kv }
+  // photos stay on the phone, they would make the file huge
+  return { app: 'fitapp', version: VERSION, exportedAt: new Date().toISOString(), routines, sessions, water, weights, kv, food, measures }
 }
 
 export const shareBackup = async () => {
@@ -41,8 +44,10 @@ export const shareBackup = async () => {
 export const importBackup = async (file: File) => {
   const data = JSON.parse(await file.text())
   if (data?.app !== 'fitapp' || !Array.isArray(data.routines)) throw new Error('This file is not a FitApp backup')
-  await db.transaction('rw', [db.routines, db.sessions, db.water, db.weights, db.kv], async () => {
-    await Promise.all([db.routines.clear(), db.sessions.clear(), db.water.clear(), db.weights.clear(), db.kv.clear()])
+  await db.transaction('rw', [db.routines, db.sessions, db.water, db.weights, db.kv, db.food, db.measures], async () => {
+    await Promise.all([db.routines.clear(), db.sessions.clear(), db.water.clear(), db.weights.clear(), db.kv.clear(), db.food.clear(), db.measures.clear()])
+    await db.food.bulkPut(data.food ?? [])
+    await db.measures.bulkPut(data.measures ?? [])
     await db.routines.bulkPut(data.routines)
     await db.sessions.bulkPut(data.sessions ?? [])
     await db.water.bulkPut(data.water ?? [])

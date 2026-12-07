@@ -1,3 +1,11 @@
+@font-face {
+  font-family: 'Geist';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('./geist.woff2') format('woff2');
+}
+
 *,
 *::before,
 *::after {
@@ -17,9 +25,8 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font);
-  font-size: var(--fs-lg);
-  line-height: 1.35;
-  letter-spacing: -0.01em;
+  font-size: var(--fs-md);
+  line-height: 1.4;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
   overflow-x: clip;
@@ -83,9 +90,8 @@ p {
 }
 
 .num {
-  font-family: var(--font-num);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 
 .visually-hidden {
@@ -110,4 +116,3 @@ p {
     transition-duration: 0.01ms !important;
   }
 }
-

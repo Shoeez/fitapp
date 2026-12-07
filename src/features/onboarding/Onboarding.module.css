@@ -6,30 +6,67 @@
   padding-bottom: var(--s4);
 }
 .introStage {
+  position: relative;
   flex: 1;
-  min-height: 280px;
-  max-height: 440px;
+  min-height: 300px;
+  max-height: 460px;
   display: flex;
   justify-content: center;
-  align-items: flex-end;
-  margin: var(--s4) 0 var(--s8);
+  align-items: center;
+  margin: var(--s4) 0 var(--s6);
 }
 .introBody {
-  height: 100%;
-  max-height: 420px;
+  height: clamp(260px, 48vh, 420px);
   aspect-ratio: 320 / 880;
+  z-index: 1;
+  filter: drop-shadow(0 0 26px rgba(255, 150, 80, 0.3));
 }
 .introBody + .introBody {
-  margin-left: -6%;
+  margin-left: -4%;
 }
 .introBody > div {
   height: 100%;
 }
+.ring {
+  position: absolute;
+  left: 50%;
+  top: 58%;
+  translate: -50% -50%;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 160, 120, 0.22);
+}
+.orbitDots {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+.orbitDots span {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 10px 3px var(--accent);
+  offset-path: ellipse(40% 13% at 50% 58%);
+  animation: orbit 9s linear infinite;
+}
+@keyframes orbit {
+  to {
+    offset-distance: 100%;
+  }
+}
+.introKicker {
+  font-size: 12px;
+  letter-spacing: 0.3em;
+  color: var(--accent);
+  margin-bottom: var(--s2);
+}
 .introTitle {
-  font-size: 34px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  line-height: 1.12;
+  font-size: 36px;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 1.08;
   margin-bottom: var(--s3);
 }
 .introSub {
@@ -53,10 +90,9 @@
   border: 0;
   outline: none;
   padding: 0;
-  font-size: 76px !important;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  font-family: var(--font-num);
+  font-size: 88px !important;
+  font-weight: 200;
+  letter-spacing: -0.05em;
   text-align: center;
   caret-color: var(--accent);
   line-height: 1;
@@ -134,6 +170,7 @@
   margin-left: -1.5px;
   border-radius: 2px;
   background: var(--accent);
+  box-shadow: 0 0 12px var(--accent);
   pointer-events: none;
 }
 .top {
@@ -163,7 +200,7 @@
 .q {
   font-size: 32px;
   font-weight: 600;
-  letter-spacing: -0.005em;
+  letter-spacing: -0.035em;
   line-height: 1.1;
 }
 .qSub {
@@ -250,9 +287,10 @@
   border-color: #fff;
 }
 .kicker {
-  font-size: var(--fs-md);
-  font-weight: 600;
-  color: var(--text-2);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
 }
 .plan {
   padding-bottom: var(--s6);
@@ -262,10 +300,9 @@
   align-items: baseline;
   gap: 10px;
   margin-top: var(--s2);
-  font-size: 64px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  font-family: var(--font-num);
+  font-size: 76px;
+  font-weight: 200;
+  letter-spacing: -0.05em;
   line-height: 1;
 }
 .planNum span:last-child {
@@ -295,8 +332,8 @@
 }
 .jVal {
   font-size: 26px;
-  font-weight: 600;
-  font-family: var(--font-num);
+  font-weight: 300;
+  letter-spacing: -0.03em;
 }
 .jVal span {
   font-size: 13px;
@@ -324,8 +361,8 @@
 }
 .planSmall {
   font-size: 24px;
-  font-weight: 600;
-  font-family: var(--font-num);
+  font-weight: 300;
+  letter-spacing: -0.03em;
   white-space: nowrap;
 }
 .planSmall span:last-child {
@@ -338,7 +375,10 @@
   margin-top: 12px;
 }
 .tipsHead {
-  font-size: var(--fs-lg);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent);
   font-weight: 600;
   margin-bottom: var(--s2);
 }
@@ -349,4 +389,210 @@
 }
 .tips p + p {
   border-top: 1px solid var(--hairline);
+}
+
+.sexPick {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.sexCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 8px 14px;
+  border-radius: var(--r-xl);
+  background: var(--glass);
+  border: 1px solid var(--glass-line);
+  font-weight: 600;
+  font-size: var(--fs-lg);
+  transition: border-color 0.3s, background 0.3s, box-shadow 0.3s;
+}
+.sexCard[data-on] {
+  border-color: var(--accent);
+  background: radial-gradient(80% 60% at 50% 40%, rgba(255, 122, 69, 0.16), transparent 70%), var(--glass);
+  box-shadow: 0 0 0 4px rgba(255, 122, 69, 0.12);
+}
+.sexFig {
+  height: clamp(170px, 34vh, 280px);
+  aspect-ratio: 320 / 880;
+}
+.sexFig > div {
+  height: 100%;
+}
+.focusPick {
+  display: grid;
+  grid-template-columns: minmax(110px, 38%) 1fr;
+  gap: 16px;
+  align-items: center;
+}
+.focusFig {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.focusFig > div:first-child {
+  height: clamp(240px, 46vh, 380px);
+}
+.focusHint {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--text-3);
+}
+.focusList {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.stage {
+  display: flex;
+  justify-content: center;
+  margin: -8px 0 12px;
+}
+.stage > div {
+  height: clamp(140px, 24vh, 230px);
+  filter: drop-shadow(0 0 22px rgba(255, 150, 80, 0.25));
+}
+.nowGoal {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 18px;
+  margin: -6px 0 10px;
+}
+.nowGoal > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+  font-weight: 600;
+}
+.ngFig {
+  height: clamp(96px, 15vh, 160px);
+  aspect-ratio: 320 / 880;
+}
+.ngFig > div {
+  height: 100%;
+}
+.nowGoal[data-compact] {
+  margin: 14px 0 4px;
+}
+.nowGoal[data-compact] .ngFig {
+  height: 130px;
+}
+.ngArrow {
+  font-size: 22px;
+  color: var(--text-3);
+}
+
+/* building your plan */
+.build {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s5);
+  padding: var(--s6) 0;
+}
+.buildStage {
+  position: relative;
+  width: min(68vw, 280px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+}
+.buildRing {
+  position: absolute;
+  inset: 0;
+  rotate: -90deg;
+  fill: none;
+  stroke-width: 2;
+}
+.buildRing circle:first-child {
+  stroke: rgba(255, 255, 255, 0.07);
+}
+.buildRing circle:last-child {
+  stroke: var(--accent);
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 70%, transparent));
+}
+.buildFig {
+  height: 84%;
+  aspect-ratio: 320 / 880;
+  filter: drop-shadow(0 0 24px rgba(255, 150, 80, 0.3));
+}
+.buildFig > div {
+  height: 100%;
+}
+.buildScan {
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  height: 2px;
+  border-radius: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  box-shadow: 0 0 14px var(--accent);
+  animation: scan 1.6s ease-in-out infinite alternate;
+}
+@keyframes scan {
+  from { top: 12%; }
+  to { top: 86%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .buildScan { animation: none; display: none; }
+}
+.buildTitle {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-align: center;
+  margin: 0;
+}
+.buildList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(100%, 300px);
+}
+.buildList li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: var(--fs-md);
+  color: var(--text-2);
+}
+.buildList li[data-done] {
+  color: var(--text);
+}
+.buildTick {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  display: grid;
+  place-items: center;
+  transition: background 0.3s, border-color 0.3s;
+}
+li[data-done] .buildTick {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.buildTick svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: #1a0d06;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
