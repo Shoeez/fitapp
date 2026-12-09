@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronLeft, Globe, Search } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ChevronLeft, Globe, ScanBarcode, Search } from 'lucide-react'
 import { FOODS, type Food } from '../../data/foods'
 import type { MealType } from '../../db/types'
 import { Button, Chips, IconButton, Sheet, Stepper, cx, ui } from '../../components/ui'
 import { addFood, recentFoods } from '../../lib/profile'
 import { searchOpenFoodFacts } from '../../lib/off'
+import { lookupBarcode } from '../../lib/barcode'
+import Scanner from '../../components/Scanner'
 import listSt from '../../components/ExerciseList.module.css'
 import st from './Food.module.css'
 
@@ -33,6 +35,8 @@ export default function AddFoodSheet({ open, onClose, date, meal: initialMeal, q
   const [onlineState, setOnlineState] = useState<'idle' | 'loading' | 'error'>('idle')
   const [custom, setCustom] = useState({ name: '', kcal: '', protein: '', carbs: '', fat: '' })
   const abort = useRef<AbortController | null>(null)
+  const [scan, setScan] = useState(false)
+  const [scanMsg, setScanMsg] = useState('')
 
   useEffect(() => {
     if (!open) return
@@ -43,6 +47,7 @@ export default function AddFoodSheet({ open, onClose, date, meal: initialMeal, q
     setOnline(null)
     setOnlineState('idle')
     setCustom({ name: '', kcal: '', protein: '', carbs: '', fat: '' })
+    setScanMsg('')
     recentFoods().then((r) => setRecent(r.map((f) => ({ name: f.name, serving: f.serving, kcal: f.kcal, protein: f.protein, carbs: f.carbs, fat: f.fat, group: 'Recent' }))))
   }, [open, initialMeal, query])
 
@@ -67,6 +72,24 @@ export default function AddFoodSheet({ open, onClose, date, meal: initialMeal, q
       setOnlineState('error')
     }
   }
+
+  const onCode = useCallback(async (code: string) => {
+    setScan(false)
+    setScanMsg('Looking up ' + code + '…')
+    try {
+      const f = await lookupBarcode(code, AbortSignal.timeout(12000))
+      if (f) {
+        setScanMsg('')
+        setPicked(f)
+        setServings(1)
+      } else {
+        setScanMsg(`No nutrition info for ${code} yet. Add it with Quick add.`)
+        setMode('custom')
+      }
+    } catch {
+      setScanMsg('Couldn’t reach the food database. Check your connection.')
+    }
+  }, [])
 
   const pick = (f: Food) => {
     setPicked(f)
@@ -163,11 +186,17 @@ export default function AddFoodSheet({ open, onClose, date, meal: initialMeal, q
                   ;(document.activeElement as HTMLElement)?.blur()
                 }}
               >
-                <label className={listSt.search} style={{ marginBottom: 12 }}>
-                  <Search size={18} />
-                  <input type="search" placeholder="Eggs, rice, pizza…" value={q} onChange={(e) => setQ(e.target.value)} enterKeyHint="search" autoCorrect="off" />
-                </label>
+                <div className={st.searchRow}>
+                  <label className={listSt.search}>
+                    <Search size={18} />
+                    <input type="search" placeholder="Eggs, rice, pizza…" value={q} onChange={(e) => setQ(e.target.value)} enterKeyHint="search" autoCorrect="off" />
+                  </label>
+                  <button type="button" className={st.scanBtn} aria-label="Scan a barcode" onClick={() => setScan(true)}>
+                    <ScanBarcode size={20} />
+                  </button>
+                </div>
               </form>
+              {scanMsg && <p className={st.scanMsg}>{scanMsg}</p>}
               {rows(local)}
               {q.trim().length > 1 && (
                 <div style={{ marginTop: 16 }}>
@@ -225,6 +254,7 @@ export default function AddFoodSheet({ open, onClose, date, meal: initialMeal, q
           )}
         </>
       )}
+      {scan && <Scanner onCode={onCode} onClose={() => setScan(false)} />}
     </Sheet>
   )
 }

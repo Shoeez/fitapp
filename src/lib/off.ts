@@ -9,7 +9,7 @@ export const searchOpenFoodFacts = async (q: string, signal?: AbortSignal): Prom
   const out: Food[] = []
   for (const p of data.products ?? []) {
     const n = p.nutriments ?? {}
-    const name = [p.product_name, p.brands?.split(',')[0]].filter(Boolean).join(' · ')
+    const name = [p.product_name, p.brands?.split(',')[0]].filter((x, i, a) => x && !(i && a[0]?.toLowerCase().includes(String(x).toLowerCase()))).join(' · ')
     if (!name) continue
     const hasServing = n['energy-kcal_serving'] != null && p.serving_size
     const k = hasServing ? n['energy-kcal_serving'] : n['energy-kcal_100g']
