@@ -92,3 +92,22 @@
   color: var(--accent);
   text-decoration: none;
 }
+.seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  margin-bottom: 10px;
+}
+.seg button {
+  padding: 7px 16px;
+  border-radius: 999px;
+  font-size: 14px;
+  color: var(--text-2);
+  background: none;
+}
+.seg button[aria-selected='true'] {
+  background: #fff;
+  color: #0b0b0c;
+  font-weight: 600;
+}

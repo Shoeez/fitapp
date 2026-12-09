@@ -76,11 +76,12 @@
 .nextTitle {
   font-weight: 600;
   font-size: var(--fs-md);
+  white-space: nowrap;
 }
 .whitePill {
   flex-shrink: 0;
   height: 40px;
-  padding: 0 22px;
+  padding: 0 18px;
   border-radius: var(--r-pill);
   background: #fff;
   color: #0b0b0c;

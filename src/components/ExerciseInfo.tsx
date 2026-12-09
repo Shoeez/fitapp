@@ -1,5 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { useState } from 'react'
 import { AlertTriangle, PlayCircle } from 'lucide-react'
+import { VIDEOS, ytSearch } from '../data/videos'
+import VideoDemo from './VideoDemo'
 import { db } from '../db/db'
 import { categoryLabel, muscleLabel } from '../db/exercises'
 import type { Exercise } from '../db/types'
@@ -11,6 +14,8 @@ import st from './ExerciseInfo.module.css'
 const restLabel = (s: number) => (s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `${s}s`)
 
 export default function ExerciseInfo({ exercise: e, compact }: { exercise: Exercise; compact?: boolean }) {
+  const vids = VIDEOS[e.id]
+  const [video, setVideo] = useState(false)
   const history = useLiveQuery(async () => {
     const done = await db.sessions.where('status').equals('done').reverse().sortBy('startedAt')
     const hits = done
@@ -31,10 +36,22 @@ export default function ExerciseInfo({ exercise: e, compact }: { exercise: Exerc
 
   return (
     <div>
-      <Demo exercise={e} compact={compact} />
-      <a className={st.video} href={`https://www.youtube.com/results?search_query=${encodeURIComponent(e.name + ' proper form')}`} target="_blank" rel="noreferrer">
-        <PlayCircle size={17} /> Watch form videos
-      </a>
+      {vids && (
+        <div className={st.seg} role="tablist" aria-label="Demo type">
+          <button type="button" role="tab" aria-selected={!video} onClick={() => setVideo(false)}>
+            Pictures
+          </button>
+          <button type="button" role="tab" aria-selected={video} onClick={() => setVideo(true)}>
+            Video
+          </button>
+        </div>
+      )}
+      {video && vids ? <VideoDemo ids={vids} name={e.name} /> : <Demo exercise={e} compact={compact} />}
+      {!vids && (
+        <a className={st.video} href={ytSearch(e.name)} target="_blank" rel="noreferrer">
+          <PlayCircle size={17} /> Watch form videos on YouTube
+        </a>
+      )}
       <div className={st.tags}>
         <span>{categoryLabel(e.category)}</span>
         <span>{e.equipment}</span>

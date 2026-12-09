@@ -85,7 +85,7 @@ export default function ProgressPage() {
       const start = new Date(ws - (7 - i) * 7 * DAY)
       const sum = weekSummary(list, start)
       const value = metric === 'count' ? sum.count : metric === 'seconds' ? Math.round(sum.seconds / 60) : sum.volume
-      return { label: i === 7 ? 'This' : fmtDate(start, { month: 'numeric', day: 'numeric' }), value }
+      return { label: i === 7 ? 'Now' : i % 2 === 1 ? fmtDate(start, { month: 'short', day: 'numeric' }) : '', value }
     })
   }, [list, metric])
   const thisWeekVal = weeks[weeks.length - 1].value
@@ -122,10 +122,10 @@ export default function ProgressPage() {
   const p = driving?.prev
   const diff = (a?: number | null, b?: number | null) => (a != null && b != null ? a - b : null)
   const rows = [
-    { icon: Flame, label: 'Calories', sub: 'Daily average, 7 days', value: c?.kcal, unit: 'kcal', delta: diff(c?.kcal, p?.kcal), down: true, du: 'kcal', fmt: (n: number) => fmtNumber(Math.round(n)) },
-    { icon: Beef, label: 'Protein', sub: 'Daily average, 7 days', value: c?.protein, unit: 'g', delta: diff(c?.protein, p?.protein), down: false, du: 'g', fmt: (n: number) => `${Math.round(n)}` },
-    { icon: Dumbbell, label: 'Workouts', sub: `This week of ${settings.weeklyGoal}`, value: week.count, unit: 'done', delta: week.count - lastWeek.count, down: false, du: 'vs last', fmt: (n: number) => `${Math.round(n)}` },
-    { icon: Droplet, label: 'Water', sub: 'Daily average, 7 days', value: c?.water, unit: 'L', delta: diff(c?.water, p?.water), down: false, du: 'L', fmt: (n: number) => n.toFixed(1), digits: 1 },
+    { icon: Flame, label: 'Calories', sub: 'Daily average', value: c?.kcal, unit: 'kcal', delta: diff(c?.kcal, p?.kcal), down: true, du: 'kcal', fmt: (n: number) => fmtNumber(Math.round(n)) },
+    { icon: Beef, label: 'Protein', sub: 'Daily average', value: c?.protein, unit: 'g', delta: diff(c?.protein, p?.protein), down: false, du: 'g', fmt: (n: number) => `${Math.round(n)}` },
+    { icon: Dumbbell, label: 'Workouts', sub: `Goal ${settings.weeklyGoal} this week`, value: week.count, unit: 'done', delta: week.count - lastWeek.count, down: false, du: 'vs last', fmt: (n: number) => `${Math.round(n)}` },
+    { icon: Droplet, label: 'Water', sub: 'Daily average', value: c?.water, unit: 'L', delta: diff(c?.water, p?.water), down: false, du: 'L', fmt: (n: number) => n.toFixed(1), digits: 1 },
   ]
 
   return (
@@ -173,8 +173,8 @@ export default function ProgressPage() {
             <Scale size={20} />
           </div>
           <div style={{ minWidth: 0, flex: 1 }}>
-            <div className={st.nextTitle}>Next weigh-in</div>
-            <div className={ui.rowSub}>{loggedToday ? 'Tomorrow, before breakfast' : 'Today, right after waking'}</div>
+            <div className={st.nextTitle}>Weigh-in</div>
+            <div className={ui.rowSub}>{loggedToday ? 'Next one tomorrow morning' : 'Best right after waking'}</div>
           </div>
           <motion.button type="button" className={st.whitePill} whileTap={{ scale: 0.92 }} onClick={() => setWeightOpen(true)}>
             {loggedToday ? 'Update' : 'Log'}
