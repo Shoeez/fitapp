@@ -214,6 +214,21 @@ export default function WorkoutPage() {
           const p = prev[ex.exerciseId]
           const kind = e.kind
           const valLabel = kind === 'reps' ? 'Reps' : kind === 'time' ? 'Sec' : 'Min'
+          // next step from last time: add weight once every set hit the top of the range
+          const range = String(ex.target).match(/(\d+)\D+(\d+)/)
+          const lo = range ? Number(range[1]) : Number(String(ex.target).match(/\d+/)?.[0] ?? 0)
+          const hi = range ? Number(range[2]) : lo
+          const lastDone = (p ?? []).filter((x) => x.done && x.reps)
+          const topW = Math.max(0, ...lastDone.map((x) => x.weight ?? 0))
+          const allTop = kind === 'reps' && hi > 0 && lastDone.length > 0 && lastDone.every((x) => (x.reps ?? 0) >= hi)
+          const bump = topW >= 100 ? 10 : 5
+          const sug = (si: number): { weight?: number; reps?: number } => {
+            const l = p?.[si] ?? lastDone[lastDone.length - 1]
+            if (!l || kind !== 'reps') return {}
+            if (allTop && topW) return { weight: topW + bump, reps: lo }
+            return { weight: l.weight ?? undefined, reps: (hi ? Math.min(hi, (l.reps ?? lo) + 1) : l.reps) ?? undefined }
+          }
+          const tip = allTop && topW ? `You hit ${hi} on every set last time. Try ${topW + bump} lbs today.` : lastDone.length && kind === 'reps' && topW ? `Aim for one more rep than last time at ${topW} lbs.` : ''
           return (
             <div key={`${ex.exerciseId}-${ei}`} className={cx(ui.card, st.ex)} data-current={current?.i === ei || undefined}>
               <div className={st.exHead}>
@@ -232,6 +247,7 @@ export default function WorkoutPage() {
                 </IconButton>
               </div>
 
+              {tip && <div className={st.tip}>{tip}</div>}
               <div className={st.table} data-kind={kind}>
                 <span className={st.th}>Set</span>
                 <span className={st.th}>Last</span>
@@ -242,6 +258,7 @@ export default function WorkoutPage() {
                   const kW = `${ei}-${si}-w`
                   const kR = `${ei}-${si}-r`
                   const last = p?.[si]
+                  const g = set.done ? {} : sug(si)
                   return (
                     <div key={si} className={st.tr} data-done={set.done || undefined}>
                       <span className={st.setNum}>
@@ -261,7 +278,7 @@ export default function WorkoutPage() {
                           className={cx(st.cell, 'num')}
                           inputMode="decimal"
                           aria-label={`Set ${si + 1} weight in pounds`}
-                          placeholder="0"
+                          placeholder={g.weight ? String(g.weight) : '0'}
                           value={draft[kW] ?? (set.weight ?? '').toString()}
                           onChange={(ev) => setDraft((d) => ({ ...d, [kW]: ev.target.value }))}
                           onBlur={(ev) => {
@@ -275,7 +292,7 @@ export default function WorkoutPage() {
                         className={cx(st.cell, 'num')}
                         inputMode="numeric"
                         aria-label={`Set ${si + 1} ${valLabel.toLowerCase()}`}
-                        placeholder="0"
+                        placeholder={g.reps ? String(g.reps) : '0'}
                         value={draft[kR] ?? (set.reps ?? '').toString()}
                         onChange={(ev) => setDraft((d) => ({ ...d, [kR]: ev.target.value }))}
                         onBlur={(ev) => {
@@ -298,6 +315,11 @@ export default function WorkoutPage() {
                           const patch: Partial<SetLog> = {}
                           if (draft[kW] !== undefined) patch.weight = parseNum(draft[kW])
                           if (draft[kR] !== undefined) patch.reps = parseNum(draft[kR])
+                          // empty boxes take the suggested numbers
+                          if (!set.done) {
+                            if (kind === 'reps' && patch.weight === undefined && set.weight == null && g.weight) patch.weight = g.weight
+                            if (patch.reps === undefined && set.reps == null && g.reps) patch.reps = g.reps
+                          }
                           setDraft(({ [kW]: _a, [kR]: _b, ...rest }) => rest)
                           ;(document.activeElement as HTMLElement | null)?.blur?.()
                           toggleDone(ei, si, patch)
