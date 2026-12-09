@@ -6,6 +6,10 @@ export interface Parsed {
   food?: Food
   servings: number
   note?: string
+  // no amount was given, so ask how many, per is servings for one
+  guessed?: boolean
+  per?: number
+  picked?: number
 }
 
 export interface QuickLog {
@@ -96,7 +100,7 @@ const parseQty = (seg: string) => {
     else if (!unit && t in UNITS) unit = UNITS[t]
     if (t in SIZE) size = SIZE[t]
   }
-  return { qty: qty ?? 1, unit, size }
+  return { qty: qty ?? 1, unit, size, guessed: qty === null && !unit }
 }
 
 // turns the reference serving into a number and unit, like "4 oz (113 g)"
@@ -186,14 +190,15 @@ export function parseQuickLog(input: string): QuickLog {
       continue
     }
     const food = findFood(seg)
-    const { qty, unit, size } = parseQty(seg)
+    const { qty, unit, size, guessed } = parseQty(seg)
     if (!food) {
       const clean = words(seg).filter((x) => !STOP.has(x)).join(' ')
       if (clean) items.push({ text: seg, servings: 1, note: clean })
       continue
     }
     const servings = Math.max(0.25, Math.round(toServings(food, qty, unit, size) * 4) / 4)
-    items.push({ text: seg, food, servings })
+    const per = toServings(food, 1, unit, size)
+    items.push({ text: seg, food, servings, guessed, per })
   }
   return { items, waterMl, meal }
 }

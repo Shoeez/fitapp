@@ -166,3 +166,145 @@
   font-size: 13px;
   font-weight: 500;
 }
+.micErr {
+  margin: -10px 6px 16px;
+  font-size: 13px;
+  color: #ffb199;
+  line-height: 1.35;
+}
+.voice {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  padding: 16px 12px calc(16px + env(safe-area-inset-bottom));
+  background: rgba(5, 5, 8, 0.55);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.voiceCard {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 30px 22px 18px;
+  border-radius: 32px;
+  background: #1c1c20;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.orb {
+  position: relative;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #0b0b0c;
+  background: radial-gradient(circle at 35% 30%, #ffb08a, var(--accent) 60%, #e5552a);
+  box-shadow: 0 10px 40px rgba(255, 122, 69, 0.45);
+}
+.orb > svg {
+  position: relative;
+  z-index: 1;
+}
+.orb span {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 122, 69, 0.55);
+  animation: ring 2.4s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+}
+.orb span:nth-child(2) {
+  animation-delay: 0.8s;
+}
+.orb span:nth-child(3) {
+  animation-delay: 1.6s;
+}
+.orb[data-live='talk'] {
+  animation: talk 0.9s ease-in-out infinite;
+}
+.orb[data-live='talk'] span {
+  animation-duration: 1.3s;
+}
+@keyframes ring {
+  from {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+@keyframes talk {
+  50% {
+    transform: scale(1.07);
+  }
+}
+.voiceTitle {
+  margin-top: 26px;
+  font-size: 19px;
+  font-weight: 600;
+}
+.heard {
+  margin: 8px 0 22px;
+  min-height: 44px;
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+.voiceBtns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+}
+.cancel,
+.done {
+  height: 50px;
+  border-radius: 25px;
+  font-weight: 600;
+  font-size: 16px;
+}
+.cancel {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+}
+.done {
+  background: #fff;
+  color: #0b0b0c;
+}
+.ask {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--accent);
+}
+.ask span {
+  margin-right: 2px;
+}
+.askChip {
+  width: 30px;
+  height: 28px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+}
+.askOn {
+  background: #fff;
+  color: #0b0b0c;
+}
+@media (prefers-reduced-motion: reduce) {
+  .orb span,
+  .orb[data-live='talk'] {
+    animation: none;
+  }
+}
