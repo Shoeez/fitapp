@@ -15,6 +15,23 @@ import SettingsPage from '../features/settings/SettingsPage'
 import FoodPage from '../features/food/FoodPage'
 import Onboarding from '../features/onboarding/Onboarding'
 import { useProfile } from '../lib/profile'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db } from '../db/db'
+import { dayKey } from '../lib/date'
+import { syncStatus } from '../lib/push'
+
+// any log today resends what is done, so reminders skip it
+function StatusSync() {
+  const sig = useLiveQuery(async () => {
+    const d = dayKey()
+    const [f, w, wt, s] = await Promise.all([db.food.where('date').equals(d).count(), db.water.get(d), db.weights.where('date').equals(d).count(), db.sessions.where('status').equals('done').count()])
+    return `${d}|${f}|${w?.ml ?? 0}|${wt}|${s}`
+  }, [])
+  useEffect(() => {
+    if (sig) syncStatus()
+  }, [sig])
+  return null
+}
 
 function ScrollTop() {
   const { pathname } = useLocation()
@@ -35,6 +52,7 @@ function Shell() {
   return (
     <>
       <ScrollTop />
+      <StatusSync />
       <ErrorBoundary key={pathname}>
         <Routes>
           <Route path="/" element={<TodayPage />} />

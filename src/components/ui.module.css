@@ -12,12 +12,51 @@
 }
 .atmos {
   position: fixed;
-  inset: 0 0 auto 0;
-  height: 75vh;
+  inset: 0;
   pointer-events: none;
   z-index: -1;
-  -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent);
-  mask-image: linear-gradient(to bottom, #000 35%, transparent);
+  overflow: hidden;
+}
+.blob {
+  position: absolute;
+  border-radius: 50%;
+  will-change: transform;
+}
+.blob[data-i='0'] {
+  width: 130vw;
+  height: 70vh;
+  left: -40vw;
+  top: -22vh;
+  animation: drift0 26s ease-in-out infinite alternate;
+}
+.blob[data-i='1'] {
+  width: 110vw;
+  height: 60vh;
+  right: -45vw;
+  top: 18vh;
+  animation: drift1 32s ease-in-out infinite alternate;
+}
+.blob[data-i='2'] {
+  width: 90vw;
+  height: 50vh;
+  left: -20vw;
+  top: 55vh;
+  animation: drift2 38s ease-in-out infinite alternate;
+}
+@keyframes drift0 {
+  50% { transform: translate(14vw, 6vh) scale(1.1); }
+  100% { transform: translate(28vw, -4vh) scale(0.94); }
+}
+@keyframes drift1 {
+  50% { transform: translate(-18vw, 10vh) scale(1.15); }
+  100% { transform: translate(-6vw, 26vh) scale(0.9); }
+}
+@keyframes drift2 {
+  50% { transform: translate(22vw, -14vh) scale(1.2); }
+  100% { transform: translate(40vw, 6vh) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .blob { animation: none; }
 }
 .header {
   display: flex;

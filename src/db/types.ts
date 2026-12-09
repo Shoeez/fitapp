@@ -118,6 +118,8 @@ export interface Profile {
   focus: string[]
   habits: string[]
   equipment: Equipment
+  // what they want to keep while losing, like skin or muscle, plus anything typed in
+  protect?: string[]
   createdAt: number
 }
 

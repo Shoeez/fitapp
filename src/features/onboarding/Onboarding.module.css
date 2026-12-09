@@ -15,53 +15,6 @@
   align-items: center;
   margin: var(--s4) 0 var(--s6);
 }
-.introBody {
-  height: clamp(260px, 48vh, 420px);
-  aspect-ratio: 320 / 880;
-  z-index: 1;
-  filter: drop-shadow(0 0 26px rgba(255, 150, 80, 0.3));
-}
-.introBody + .introBody {
-  margin-left: -4%;
-}
-.introBody > div {
-  height: 100%;
-}
-.ring {
-  position: absolute;
-  left: 50%;
-  top: 58%;
-  translate: -50% -50%;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 160, 120, 0.22);
-}
-.orbitDots {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 2;
-}
-.orbitDots span {
-  position: absolute;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 10px 3px var(--accent);
-  offset-path: ellipse(40% 13% at 50% 58%);
-  animation: orbit 9s linear infinite;
-}
-@keyframes orbit {
-  to {
-    offset-distance: 100%;
-  }
-}
-.introKicker {
-  font-size: 12px;
-  letter-spacing: 0.3em;
-  color: var(--accent);
-  margin-bottom: var(--s2);
-}
 .introTitle {
   font-size: 36px;
   font-weight: 500;
@@ -288,8 +241,7 @@
 }
 .kicker {
   font-size: 12px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--accent);
 }
 .plan {
@@ -416,7 +368,7 @@
 }
 .sexFig {
   height: clamp(170px, 34vh, 280px);
-  aspect-ratio: 320 / 880;
+  aspect-ratio: 400 / 880;
 }
 .sexFig > div {
   height: 100%;
@@ -474,7 +426,7 @@
 }
 .ngFig {
   height: clamp(96px, 15vh, 160px);
-  aspect-ratio: 320 / 880;
+  aspect-ratio: 400 / 880;
 }
 .ngFig > div {
   height: 100%;
@@ -498,11 +450,11 @@
   align-items: center;
   justify-content: center;
   gap: var(--s5);
-  padding: var(--s6) 0;
+  padding: var(--s4) 0;
 }
 .buildStage {
   position: relative;
-  width: min(68vw, 280px);
+  width: min(66vw, 260px);
   aspect-ratio: 1;
   display: grid;
   place-items: center;
@@ -512,87 +464,111 @@
   inset: 0;
   rotate: -90deg;
   fill: none;
-  stroke-width: 2;
+  stroke-width: 1.5;
 }
 .buildRing circle:first-child {
   stroke: rgba(255, 255, 255, 0.07);
 }
 .buildRing circle:last-child {
-  stroke: var(--accent);
+  stroke: #fff;
   stroke-linecap: round;
-  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 70%, transparent));
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.5));
 }
 .buildFig {
-  height: 84%;
-  aspect-ratio: 320 / 880;
-  filter: drop-shadow(0 0 24px rgba(255, 150, 80, 0.3));
-}
-.buildFig > div {
-  height: 100%;
-}
-.buildScan {
-  position: absolute;
-  left: 22%;
-  right: 22%;
-  height: 2px;
-  border-radius: 1px;
-  background: linear-gradient(90deg, transparent, var(--accent), transparent);
-  box-shadow: 0 0 14px var(--accent);
-  animation: scan 1.6s ease-in-out infinite alternate;
-}
-@keyframes scan {
-  from { top: 12%; }
-  to { top: 86%; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .buildScan { animation: none; display: none; }
+  height: 86%;
+  aspect-ratio: 0.62;
+  filter: drop-shadow(0 0 10px rgba(95, 212, 230, 0.3));
 }
 .buildTitle {
   font-size: 24px;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: -0.02em;
   text-align: center;
   margin: 0;
 }
-.buildList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.buildRows {
+  width: min(100%, 320px);
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  width: min(100%, 300px);
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 6px 18px;
 }
-.buildList li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: var(--fs-md);
+.buildRow {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: baseline;
+  gap: 6px;
+  padding: 11px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   color: var(--text-2);
 }
-.buildList li[data-done] {
+.buildRow:last-child {
+  border-bottom: 0;
+}
+.buildRow b {
+  font-size: 20px;
+  font-weight: 400;
   color: var(--text);
+  letter-spacing: -0.02em;
 }
-.buildTick {
-  width: 22px;
-  height: 22px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  border: 1.5px solid rgba(255, 255, 255, 0.18);
-  display: grid;
-  place-items: center;
-  transition: background 0.3s, border-color 0.3s;
+.buildRow i {
+  font-style: normal;
+  font-size: 13px;
+  color: var(--text-3);
+  min-width: 62px;
 }
-li[data-done] .buildTick {
-  background: var(--accent);
-  border-color: var(--accent);
+
+/* add your own answer */
+.own {
+  display: inline-flex;
 }
-.buildTick svg {
-  width: 14px;
-  height: 14px;
-  fill: none;
-  stroke: #1a0d06;
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.ownBtn {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border-radius: var(--r-pill);
+  border: 1px dashed rgba(255, 255, 255, 0.28);
+  color: var(--text-2);
+  font-weight: 500;
+}
+.ownInput {
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: var(--r-pill);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  background: rgba(255, 255, 255, 0.06);
+  outline: none;
+  font-size: 16px;
+}
+.paceRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.paceWarn,
+.paceGood {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+}
+.paceWarn {
+  color: var(--pink);
+  background: color-mix(in srgb, var(--pink) 14%, transparent);
+}
+.paceGood {
+  color: var(--teal);
+  background: color-mix(in srgb, var(--teal) 14%, transparent);
+}
+.introCanvas {
+  height: clamp(300px, 52vh, 440px) !important;
+  width: auto !important;
+  aspect-ratio: 0.62;
+  filter: drop-shadow(0 0 12px rgba(95, 212, 230, 0.3));
 }

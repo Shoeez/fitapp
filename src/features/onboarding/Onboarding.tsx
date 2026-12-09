@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useNavigate } from 'react-router-dom'
-import { Check, ChevronLeft, Droplet, Dumbbell, Beef, Sparkles } from 'lucide-react'
+import { Check, ChevronLeft, Droplet, Dumbbell, Beef, Plus } from 'lucide-react'
 import { db, uid } from '../../db/db'
 import { replaceRoutines } from '../../db/seed'
 import type { Equipment, Profile, Sex } from '../../db/types'
 import { Button, IconButton, Page, cx, ui } from '../../components/ui'
 import Body, { bodyLevel, type Region } from '../../components/Body'
+import ParticleBody from '../../components/ParticleBody'
 import { Num, Reveal } from '../../components/motion'
 import { spring } from '../../lib/motion'
 import { saveProfile } from '../../lib/profile'
@@ -23,6 +24,15 @@ const FOCUS = [
   { id: 'thighs', label: 'Thighs and hips' },
   { id: 'back', label: 'Back and sides' },
   { id: 'overall', label: 'Overall' },
+]
+
+const PROTECT = [
+  { id: 'skin', label: 'Loose skin' },
+  { id: 'stretch', label: 'Stretch marks' },
+  { id: 'muscle', label: 'Muscle' },
+  { id: 'energy', label: 'Energy and mood' },
+  { id: 'hunger', label: 'Not feeling starved' },
+  { id: 'hair', label: 'Hair and nails' },
 ]
 
 const HABITS = [
@@ -55,6 +65,7 @@ interface Draft {
   activity: number | null
   pace: number
   habits: string[]
+  protect: string[]
   equipment: Equipment | null
 }
 
@@ -153,6 +164,52 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
   )
 }
 
+// lets people add an answer we did not think of
+function OwnChip({ onAdd, placeholder }: { onAdd: (v: string) => void; placeholder: string }) {
+  const [open, setOpen] = useState(false)
+  const [v, setV] = useState('')
+  const add = () => {
+    const t = v.trim()
+    if (t) onAdd(t.slice(0, 40))
+    setV('')
+    setOpen(false)
+  }
+  return (
+    <motion.div layout className={st.own} transition={spring}>
+      <AnimatePresence mode="popLayout" initial={false}>
+        {open ? (
+          <motion.input
+            key="in"
+            autoFocus
+            className={st.ownInput}
+            value={v}
+            placeholder={placeholder}
+            onChange={(e) => setV(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                add()
+              }
+            }}
+            onBlur={add}
+            initial={{ opacity: 0, width: 80 }}
+            animate={{ opacity: 1, width: 200 }}
+            exit={{ opacity: 0 }}
+            transition={spring}
+          />
+        ) : (
+          <motion.button key="btn" type="button" className={st.ownBtn} onClick={() => setOpen(true)} whileTap={{ scale: 0.93 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <Plus size={14} strokeWidth={2.6} /> Your own
+          </motion.button>
+        )}
+      </AnimatePresence>
+    </motion.div>
+  )
+}
+
+// anything picked that is not one of the preset ids came from the person
+const customs = (picked: string[], presets: { id: string }[]) => picked.filter((x) => !presets.some((p) => p.id === x))
+
 const FOCUS_REGIONS: Record<string, Region[]> = {
   belly: ['belly'],
   face: ['face'],
@@ -186,52 +243,70 @@ function NowGoal({ sex, now, goal, compact }: { sex?: Sex; now: number; goal: nu
   )
 }
 
-const BUILD = ['Reading your body stats', 'Setting your calorie target', 'Balancing protein and water', 'Building your workouts']
+// one body that dissolves and reforms as the other, so nobody is left out
+function IntroFigure() {
+  const [sex, setSex] = useState<Sex>('female')
+  useEffect(() => {
+    const t = setInterval(() => setSex((x) => (x === 'male' ? 'female' : 'male')), 5200)
+    return () => clearInterval(t)
+  }, [])
+  return <ParticleBody sex={sex} level={1} className={st.introCanvas} />
+}
 
-// short pause that shows the work, the figure slims from now to goal while the list fills
-function Building({ sex, now, goal, name, onDone }: { sex: Sex; now: number; goal: number; name: string; onDone: () => void }) {
+// a short pause that shows real work: the body slims toward the goal while each number lands
+function Building({ sex, now, goal, name, rows, onDone }: { sex: Sex; now: number; goal: number; name: string; rows: { label: string; value: number; unit: string; fmt?: (n: number) => string }[]; onDone: () => void }) {
   const [k, setK] = useState(0)
   useEffect(() => {
-    if (k > BUILD.length) {
-      const t = setTimeout(onDone, 350)
+    if (k > rows.length) {
+      const t = setTimeout(onDone, 900)
       return () => clearTimeout(t)
     }
-    const t = setTimeout(() => setK(k + 1), k === 0 ? 450 : 650)
+    const t = setTimeout(() => setK(k + 1), k === 0 ? 700 : 720)
     return () => clearTimeout(t)
-  }, [k, onDone])
-  const lvl = Math.round(now + (goal - now) * Math.min(1, k / BUILD.length))
-  const pct = Math.min(1, k / BUILD.length)
+  }, [k, onDone, rows.length])
+  const pct = Math.min(1, k / rows.length)
+  const lvl = Math.round(now + (goal - now) * pct)
   return (
     <div className={st.build}>
       <div className={st.buildStage}>
         <svg viewBox="0 0 200 200" className={st.buildRing} aria-hidden>
-          <circle cx="100" cy="100" r="92" />
-          <motion.circle cx="100" cy="100" r="92" pathLength={1} initial={{ pathLength: 0 }} animate={{ pathLength: pct }} transition={{ type: 'spring', stiffness: 60, damping: 18 }} />
+          <circle cx="100" cy="100" r="96" />
+          <motion.circle cx="100" cy="100" r="96" pathLength={1} initial={{ pathLength: 0 }} animate={{ pathLength: pct }} transition={{ type: 'spring', stiffness: 50, damping: 16 }} />
         </svg>
         <div className={st.buildFig}>
-          <Body sex={sex} level={lvl} finish="glow" />
+          <ParticleBody sex={sex} level={lvl} />
         </div>
-        <div className={st.buildScan} />
       </div>
-      <h2 className={st.buildTitle}>Building your plan, {name}</h2>
-      <ul className={st.buildList}>
-        {BUILD.map((b, j) => (
-          <motion.li key={b} data-done={j < k || undefined} initial={{ opacity: 0, y: 8 }} animate={{ opacity: j <= k ? 1 : 0.35, y: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 24, delay: j * 0.06 }}>
-            <span className={st.buildTick}>
-              <AnimatePresence>
-                {j < k && (
-                  <motion.svg viewBox="0 0 16 16" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 18 }}>
-                    <motion.path d="M3.5 8.5l3 3 6-7" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.25 }} />
-                  </motion.svg>
-                )}
-              </AnimatePresence>
-            </span>
-            {b}
-          </motion.li>
+      <motion.h2 className={st.buildTitle} initial={{ opacity: 0, y: -12, filter: 'blur(8px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ type: 'spring', stiffness: 160, damping: 18 }}>
+        {k > rows.length ? `Ready, ${name}` : `Building your plan, ${name}`}
+      </motion.h2>
+      <div className={st.buildRows}>
+        {rows.map((r, j) => (
+          <motion.div
+            key={r.label}
+            className={st.buildRow}
+            data-done={j < k || undefined}
+            initial={{ opacity: 0, y: -14, filter: 'blur(6px)' }}
+            animate={j < k ? { opacity: 1, y: 0, filter: 'blur(0px)' } : { opacity: 0.28, y: 0, filter: 'blur(0px)' }}
+            transition={{ type: 'spring', stiffness: 220, damping: 20 }}
+          >
+            <span>{r.label}</span>
+            <b className="num">{j < k ? <Num value={r.value} format={r.fmt} /> : '—'}</b>
+            <i>{r.unit}</i>
+          </motion.div>
         ))}
-      </ul>
+      </div>
     </div>
   )
+}
+
+const PROTECT_TIPS: Record<string, string> = {
+  skin: 'Your pace gives skin time to adapt, and strength work plus protein helps it. After a very large loss some loose skin can still happen, and it often tightens over a year or two.',
+  stretch: 'Stretch marks mostly come from changing size quickly. A steady pace and plenty of water is the best prevention, and older marks fade to silver with time.',
+  muscle: 'Protein is set higher and your workouts are strength first, so what you lose is fat, not muscle.',
+  energy: 'A moderate deficit keeps your energy up. If you feel flat for days, eat at maintenance for a day or two.',
+  hunger: 'Protein and fiber at every meal keep you full. Fullness takes about 20 minutes to land, so eat a little slower.',
+  hair: 'Hair and nails suffer when protein or calories drop too low. Your targets stay above that line.',
 }
 
 const TIPS: Record<string, string> = {
@@ -257,9 +332,9 @@ export default function Onboarding() {
     setDir(n > step ? 1 : -1)
     setStepRaw(n)
   }
-  const [d, setD] = useState<Draft>({ name: '', sex: null, age: '28', height: '170', weight: '190', goal: '', focus: [], activity: null, pace: 1, habits: [], equipment: null })
+  const [d, setD] = useState<Draft>({ name: '', sex: null, age: '28', height: '170', weight: '190', goal: '', focus: [], activity: null, pace: 1, habits: [], protect: [], equipment: null })
   const set = (patch: Partial<Draft>) => setD((x) => ({ ...x, ...patch }))
-  const toggle = (k: 'focus' | 'habits', id: string) => set({ [k]: d[k].includes(id) ? d[k].filter((x) => x !== id) : [...d[k], id] } as Partial<Draft>)
+  const toggle = (k: 'focus' | 'habits' | 'protect', id: string) => set({ [k]: d[k].includes(id) ? d[k].filter((x) => x !== id) : [...d[k], id] } as Partial<Draft>)
 
   const num = (v: string) => Number(v)
   const profile: Profile | null = useMemo(() => {
@@ -274,6 +349,7 @@ export default function Onboarding() {
       paceLbs: d.pace,
       focus: d.focus,
       habits: d.habits,
+      protect: d.protect,
       equipment: d.equipment,
       createdAt: Date.now(),
     }
@@ -283,6 +359,9 @@ export default function Onboarding() {
   const lvlNow = num(d.height) && num(d.weight) ? bodyLevel(num(d.height), num(d.weight)) : 1
   const lvlGoal = num(d.height) && num(d.goal) ? bodyLevel(num(d.height), num(d.goal)) : lvlNow
   const focusRegions = [...new Set(d.focus.flatMap((f) => FOCUS_REGIONS[f] ?? []))]
+  const skinCare = d.protect.includes('skin') || d.protect.includes('stretch')
+  // fastest preset that stays near half a percent of body weight a week
+  const bestPace = [...PACES].reverse().find((p) => (p.value / Math.max(1, num(d.weight))) * 100 <= 0.6)?.value ?? PACES[0].value
   const steps: { key: string; title: string; sub?: string; valid: boolean; body: ReactNode }[] = [
     {
       key: 'name',
@@ -373,7 +452,34 @@ export default function Onboarding() {
                 {f.label}
               </Chip>
             ))}
+            {customs(d.focus, FOCUS).map((c) => (
+              <Chip key={c} on onClick={() => toggle('focus', c)}>
+                {c}
+              </Chip>
+            ))}
+            <OwnChip placeholder="Like double chin" onAdd={(v) => !d.focus.includes(v) && toggle('focus', v)} />
           </div>
+        </div>
+      ),
+    },
+    {
+      key: 'protect',
+      title: 'While you lose it, what do you want to protect?',
+      sub: 'Losing a lot quickly can leave loose skin and stretch marks, and costs muscle. We set your pace and protein around what matters to you.',
+      valid: true,
+      body: (
+        <div className={st.chips}>
+          {PROTECT.map((f) => (
+            <Chip key={f.id} on={d.protect.includes(f.id)} onClick={() => toggle('protect', f.id)}>
+              {f.label}
+            </Chip>
+          ))}
+          {customs(d.protect, PROTECT).map((c) => (
+            <Chip key={c} on onClick={() => toggle('protect', c)}>
+              {c}
+            </Chip>
+          ))}
+          <OwnChip placeholder="Like my sleep" onAdd={(v) => !d.protect.includes(v) && toggle('protect', v)} />
         </div>
       ),
     },
@@ -395,15 +501,26 @@ export default function Onboarding() {
     {
       key: 'pace',
       title: 'How fast do you want to lose it?',
-      sub: 'Slower is easier to stick with and keeps more muscle.',
+      sub: skinCare
+        ? 'For skin, slower is kinder. Around half a percent of your weight a week gives it time to adapt.'
+        : 'Slower is easier to stick with and keeps more muscle.',
       valid: true,
       body: (
         <div className={st.options}>
-          {PACES.map((p) => (
-            <Option key={p.value} on={d.pace === p.value} onClick={() => set({ pace: p.value })} sub={p.sub}>
-              {p.label}
-            </Option>
-          ))}
+          {PACES.map((p) => {
+            const pct = (p.value / Math.max(1, num(d.weight))) * 100
+            const wk = num(d.weight) > num(d.goal) ? Math.ceil((num(d.weight) - num(d.goal)) / p.value) : 0
+            const risky = skinCare && pct > 0.75
+            return (
+              <Option key={p.value} on={d.pace === p.value} onClick={() => set({ pace: p.value })} sub={`${p.sub}${wk ? ` · about ${wk < 104 ? `${wk} weeks` : `${Math.round(wk / 52)} years`}` : ''}`}>
+                <span className={st.paceRow}>
+                  {p.label}
+                  {risky && <em className={st.paceWarn}>Harder on skin</em>}
+                  {skinCare && !risky && p.value === bestPace && <em className={st.paceGood}>Best for skin</em>}
+                </span>
+              </Option>
+            )
+          })}
         </div>
       ),
     },
@@ -419,6 +536,12 @@ export default function Onboarding() {
               {f.label}
             </Chip>
           ))}
+          {customs(d.habits, HABITS).map((c) => (
+            <Chip key={c} on onClick={() => toggle('habits', c)}>
+              {c}
+            </Chip>
+          ))}
+          <OwnChip placeholder="Like big dinners" onAdd={(v) => !d.habits.includes(v) && toggle('habits', v)} />
         </div>
       ),
     },
@@ -442,6 +565,8 @@ export default function Onboarding() {
   const next = () => {
     const nextKey = steps[step]?.key
     if (nextKey === 'goal' && !d.goal) set({ goal: String(Math.round(num(d.weight) * 0.9)) })
+    // start skin minded people on a skin friendly pace, they can still pick faster
+    if (nextKey === 'activity' && skinCare && d.pace > bestPace) set({ pace: bestPace })
     setStep(step + 1)
   }
 
@@ -470,34 +595,13 @@ export default function Onboarding() {
     screen = (
       <div className={st.intro}>
         <div className={st.introStage}>
-          {[0, 1, 2].map((r) => (
-            <motion.span
-              key={r}
-              className={st.ring}
-              style={{ width: `${62 + r * 18}%`, height: `${20 + r * 6}%` }}
-              initial={{ opacity: 0, scale: 0.6 }}
-              animate={{ opacity: 1, scale: 1, rotate: r % 2 ? -8 : 8 }}
-              transition={{ type: 'spring', stiffness: 80, damping: 14, delay: 0.3 + r * 0.12 }}
-            />
-          ))}
-          <motion.div className={st.introBody} initial={{ opacity: 0, y: 30, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 90, damping: 16 }}>
-            <Body sex="female" finish="glow" />
-          </motion.div>
-          <motion.div className={st.introBody} initial={{ opacity: 0, y: 30, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 90, damping: 16, delay: 0.1 }}>
-            <Body sex="male" finish="glow" />
-          </motion.div>
-          <div className={st.orbitDots}>
-            {[0, 1, 2].map((k) => (
-              <span key={k} style={{ animationDelay: `${-k * 3}s` }} />
-            ))}
-          </div>
+          <IntroFigure />
         </div>
         <Reveal i={4}>
-          <p className={st.introKicker}>FITAPP</p>
-          <h1 className={st.introTitle}>A plan that fits your body and your habits</h1>
+          <h1 className={st.introTitle}>Lose weight at a pace your body can keep up with.</h1>
         </Reveal>
         <Reveal i={6}>
-          <p className={st.introSub}>A few quick questions and we will set your calories, protein, water and workouts. About a minute, and it all stays on this phone.</p>
+          <p className={st.introSub}>Answer a few questions and get calories, protein and workouts that fit you. Takes about a minute. Nothing leaves this phone.</p>
         </Reveal>
         <Reveal i={8}>
           <Button variant="accent" block onClick={() => setStep(1)}>
@@ -507,12 +611,20 @@ export default function Onboarding() {
       </div>
     )
   } else if (i >= steps.length && profile && !built) {
-    screen = <Building sex={profile.sex} now={lvlNow} goal={lvlGoal} name={first} onDone={doneBuilding} />
+    const bt = targets(profile, profile.startWeightLbs)
+    const rows = [
+      { label: 'Daily calories', value: bt.kcal, unit: 'kcal' },
+      { label: 'Protein', value: bt.protein, unit: 'g a day' },
+      { label: 'Water', value: bt.waterMl / 1000, unit: 'L a day', fmt: (n: number) => n.toFixed(1) },
+      { label: 'Pace', value: profile.paceLbs, unit: 'lb a week', fmt: (n: number) => (Math.round(n * 100) / 100).toString() },
+      { label: 'Workouts', value: 4, unit: 'a week' },
+    ]
+    screen = <Building sex={profile.sex} now={lvlNow} goal={lvlGoal} name={first} rows={rows} onDone={doneBuilding} />
   } else if (i >= steps.length && profile) {
     const t = targets(profile, profile.startWeightLbs)
     const weeks = weeksToGoal(profile, profile.startWeightLbs, t.deficit)
     const goalDate = addDays(new Date(), weeks * 7)
-    const tips = d.habits.map((h) => TIPS[h]).filter(Boolean).slice(0, 3)
+    const tips = [...d.protect.map((h) => PROTECT_TIPS[h]), ...d.habits.map((h) => TIPS[h])].filter(Boolean).slice(0, 4)
     const focusNote = d.focus.includes('face') || d.focus.includes('belly')
     screen = (
       <div className={st.plan}>
@@ -593,9 +705,7 @@ export default function Onboarding() {
         {(tips.length > 0 || focusNote) && (
           <Reveal i={7}>
             <div className={cx(ui.card, st.tips)}>
-              <div className={st.tipsHead}>
-                <Sparkles size={16} /> Built around you
-              </div>
+              <div className={st.tipsHead}>Built around you</div>
               {focusNote && <p>Belly and face fat come off as your overall body fat drops. The deficit does that work, workouts protect your muscle.</p>}
               {tips.map((tip) => (
                 <p key={tip}>{tip}</p>

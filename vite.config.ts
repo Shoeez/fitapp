@@ -36,6 +36,7 @@ export default defineConfig({
         globIgnores: ['splash/**'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         navigateFallback: 'index.html',
+        importScripts: ['push-sw.js'],
       },
     }),
   ],

@@ -43,7 +43,7 @@
   left: 50%;
   top: 5%;
   height: 86%;
-  aspect-ratio: 320 / 880;
+  aspect-ratio: 400 / 880;
   margin-left: -17.5%;
 
   filter: drop-shadow(0 0 22px rgba(232, 194, 122, 0.22));
@@ -82,8 +82,7 @@
 }
 .label {
   font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--text-2);
   transition: color 0.3s;
 }

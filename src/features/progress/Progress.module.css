@@ -17,13 +17,10 @@
   margin: var(--s2) 0 var(--s6);
 }
 .mesh {
-  height: min(60vw, 230px);
-  aspect-ratio: 320 / 880;
-  margin-top: -6px;
-  filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.55));
-}
-.mesh > div {
-  height: 100%;
+  height: min(66vw, 262px);
+  aspect-ratio: 0.62;
+  margin-top: -18px;
+  filter: drop-shadow(0 0 10px rgba(95, 212, 230, 0.35));
 }
 .end {
   display: flex;
@@ -42,7 +39,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin-top: var(--s4);
+  margin-top: var(--s3);
   padding: 8px 16px;
   border-radius: var(--r-pill);
   background: color-mix(in srgb, var(--teal) 18%, transparent);
@@ -157,9 +154,8 @@
   margin-top: var(--s8);
 }
 .kicker {
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: 13px;
+  letter-spacing: 0;
   color: var(--text-2);
 }
 .trendNum {
@@ -238,7 +234,6 @@
 .dateBox span {
   font-size: 11px;
   color: var(--text-3);
-  text-transform: uppercase;
   letter-spacing: 0.04em;
 }
 .dateBox b {
@@ -500,4 +495,21 @@
   place-items: center;
   background: rgba(255, 255, 255, 0.08);
   color: var(--text);
+}
+
+.bigWeight {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 56px;
+  font-weight: 250;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+.bigWeight span:last-child {
+  font-size: 17px;
+  letter-spacing: 0;
+  color: var(--text-2);
+  font-weight: 400;
 }

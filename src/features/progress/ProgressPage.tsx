@@ -8,7 +8,8 @@ import { BarHeader, Chips, Empty, IconButton, Page, PressCard, Section, ui, cx }
 import { Bars, DotCalendar } from '../../components/charts'
 import { WeightTrend } from '../../components/WeightTrend'
 import { TickGauge } from '../../components/gauges'
-import Body, { REGIONS, bodyLevel, type Region } from '../../components/Body'
+import { REGIONS, bodyLevel, type Region } from '../../components/Body'
+import ParticleBody from '../../components/ParticleBody'
 import { Num, Reveal } from '../../components/motion'
 import { useProfile, totals } from '../../lib/profile'
 import { trendAt, weightTrend } from '../../lib/trend'
@@ -146,8 +147,7 @@ export default function ProgressPage() {
       <Reveal i={0} className={st.dial}>
         <TickGauge
           value={pos(current)}
-          mark={{ value: pos(start), label: `${round1(start)}` }}
-          knobLabel={`${round1(current)}`}
+          mark={{ value: pos(start) }}
           color="var(--teal)"
           size={340}
           left={
@@ -164,9 +164,13 @@ export default function ProgressPage() {
           }
         >
           <motion.div className={st.mesh} initial={{ opacity: 0, y: 24, scale: 0.94 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 110, damping: 18, delay: 0.15 }}>
-            <Body sex={profile?.sex} finish="silver" level={profile ? bodyLevel(profile.heightCm, current) : 1} regions={profile?.focus?.filter((f): f is Region => (REGIONS as string[]).includes(f))} color="#5fd4e6" />
+            <ParticleBody sex={profile?.sex} level={profile ? bodyLevel(profile.heightCm, current) : 1} regions={profile?.focus?.filter((f): f is Region => (REGIONS as string[]).includes(f))} />
           </motion.div>
         </TickGauge>
+        <div className={st.bigWeight}>
+          <Num value={current} format={(n) => n.toFixed(1)} />
+          <span>lbs</span>
+        </div>
         <motion.div className={st.pill} initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 20, delay: 0.5 }}>
           {lost > 0 ? (
             <>

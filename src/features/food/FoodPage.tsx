@@ -12,6 +12,7 @@ import { fmtNumber } from '../../lib/stats'
 import { totals, useDayFood, useTargets } from '../../lib/profile'
 import { useSettings } from '../../lib/settings'
 import AddFoodSheet, { MEALS } from './AddFoodSheet'
+import QuickLog from './QuickLog'
 import st from './Food.module.css'
 
 type DayState = 'ok' | 'over' | 'partial' | 'none' | 'future'
@@ -30,6 +31,7 @@ export default function FoodPage() {
   const [adding, setAdding] = useState<MealType | null | false>(false)
   const [editing, setEditing] = useState<FoodEntry | null>(null)
   const [editServings, setEditServings] = useState(1)
+  const [searchQ, setSearchQ] = useState('')
   const { t } = useTargets()
   const settings = useSettings()
   const entries = useDayFood(date)
@@ -96,6 +98,18 @@ export default function FoodPage() {
     if (!tot.kcal) return streak > 1 ? `You've been on target ${streak} days in a row. Keep it going.` : `Your target is ${fmtNumber(target)} for a steady deficit.`
     if (over) return `${fmtNumber(-left)} past the target. Your weekly average matters more than one day.`
     return streak > 1 ? `${fmtNumber(Math.round(tot.kcal))} eaten so far. On target ${streak} days in a row.` : `${fmtNumber(Math.round(tot.kcal))} eaten of ${fmtNumber(target)} so far.`
+  })()
+
+  // a gentle push when the day has gone quiet, eating regularly keeps evening hunger down
+  const nudge = (() => {
+    if (!isToday) return null
+    const h = new Date().getHours()
+    if (h < 9 || h > 21) return null
+    const last = Math.max(0, ...(entries ?? []).map((e) => e.at))
+    const since = last ? (Date.now() - last) / 3_600_000 : null
+    if (since === null && h >= 11) return { title: 'Nothing logged yet today', body: 'Eat something with protein soon so dinner doesn’t turn into a free for all.' }
+    if (since !== null && since >= 4.5 && left > 300) return { title: `${Math.floor(since)} hours since you ate`, body: `You have ${fmtNumber(left)} kcal left. A snack like Greek yogurt or eggs keeps you steady.` }
+    return null
   })()
 
   const go = (n: number) => {
@@ -177,6 +191,16 @@ export default function FoodPage() {
         </div>
         <p className={st.heroSentence}>{sentence}</p>
       </section>
+
+      <QuickLog date={date} onSearch={(q) => { setSearchQ(q); setAdding(null) }} />
+      {nudge && (
+        <Reveal i={1}>
+          <div className={st.nudge}>
+            <b>{nudge.title}</b>
+            <span>{nudge.body}</span>
+          </div>
+        </Reveal>
+      )}
 
       <Reveal i={1}>
         <div className={cx(ui.card, st.trend)}>
@@ -332,7 +356,7 @@ export default function FoodPage() {
         )
       })}
 
-      <AddFoodSheet open={adding !== false} onClose={() => setAdding(false)} date={date} meal={adding || undefined} />
+      <AddFoodSheet open={adding !== false} onClose={() => { setAdding(false); setSearchQ('') }} date={date} meal={adding || undefined} query={searchQ} />
 
       <Sheet open={!!editing} onClose={() => setEditing(null)} title={editing?.name}>
         {editing && (

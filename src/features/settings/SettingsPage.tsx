@@ -8,6 +8,7 @@ import { relativeDay } from '../../lib/date'
 import { fmtNumber } from '../../lib/stats'
 import { isStandalone } from '../../lib/platform'
 import { saveProfile, useTargets } from '../../lib/profile'
+import RemindersCard from './RemindersCard'
 import st from './Settings.module.css'
 
 export default function SettingsPage() {
@@ -139,13 +140,18 @@ export default function SettingsPage() {
         </div>
       </Section>
 
+      <Section title="Reminders">
+        <RemindersCard waterGoalMl={s.waterGoalMl} flash={flash} />
+      </Section>
+
       <Section title="Your data">
         <div className={ui.card}>
           <div className={st.note}>
             <HardDrive size={18} />
             <p>
-              Everything is stored only on this device. Nothing is uploaded. Deleting the app from your Home Screen also deletes its data, so keep a
-              backup in Files or iCloud Drive.
+              Everything is stored only on this device. If you turn on reminders, the reminder server gets your reminder times and which of them
+              you’ve already done today, nothing else. Deleting the app from your Home Screen also deletes its data, so keep a backup in Files or
+              iCloud Drive.
             </p>
           </div>
           <div className={st.kv}>

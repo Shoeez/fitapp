@@ -8,16 +8,16 @@ export type Finish = 'glow' | 'silver'
 
 // region centres and sizes as percentages of the render
 const SPOTS: Record<Region, { x: number; y: number; w: number; h: number }[]> = {
-  face: [{ x: 50, y: 7, w: 44, h: 15 }],
-  chest: [{ x: 50, y: 24, w: 54, h: 10 }],
-  belly: [{ x: 50, y: 37.5, w: 46, h: 13 }],
+  face: [{ x: 50, y: 9, w: 30, h: 13 }],
+  chest: [{ x: 50, y: 24.5, w: 40, h: 9 }],
+  belly: [{ x: 50, y: 37, w: 36, h: 12 }],
   arms: [
-    { x: 21, y: 31, w: 16, h: 24 },
-    { x: 79, y: 31, w: 16, h: 24 },
+    { x: 27, y: 34, w: 14, h: 26 },
+    { x: 73, y: 34, w: 14, h: 26 },
   ],
   thighs: [
-    { x: 38, y: 60, w: 22, h: 16 },
-    { x: 62, y: 60, w: 22, h: 16 },
+    { x: 42.5, y: 59, w: 17, h: 16 },
+    { x: 57.5, y: 59, w: 17, h: 16 },
   ],
 }
 
@@ -29,8 +29,8 @@ export const bodyLevel = (heightCm: number, lbs: number) => {
   return bmi < 22 ? 0 : bmi < 26.5 ? 1 : bmi < 31 ? 2 : 3
 }
 
-export const bodySrc = (sex: Sex | undefined, level = 1, finish: Finish = 'glow') =>
-  `${import.meta.env.BASE_URL}body/${sex === 'female' ? 'female' : 'male'}-${Math.max(0, Math.min(3, level))}-${finish}.webp`
+export const bodySrc = (sex: Sex | undefined, level = 1) =>
+  `${import.meta.env.BASE_URL}body/${sex === 'female' ? 'female' : 'male'}-${Math.max(0, Math.min(3, level))}-glow.webp`
 
 // pre rendered figure from the CC0 MakeHuman mesh, regions tinted through a silhouette mask
 export default function Body({
@@ -50,7 +50,7 @@ export default function Body({
   className?: string
   onRegion?: (r: Region) => void
 }) {
-  const url = bodySrc(sex, level, finish)
+  const url = bodySrc(sex, level)
   return (
     <div className={`${st.body} ${className ?? ''}`} data-finish={finish} data-interactive={onRegion ? '' : undefined}>
       <AnimatePresence initial={false}>

@@ -10,6 +10,7 @@ export const ACTIVITY = [
 ]
 
 export const PACES = [
+  { value: 0.25, label: 'Gentle', sub: '0.25 lb a week' },
   { value: 0.5, label: 'Steady', sub: '0.5 lb a week' },
   { value: 1, label: 'Recommended', sub: '1 lb a week' },
   { value: 1.5, label: 'Faster', sub: '1.5 lbs a week' },
@@ -37,8 +38,9 @@ export const targets = (p: Profile, weightLbs: number): Targets => {
   // never plan below a safe minimum
   const floor = p.sex === 'male' ? 1500 : 1200
   const kcal = Math.round(Math.max(want, floor) / 10) * 10
-  // protein by goal weight keeps muscle while losing fat
-  const protein = Math.round(Math.min(p.goalWeightLbs, weightLbs) * 0.8)
+  // protein by goal weight keeps muscle while losing fat, a bit more when protecting skin or muscle
+  const guard = p.protect?.some((x) => x === 'skin' || x === 'muscle')
+  const protein = Math.round(Math.min(p.goalWeightLbs, weightLbs) * (guard ? 1 : 0.8))
   const fat = Math.round((kcal * 0.28) / 9)
   const carbs = Math.max(50, Math.round((kcal - protein * 4 - fat * 9) / 4))
   const waterMl = Math.round((lbsToKg(weightLbs) * 33) / 250) * 250

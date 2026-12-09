@@ -1,12 +1,15 @@
 .body {
   position: relative;
-  aspect-ratio: 320 / 880;
+  aspect-ratio: 400 / 880;
   user-select: none;
   -webkit-user-select: none;
   pointer-events: none;
 }
 .body[data-interactive] {
   pointer-events: auto;
+}
+.body[data-finish='silver'] img {
+  filter: grayscale(1) brightness(0.8) contrast(1.1);
 }
 .body img {
   position: absolute;
