@@ -14,6 +14,7 @@ import { fmtDuration, fmtMinutes } from '../../lib/date'
 import { doneSets, sessionVolume, fmtNumber } from '../../lib/stats'
 import { beep, unlockAudio } from '../../lib/beep'
 import st from './Workout.module.css'
+import { celebrate, chime, fromEl, haptic, rain } from '../../lib/reward'
 
 const useNow = (ms: number) => {
   const [now, setNow] = useState(Date.now())
@@ -113,7 +114,7 @@ export default function WorkoutPage() {
     commit({ ...session, exercises })
   }
 
-  const toggleDone = (ei: number, si: number, patch: Partial<SetLog> = {}) => {
+  const toggleDone = (ei: number, si: number, patch: Partial<SetLog> = {}, el?: Element) => {
     unlockAudio()
     const ex = session.exercises[ei]
     const done = !ex.sets[si].done
@@ -121,6 +122,22 @@ export default function WorkoutPage() {
       i !== ei ? x : { ...x, sets: x.sets.map((y, j) => (j === si ? { ...y, ...patch, done } : y)) },
     )
     const anyLeft = exercises.some((x) => x.sets.some((y) => !y.done))
+    if (done) {
+      haptic()
+      const exDone = exercises[ei].sets.every((y) => y.done)
+      const w = (patch.weight ?? ex.sets[si].weight) ?? 0
+      const pr = best[ex.exerciseId] !== undefined && w > best[ex.exerciseId]
+      if (!anyLeft) {
+        chime('big')
+        rain(80)
+      } else if (exDone || pr) {
+        chime('done')
+        fromEl(el ?? null, 40, 1.1)
+      } else {
+        chime('set')
+        fromEl(el ?? null, 14, 0.6)
+      }
+    }
     const startRest = done && ex.rest > 0 && anyLeft
     commit({
       ...session,
@@ -310,7 +327,7 @@ export default function WorkoutPage() {
                         aria-label={set.done ? `Undo set ${si + 1}` : `Complete set ${si + 1}`}
                         aria-pressed={set.done}
                         onPointerDown={(ev) => ev.preventDefault()}
-                        onClick={() => {
+                        onClick={(ev) => {
                           // commit any value still being typed before marking done
                           const patch: Partial<SetLog> = {}
                           if (draft[kW] !== undefined) patch.weight = parseNum(draft[kW])
@@ -322,7 +339,7 @@ export default function WorkoutPage() {
                           }
                           setDraft(({ [kW]: _a, [kR]: _b, ...rest }) => rest)
                           ;(document.activeElement as HTMLElement | null)?.blur?.()
-                          toggleDone(ei, si, patch)
+                          toggleDone(ei, si, patch, ev.currentTarget)
                         }}
                       >
                         <motion.span style={{ display: 'grid' }} animate={{ scale: set.done ? 1 : 0.85 }} transition={{ type: 'spring', stiffness: 600, damping: 16 }}>
@@ -442,7 +459,19 @@ export default function WorkoutPage() {
             block
             disabled={done === 0}
             onClick={async () => {
+              const mins = Math.max(1, Math.round((Date.now() - session.startedAt) / 60000))
+              const prs = session.exercises.filter((x) => best[x.exerciseId] !== undefined && x.sets.some((y) => y.done && (y.weight ?? 0) > best[x.exerciseId])).length
               await finishSession(session.id)
+              celebrate({
+                icon: 'trophy',
+                title: 'Workout done',
+                sub: prs ? `${prs} new best${prs > 1 ? 's' : ''} today. You are getting stronger.` : 'That is one more in the bank. Your muscle thanks you.',
+                stats: [
+                  { label: 'minutes', value: String(mins) },
+                  { label: 'sets', value: String(done) },
+                  { label: 'lbs lifted', value: fmtNumber(sessionVolume(session)) },
+                ],
+              })
               nav(`/progress/session/${session.id}`, { replace: true })
             }}
           >

@@ -1,5 +1,7 @@
 import { useEffect } from 'react'
 import { autoSnapshot } from '../lib/backup'
+import { checkMilestones } from '../lib/milestones'
+import Celebrations from '../components/Celebrations'
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import TabBar from './TabBar'
 import UpdateToast from './UpdateToast'
@@ -52,6 +54,13 @@ function AutoBackup() {
 // a dot on the home screen icon until something is logged today
 function AppBadge() {
   const n = useLiveQuery(() => db.food.where('date').equals(dayKey()).count(), [])
+  // anything logged can earn a milestone, check after each change settles
+  const sig = useLiveQuery(async () => `${await db.food.count()}-${await db.weights.count()}-${await db.sessions.where('status').equals('done').count()}-${(await db.water.get(dayKey()))?.ml ?? 0}`, [])
+  useEffect(() => {
+    if (!sig) return
+    const t = setTimeout(() => checkMilestones().catch(() => {}), 900)
+    return () => clearTimeout(t)
+  }, [sig])
   useEffect(() => {
     const nav = navigator as Navigator & { setAppBadge?: (n?: number) => Promise<void>; clearAppBadge?: () => Promise<void> }
     if (n === undefined || !nav.setAppBadge) return
@@ -83,6 +92,7 @@ function Shell() {
       <StatusSync />
       <AutoBackup />
       <AppBadge />
+      <Celebrations />
       <ErrorBoundary key={pathname}>
         <Routes>
           <Route path="/" element={<TodayPage />} />
