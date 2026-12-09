@@ -1,44 +1,74 @@
 .col {
   position: relative;
-  perspective: 600px;
-  -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
-  mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
+  -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent);
+  mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent);
 }
 .band {
   position: absolute;
   left: 0;
   right: 0;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.08);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.09);
   pointer-events: none;
 }
+.stage {
+  position: absolute;
+  inset: 0;
+  perspective: 900px;
+  pointer-events: none;
+}
+.drum {
+  position: absolute;
+  left: 0;
+  right: 0;
+  transform-style: preserve-3d;
+}
+.item {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 23px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+  transition: color 0.15s;
+}
 .scroll {
-  position: relative;
-  height: 100%;
+  position: absolute;
+  inset: 0;
   overflow-y: auto;
   scroll-snap-type: y mandatory;
   scrollbar-width: none;
   overscroll-behavior: contain;
-  transform-style: preserve-3d;
   outline: none;
+  -webkit-tap-highlight-color: transparent;
 }
 .scroll::-webkit-scrollbar {
   display: none;
 }
-.item {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
+.slot {
   scroll-snap-align: center;
-  font-size: 24px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  color: var(--text);
-  background: none;
-  will-change: transform, opacity;
 }
 .scroll:focus-visible {
   box-shadow: inset 0 0 0 2px var(--accent);
   border-radius: 12px;
+}
+.type {
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  z-index: 2;
+  text-align: center;
+  font-size: 23px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  background: #232327;
+  border: 1.5px solid var(--accent);
+  border-radius: 12px;
+  outline: none;
 }

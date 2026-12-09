@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useNavigate } from 'react-router-dom'
 import { Check, ChevronLeft, Droplet, Dumbbell, Beef, Plus } from 'lucide-react'
@@ -71,62 +71,49 @@ interface Draft {
   equipment: Equipment | null
 }
 
-const TICK = 12
+const LBS = Array.from({ length: 431 }, (_, i) => i + 70)
+const TENTHS = Array.from({ length: 10 }, (_, i) => i)
+const KGS = Array.from({ length: 196 }, (_, i) => i + 32)
 
-// horizontal scroll ruler with a typed value above it
-function Ruler({ value, onChange, min, max, unit, note }: { value: string; onChange: (v: string) => void; min: number; max: number; unit: string; note?: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const n = Number(value)
-  const lastEmit = useRef(n)
-  useLayoutEffect(() => {
-    const el = ref.current
-    if (el && n >= min && n <= max) el.scrollLeft = (n - min) * TICK
-    // only on mount, scrolling drives the value afterwards
+// whole and tenth wheels for weight, kept in lbs, kg is only for display
+function WeightPick({ value, onChange, tenths, children }: { value: string; onChange: (v: string) => void; tenths?: boolean; children?: ReactNode }) {
+  const [unit, setUnit] = useState<'lb' | 'kg'>(() => (navigator.language === 'en-US' ? 'lb' : 'kg'))
+  const lbs = Math.min(500, Math.max(70, Number(value) || 180))
+  const whole = Math.floor(lbs)
+  const tenth = Math.round((lbs - whole) * 10) % 10
+  const kg = Math.round(lbs / 2.20462)
+  const emit = (n: number) => onChange(String(Math.round(n * 10) / 10))
+  useEffect(() => {
+    if (String(lbs) !== value) emit(lbs)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  const onScroll = () => {
-    const el = ref.current
-    if (!el) return
-    const v = Math.max(min, Math.min(max, min + Math.round(el.scrollLeft / TICK)))
-    if (v !== lastEmit.current) {
-      lastEmit.current = v
-      onChange(String(v))
-    }
-  }
-  const typed = (raw: string) => {
-    const v = raw.replace(/[^\d]/g, '').slice(0, 3)
-    onChange(v)
-    const x = Number(v)
-    if (x >= min && x <= max && ref.current) {
-      lastEmit.current = x
-      ref.current.scrollLeft = (x - min) * TICK
-    }
-  }
-  const count = max - min + 1
   return (
-    <div className={st.ruler}>
-      <label className={st.rulerValue}>
-        <input inputMode="numeric" value={value} onChange={(e) => typed(e.target.value)} onFocus={(e) => e.target.select()} className="num" aria-label={unit} style={{ width: `${Math.max(2, value.length) + 0.3}ch` }} />
-        <span>{unit}</span>
-      </label>
-      <div className={st.rulerNote}>{note}</div>
-      <div className={st.rulerTrack}>
-        <div className={st.rulerScroll} ref={ref} onScroll={onScroll}>
-          <span className={st.rulerPad} />
-          {Array.from({ length: count }, (_, i) => {
-            const v = min + i
-            const major = v % 10 === 0
-            const mid = v % 5 === 0
-            return (
-              <span key={v} className={st.tick} data-major={major || undefined} data-mid={mid || undefined}>
-                {major && <em>{v}</em>}
-              </span>
-            )
-          })}
-          <span className={st.rulerPad} />
-        </div>
-        <motion.span className={st.rulerNeedle} layoutId="needle" />
+    <div className={st.heightPick}>
+      <div className={st.unitSeg} role="tablist" aria-label="Units">
+        {(['lb', 'kg'] as const).map((u) => (
+          <button key={u} type="button" role="tab" aria-selected={unit === u} className={unit === u ? st.unitOn : undefined} onClick={() => setUnit(u)}>
+            {u}
+          </button>
+        ))}
       </div>
+      {children}
+      {unit === 'lb' ? (
+        <div className={st.pick}>
+          <Wheel key="lb" values={LBS} value={whole} onChange={(n) => emit(n + (tenths ? tenth / 10 : 0))} label="pounds" width={110} decimal rows={5} />
+          {tenths && (
+            <>
+              <span className={st.pickDot}>.</span>
+              <Wheel key="t" values={TENTHS} value={tenth} onChange={(t) => emit(whole + t / 10)} label="tenths of a pound" width={56} rows={5} />
+            </>
+          )}
+          <span className={st.pickUnit}>lbs</span>
+        </div>
+      ) : (
+        <div className={st.pick}>
+          <Wheel key="kg" values={KGS} value={Math.min(227, Math.max(32, kg))} onChange={(n) => emit(n * 2.20462)} label="kilograms" width={110} rows={5} />
+          <span className={st.pickUnit}>kg</span>
+        </div>
+      )}
     </div>
   )
 }
@@ -276,28 +263,6 @@ const FOCUS_REGIONS: Record<string, Region[]> = {
 }
 const REGION_FOCUS: Record<Region, string> = { face: 'face', chest: 'back', belly: 'belly', arms: 'arms', thighs: 'thighs' }
 
-// you today next to you at your goal
-function NowGoal({ sex, now, goal, compact }: { sex?: Sex; now: number; goal: number; compact?: boolean }) {
-  return (
-    <div className={st.nowGoal} data-compact={compact || undefined}>
-      <div>
-        <div className={st.ngFig}>
-          <Body sex={sex} level={now} finish="silver" />
-        </div>
-        <span>Now</span>
-      </div>
-      <motion.span className={st.ngArrow} animate={{ x: [0, 6, 0] }} transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}>
-        →
-      </motion.span>
-      <div>
-        <div className={st.ngFig}>
-          <Body sex={sex} level={goal} finish="glow" />
-        </div>
-        <span style={{ color: 'var(--accent)' }}>Goal</span>
-      </div>
-    </div>
-  )
-}
 
 // one body that dissolves and reforms as the other, so nobody is left out
 function IntroFigure() {
@@ -309,7 +274,7 @@ function IntroFigure() {
   const [touched, setTouched] = useState(false)
   return (
     <div className={st.introFig} onPointerDown={() => setTouched(true)}>
-      <ParticleBody sex={sex} level={1} interactive className={st.introCanvas} />
+      <ParticleBody sex={sex} level={1} interactive inset={0.14} className={st.introCanvas} />
       <span className={st.introHint} data-gone={touched || undefined}>
         Touch it
       </span>
@@ -483,10 +448,9 @@ export default function Onboarding() {
       valid: num(d.weight) >= 70 && num(d.weight) <= 700,
       body: (
         <>
-          <div className={st.stage}>
-            <Body sex={d.sex ?? undefined} level={lvlNow} finish="glow" />
-          </div>
-          <Ruler value={d.weight} onChange={(v) => set({ weight: v })} min={80} max={500} unit="lbs" />
+          <WeightPick value={d.weight} onChange={(v) => set({ weight: v })} tenths>
+            <div className={st.pickNote}>Morning, before eating, is most accurate</div>
+          </WeightPick>
         </>
       ),
     },
@@ -497,15 +461,16 @@ export default function Onboarding() {
       valid: num(d.goal) >= 70 && num(d.goal) < num(d.weight) + 50,
       body: (
         <>
-        <NowGoal sex={d.sex ?? undefined} now={lvlNow} goal={lvlGoal} />
-        <Ruler
-          value={d.goal}
-          onChange={(v) => set({ goal: v })}
-          min={80}
-          max={500}
-          unit="lbs"
-          note={num(d.goal) && num(d.weight) > num(d.goal) ? <span style={{ color: 'var(--accent)' }}>{num(d.weight) - num(d.goal)} lbs to lose</span> : undefined}
-        />
+        <WeightPick value={d.goal} onChange={(v) => set({ goal: v })}>
+          {num(d.weight) > num(d.goal) ? (
+            <div className={st.toLose}>
+              <b className="num">{Math.round((num(d.weight) - num(d.goal)) * 10) / 10}</b> lbs to lose
+              <span>{Math.round(((num(d.weight) - num(d.goal)) / num(d.weight)) * 100)}% of your weight</span>
+            </div>
+          ) : (
+            <div className={st.pickNote}>Pick a weight below today’s</div>
+          )}
+        </WeightPick>
         </>
       ),
     },
@@ -740,7 +705,6 @@ export default function Onboarding() {
                 </div>
               </div>
             </div>
-            <NowGoal sex={profile.sex} now={bodyLevel(profile.heightCm, profile.startWeightLbs)} goal={bodyLevel(profile.heightCm, profile.goalWeightLbs)} compact />
             <svg viewBox="0 0 300 90" className={st.journeySvg} aria-hidden>
               <defs>
                 <linearGradient id="jfill" x1="0" y1="0" x2="0" y2="1">

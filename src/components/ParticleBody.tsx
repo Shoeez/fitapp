@@ -65,6 +65,7 @@ export default function ParticleBody({
   spin = true,
   assemble = true,
   interactive = false,
+  inset = 0,
   className,
 }: {
   sex?: Sex
@@ -76,6 +77,8 @@ export default function ParticleBody({
   spin?: boolean
   assemble?: boolean
   interactive?: boolean
+  // empty margin around the figure as a share of height, so pushed dots have room
+  inset?: number
   className?: string
 }) {
   const ref = useRef<HTMLCanvasElement>(null)
@@ -154,9 +157,10 @@ export default function ParticleBody({
       yawCur += (want - yawCur) * Math.min(1, dt * 4)
       const yaw = yawCur
       const cy = Math.cos(yaw), sy = Math.sin(yaw)
-      const scale = H * 0.94
-      const ox = W / 2, oy = H * 0.97
-      const size = Math.max(1.1, H / 330)
+      const FH = H * (1 - inset * 2)
+      const scale = FH * 0.94
+      const ox = W / 2, oy = H * inset + FH * 0.97
+      const size = Math.max(1.1, FH / 330)
       const paths: Path2D[] = Array.from({ length: BINS * 2 }, () => new Path2D())
       const reg = s.regions
       if (interactive && (!off || off.length !== c.n * 4)) off = new Float32Array(c.n * 4)

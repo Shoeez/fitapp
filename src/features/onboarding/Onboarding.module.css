@@ -166,8 +166,14 @@
 }
 .footer {
   position: sticky;
-  bottom: calc(var(--sab) + 12px);
-  padding-top: var(--s4);
+  bottom: 0;
+  padding-top: 28px;
+  padding-bottom: calc(var(--sab) + 12px);
+  margin-inline: -20px;
+  padding-inline: 20px;
+  /* content that scrolls under the button fades out instead of colliding with it */
+  background: linear-gradient(rgba(11, 11, 12, 0), rgba(11, 11, 12, 0.92) 40%);
+  z-index: 3;
 }
 .bigInput {
   height: 60px;
@@ -573,13 +579,22 @@
   background: color-mix(in srgb, var(--teal) 14%, transparent);
 }
 .introCanvas {
-  height: clamp(300px, 52vh, 440px) !important;
-  width: auto !important;
-  aspect-ratio: 0.62;
+  height: clamp(420px, 72vh, 620px) !important;
+  width: 100% !important;
+  max-width: 640px;
+  display: block;
+  margin: -14vh 0;
+  /* dots fade out before any edge so there is no box */
+  -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 72%, transparent 100%);
   filter: drop-shadow(0 0 12px rgba(95, 212, 230, 0.3));
 }
 .introFig {
   position: relative;
+  display: flex;
+  justify-content: center;
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
 }
 .introHint {
   position: absolute;
@@ -736,4 +751,25 @@
   font-size: 13px;
   color: var(--text-2);
   font-variant-numeric: tabular-nums;
+}
+.pickDot {
+  font-size: 26px;
+  font-weight: 500;
+  margin: 0 -4px;
+}
+.toLose {
+  margin-top: 14px;
+  text-align: center;
+  font-size: 17px;
+  color: var(--text-2);
+}
+.toLose b {
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.toLose span {
+  display: block;
+  font-size: 13px;
+  margin-top: 4px;
 }
