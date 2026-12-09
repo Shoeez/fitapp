@@ -11,6 +11,22 @@ export interface Snapshot {
   data: string
 }
 
+export interface ChatMsg {
+  role: 'user' | 'coach'
+  text: string
+  images?: { data: string; mime: string }[]
+  at: number
+  error?: boolean
+}
+
+export interface Chat {
+  id: string
+  title: string
+  createdAt: number
+  updatedAt: number
+  messages: ChatMsg[]
+}
+
 export interface KV {
   key: string
   value: unknown
@@ -26,6 +42,7 @@ class FitDB extends Dexie {
   measures!: Table<Measurement, string>
   photos!: Table<Photo, string>
   snapshots!: Table<Snapshot, string>
+  chats!: Table<Chat, string>
 
   constructor() {
     super('fitapp')
@@ -45,6 +62,9 @@ class FitDB extends Dexie {
     })
     this.version(4).stores({
       snapshots: 'id, at',
+    })
+    this.version(5).stores({
+      chats: 'id, updatedAt',
     })
   }
 }

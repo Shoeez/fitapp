@@ -39,7 +39,7 @@ export class AiError extends Error {
   }
 }
 
-type Img = { data: string; mime: string }
+export type Img = { data: string; mime: string }
 
 // one request, JSON back, same shape for every provider
 async function askJson<T>(cfg: AiConfig, system: string, text: string, schema: object, img?: Img): Promise<T> {
@@ -217,34 +217,149 @@ export const prepImage = (file: File): Promise<Img> =>
 
 // coach
 
-export interface CoachReply {
-  reply: string
-  products: { name: string; why: string; search: string }[]
-}
+export type Product = { name: string; why: string; search: string }
+export type ChatTurn = { role: 'user' | 'coach'; text: string; images?: Img[] }
 
-const COACH_SCHEMA = {
-  type: 'object',
-  properties: {
-    reply: { type: 'string' },
-    products: {
-      type: 'array',
-      items: { type: 'object', properties: { name: { type: 'string' }, why: { type: 'string' }, search: { type: 'string' } }, required: ['name', 'why', 'search'], additionalProperties: false },
-    },
-  },
-  required: ['reply', 'products'],
-  additionalProperties: false,
-}
-
-const COACH_SYSTEM = `You are the coach inside a weight loss app. Talk like a friendly, plain spoken trainer. Short answers, 2 to 5 sentences, no headings, no lists unless asked.
-Use the person's own numbers from the context when they help. Never invent numbers you weren't given.
+const COACH_SYSTEM = `You are the coach inside a weight loss app. Talk like a friendly, plain spoken trainer.
+Keep replies short: a few sentences, or a short list when steps or options help. Markdown is fine (bold, lists, small tables). No headings.
+Use the person's own numbers from the context when they help. Never invent numbers you weren't given. If they send a photo of food, estimate it and say how sure you are.
 Safety: never suggest eating below 1,200 kcal a day for women or 1,500 for men, or losing more than 1% of body weight a week. If someone mentions purging, skipping food to compensate, or feeling out of control around food, respond with care, suggest talking to a doctor, and mention they can reach a helpline. For pain, injury, medication or medical conditions, give general guidance and say to check with a doctor or physio. Don't claim to be a doctor or dietitian.
-Products: only when the person asks what to buy or gear would clearly help. Suggest product types with the spec that matters (for example "adjustable dumbbells, 5 to 25 lb"), never brand model numbers or prices. For pain questions, give form fixes and easier variations first, then gear only if it helps. search is a short shopping search phrase. Otherwise products is empty.`
+Products: only when the person asks what to buy or gear would clearly help. For pain questions give form fixes and easier variations first. Suggest product types with the spec that matters, never brand model numbers or prices. Put each product on its own line at the very end in exactly this form:
+[[buy: product type | why it helps | short shopping search]]`
 
-export const askCoach = async (history: { role: 'user' | 'coach'; text: string }[], context: string) => {
+// product lines come at the end of the reply, pull them out into cards
+export const splitProducts = (text: string): { body: string; products: Product[] } => {
+  const products: Product[] = []
+  const body = text
+    .replace(/\[\[buy:([^\]]*)\]\]/g, (_, inner: string) => {
+      const [name, why, search] = inner.split('|').map((x) => x.trim())
+      if (name) products.push({ name, why: why ?? '', search: search || name })
+      return ''
+    })
+    // hide a product line that is still arriving
+    .replace(/\[\[[^\]]*$/, '')
+    .trim()
+  return { body, products }
+}
+
+const sse = async (r: Response, pick: (j: any) => string | undefined, onText: (t: string) => void) => {
+  const reader = r.body!.getReader()
+  const dec = new TextDecoder()
+  let buf = ''
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    buf += dec.decode(value, { stream: true })
+    const lines = buf.split('\n')
+    buf = lines.pop() ?? ''
+    for (const l of lines) {
+      if (!l.startsWith('data:')) continue
+      const d = l.slice(5).trim()
+      if (!d || d === '[DONE]') continue
+      try {
+        const t = pick(JSON.parse(d))
+        if (t) onText(t)
+      } catch {
+        // partial or keepalive line
+      }
+    }
+  }
+}
+
+const httpErr = (status: number, gemini = false) => {
+  if (status === 401 || status === 403 || (gemini && status === 400)) return new AiError('That key didn’t work. Check it in Settings.', 'key')
+  if (status === 429) return new AiError('Too many requests or no credit left on that key.', 'limit')
+  return new AiError(`The AI had a problem (${status}). Try again.`)
+}
+
+// streams the reply text, only the newest photos are sent again to keep each request small
+export const streamCoach = async (turns: ChatTurn[], context: string, onText: (t: string) => void, signal: AbortSignal) => {
   const cfg = await getAi()
   if (!cfg) throw new AiError('Connect an AI first.', 'key')
-  const convo = history.map((m) => `${m.role === 'user' ? 'Me' : 'Coach'}: ${m.text}`).join('\n')
-  return askJson<CoachReply>(cfg, COACH_SYSTEM, `My data:\n${context}\n\nConversation so far:\n${convo}\n\nReply to my last message.`, COACH_SCHEMA)
+  const system = `${COACH_SYSTEM}\n\nThe person's data right now:\n${context}`
+  const lastImg = turns.map((t) => !!t.images?.length).lastIndexOf(true)
+  const recent = turns.slice(-16)
+  const offset = turns.length - recent.length
+  const withImgs = (i: number) => i + offset === lastImg
+
+  try {
+    if (cfg.provider === 'anthropic') {
+      const { default: Anthropic } = await import('@anthropic-ai/sdk')
+      const client = new Anthropic({ apiKey: cfg.key, dangerouslyAllowBrowser: true })
+      try {
+        const stream = client.beta.messages.stream(
+          {
+            model: cfg.model,
+            max_tokens: 8000,
+            betas: ['server-side-fallback-2026-07-01'],
+            fallbacks: 'default',
+            system,
+            output_config: { effort: 'low' },
+            messages: recent.map((t, i) => ({
+              role: t.role === 'user' ? ('user' as const) : ('assistant' as const),
+              content: [
+                ...(withImgs(i) ? (t.images ?? []).map((im) => ({ type: 'image' as const, source: { type: 'base64' as const, media_type: im.mime as 'image/jpeg', data: im.data } })) : []),
+                { type: 'text' as const, text: t.text || '(photo)' },
+              ],
+            })),
+          },
+          { signal },
+        )
+        stream.on('text', (t) => onText(t))
+        const fin = await stream.finalMessage()
+        if (fin.stop_reason === 'refusal') throw new AiError('The AI declined to answer that one.', 'refused')
+        return
+      } catch (e) {
+        if (e instanceof AiError || signal.aborted) throw e
+        if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) throw new AiError('That key didn’t work. Check it in Settings.', 'key')
+        if (e instanceof Anthropic.RateLimitError) throw new AiError('Too many requests or no credit left on that key.', 'limit')
+        if (e instanceof Anthropic.APIError) throw new AiError(`The AI had a problem (${e.status ?? 'network'}). Try again.`)
+        throw new AiError('Couldn’t reach the AI. Check your connection.')
+      }
+    }
+
+    if (cfg.provider === 'openai') {
+      const r = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        signal,
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${cfg.key}` },
+        body: JSON.stringify({
+          model: cfg.model,
+          stream: true,
+          messages: [
+            { role: 'system', content: system },
+            ...recent.map((t, i) => ({
+              role: t.role === 'user' ? 'user' : 'assistant',
+              content: [
+                ...(withImgs(i) ? (t.images ?? []).map((im) => ({ type: 'image_url', image_url: { url: `data:${im.mime};base64,${im.data}` } })) : []),
+                { type: 'text', text: t.text || '(photo)' },
+              ],
+            })),
+          ],
+        }),
+      })
+      if (!r.ok) throw httpErr(r.status)
+      return await sse(r, (j) => j.choices?.[0]?.delta?.content, onText)
+    }
+
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model)}:streamGenerateContent?alt=sse`, {
+      method: 'POST',
+      signal,
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': cfg.key },
+      body: JSON.stringify({
+        system_instruction: { parts: [{ text: system }] },
+        contents: recent.map((t, i) => ({
+          role: t.role === 'user' ? 'user' : 'model',
+          parts: [...(withImgs(i) ? (t.images ?? []).map((im) => ({ inline_data: { mime_type: im.mime, data: im.data } })) : []), { text: t.text || '(photo)' }],
+        })),
+      }),
+    })
+    if (!r.ok) throw httpErr(r.status, true)
+    await sse(r, (j) => j.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? '').join(''), onText)
+  } catch (e) {
+    if (signal.aborted || e instanceof AiError) throw e
+    throw new AiError('Couldn’t reach the AI. Check your connection.')
+  }
 }
 
 export const amazonSearch = (q: string) => `https://www.amazon.com/s?k=${encodeURIComponent(q)}`

@@ -57,7 +57,7 @@ function ScrollTop() {
   return null
 }
 
-const HIDE_TABS = [/^\/workout/, /^\/train\/routine/, /^\/welcome/]
+const HIDE_TABS = [/^\/workout/, /^\/train\/routine/, /^\/welcome/, /^\/coach/]
 
 function Shell() {
   const { pathname } = useLocation()
