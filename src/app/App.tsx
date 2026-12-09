@@ -49,6 +49,18 @@ function AutoBackup() {
   return null
 }
 
+// a dot on the home screen icon until something is logged today
+function AppBadge() {
+  const n = useLiveQuery(() => db.food.where('date').equals(dayKey()).count(), [])
+  useEffect(() => {
+    const nav = navigator as Navigator & { setAppBadge?: (n?: number) => Promise<void>; clearAppBadge?: () => Promise<void> }
+    if (n === undefined || !nav.setAppBadge) return
+    if (n > 0) nav.clearAppBadge?.().catch(() => {})
+    else nav.setAppBadge(1).catch(() => {})
+  }, [n])
+  return null
+}
+
 function ScrollTop() {
   const { pathname } = useLocation()
   useEffect(() => {
@@ -70,6 +82,7 @@ function Shell() {
       <ScrollTop />
       <StatusSync />
       <AutoBackup />
+      <AppBadge />
       <ErrorBoundary key={pathname}>
         <Routes>
           <Route path="/" element={<TodayPage />} />
