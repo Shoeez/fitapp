@@ -59,16 +59,31 @@
 }
 .type {
   position: absolute;
-  left: -4px;
-  right: -4px;
+  left: 0;
+  right: 0;
   z-index: 2;
+  width: 100%;
+  padding: 0;
   text-align: center;
+  font: inherit;
   font-size: 23px;
-  font-weight: 500;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--text);
-  background: #232327;
-  border: 1.5px solid var(--accent);
-  border-radius: 12px;
+  caret-color: var(--accent);
+  background: #34343a;
+  border: 0;
+  border-radius: 11px;
   outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.type::selection {
+  background: rgba(255, 122, 69, 0.45);
+}
+.stage {
+  transition: opacity 0.2s;
+}
+.dim {
+  opacity: 0.3;
 }

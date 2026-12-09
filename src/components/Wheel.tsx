@@ -103,7 +103,7 @@ export default function Wheel<T extends number>({
   return (
     <div className={s.col} style={{ width, height: H }}>
       <div className={s.band} style={{ height: ITEM, top: pad }} />
-      <div className={s.stage} aria-hidden>
+      <div className={typing !== null ? `${s.stage} ${s.dim}` : s.stage} aria-hidden>
         <div ref={drum} className={s.drum} style={{ top: pad, height: ITEM, transform: `translateZ(${-RADIUS}px)` }}>
           {values.map((v) => (
             <div key={v} className={s.item} style={{ height: ITEM }}>
@@ -143,7 +143,7 @@ export default function Wheel<T extends number>({
       {typing !== null && (
         <input
           className={s.type}
-          style={{ height: ITEM + 8, top: pad - 4 }}
+          style={{ height: ITEM, top: pad }}
           autoFocus
           inputMode={decimal ? 'decimal' : 'numeric'}
           enterKeyHint="done"
