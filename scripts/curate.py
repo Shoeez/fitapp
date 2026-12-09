@@ -74,11 +74,61 @@ C = [
  ("Worlds_Greatest_Stretch","mobility",2,"5 each",0,["Rushing through positions"]),
  ("Spinal_Stretch","mobility",2,"30s",0,["Forcing the twist"]),
  ("Hip_Circles_prone","mobility",2,"10 each",0,["Moving the lower back instead of the hip"]),
+ ("Split_Squat_with_Dumbbells","legs",3,"8-10 each",90,["Front knee caving in","Leaning far forward","Back foot too close"]),
+ ("Dumbbell_Squat","legs",3,"10-12",90,["Heels lifting","Knees caving in","Rounding the back"]),
+ ("Dumbbell_Rear_Lunge","legs",3,"10 each",60,["Front knee drifting in","Short step back"]),
+ ("Single_Leg_Glute_Bridge","legs",3,"10 each",45,["Hips tilting to one side","Pushing through the toes"]),
+ ("Step-up_with_Knee_Raise","legs",3,"10 each",45,["Pushing off the back foot","Leaning forward"]),
+ ("Side_Leg_Raises","legs",3,"12-15 each",30,["Rolling the hips back","Swinging the leg"]),
+ ("Freehand_Jump_Squat","legs",3,"10-12",60,["Landing with stiff knees","Knees caving in on landing"]),
+ ("Seated_Calf_Raise","legs",3,"12-15",45,["Bouncing","Partial range"]),
+ ("Good_Morning","legs",3,"8-10",90,["Rounding the back","Going too heavy"]),
+ ("Thigh_Abductor","legs",3,"12-15",45,["Using momentum","Leaning forward"]),
+ ("Thigh_Adductor","legs",3,"12-15",45,["Letting the weight slam back"]),
+ ("Bent_Over_Two-Dumbbell_Row","back",3,"10-12",60,["Rounding the back","Standing too upright","Jerking the weights"]),
+ ("Dumbbell_Incline_Row","back",3,"10-12",60,["Lifting the chest off the bench","Shrugging"]),
+ ("Alternating_Renegade_Row","back",3,"8 each",60,["Twisting the hips","Feet too close together"]),
+ ("Band_Pull_Apart","back",3,"15-20",30,["Shrugging","Bending the elbows"]),
+ ("Straight-Arm_Pulldown","back",3,"12-15",60,["Bending the elbows","Leaning too far forward"]),
+ ("Close-Grip_Front_Lat_Pulldown","back",3,"10-12",90,["Leaning far back","Using momentum"]),
+ ("Hyperextensions_Back_Extensions","back",3,"12-15",60,["Over-arching at the top","Swinging up fast"]),
+ ("Dumbbell_Shrug","back",3,"12-15",45,["Rolling the shoulders","Bending the elbows"]),
+ ("Incline_Push-Up","chest",3,"10-15",60,["Hips sagging","Flaring elbows"]),
+ ("Decline_Push-Up","chest",3,"8-12",60,["Hips piking up","Half reps"]),
+ ("Push_Up_to_Side_Plank","chest",3,"6 each",60,["Hips dropping in the plank","Rushing the turn"]),
+ ("Leverage_Chest_Press","chest",3,"10-12",90,["Seat set too high","Locking the elbows hard"]),
+ ("Front_Dumbbell_Raise","shoulders",3,"10-12",60,["Swinging","Raising above eye level"]),
+ ("Upright_Row_-_With_Bands","shoulders",3,"12-15",45,["Pulling above chest height","Wrists bending"]),
+ ("Cable_Rope_Rear-Delt_Rows","shoulders",3,"12-15",60,["Shrugging","Using the arms only"]),
+ ("Machine_Shoulder_Military_Press","shoulders",3,"10-12",90,["Arching the back","Partial reps"]),
+ ("Concentration_Curls","arms",3,"10-12",45,["Swinging the shoulder","Partial reps"]),
+ ("Incline_Dumbbell_Curl","arms",3,"10-12",60,["Elbows drifting forward","Going too heavy"]),
+ ("Standing_Dumbbell_Triceps_Extension","arms",3,"10-12",60,["Elbows flaring wide","Arching the back"]),
+ ("Tricep_Dumbbell_Kickback","arms",3,"12-15",45,["Upper arm dropping","Swinging the weight"]),
+ ("Reverse_Crunch","core",3,"12-15",45,["Swinging the legs","Rushing the lowering"]),
+ ("Cross-Body_Crunch","core",3,"10 each",45,["Pulling the neck","Elbow moving instead of the torso"]),
+ ("Bent-Knee_Hip_Raise","core",3,"12-15",45,["Using momentum","Lower back arching"]),
+ ("Dumbbell_Side_Bend","core",3,"12 each",45,["Leaning forward","Going too heavy"]),
+ ("Ab_Roller","core",3,"6-10",60,["Lower back sagging","Rolling out too far too soon"]),
+ ("Hanging_Leg_Raise","core",3,"8-12",60,["Swinging","Only lifting the knees a little"]),
+ ("Cocoons","core",3,"10-15",45,["Pulling the neck","Arching the back"]),
+ ("Pallof_Press","core",3,"10 each",45,["Rotating toward the cable","Standing too close"]),
+ ("Knee_Tuck_Jump","cardio",3,"8-10",60,["Landing stiff","Rounding the back"]),
+ ("Star_Jump","cardio",3,"10-12",45,["Landing on the heels"]),
+ ("Scissors_Jump","cardio",3,"20s",45,["Short range","Landing heavy"]),
+ ("Elliptical_Trainer","cardio",1,"20-30 min",0,["Leaning on the handles","Resistance too low"]),
+ ("Stairmaster","cardio",1,"15-20 min",0,["Leaning on the rails","Taking tiny steps"]),
+ ("Jogging_Treadmill","cardio",1,"20-30 min",0,["Overstriding","Holding the rails"]),
+ ("Kettlebell_Sumo_High_Pull","fullbody",3,"10-12",60,["Pulling with the arms first","Rounding the back"]),
+ ("Lower_Back_Curl","mobility",2,"8-10",0,["Forcing the stretch"]),
+ ("Pelvic_Tilt_Into_Bridge","mobility",2,"10",0,["Lifting too fast"]),
+ ("Side_Lying_Groin_Stretch","mobility",2,"30s each",0,["Bouncing"]),
+ ("Toe_Touchers","mobility",2,"10",0,["Pulling on the neck"]),
 ]
 
-DISPLAY = {"Pushups":"Push-Up","Barbell_Bench_Press_-_Medium_Grip":"Barbell Bench Press","Butt_Lift_Bridge":"Glute Bridge","Dips_-_Triceps_Version":"Triceps Dips","Push-Ups_-_Close_Triceps_Position":"Close-Grip Push-Up","Walking_Treadmill":"Treadmill Walk","Bicycling_Stationary":"Stationary Bike","Rowing_Stationary":"Rowing Machine","Hip_Circles_prone":"Hip Circles","Flat_Bench_Lying_Leg_Raise":"Lying Leg Raise","Air_Bike":"Bicycle Crunch","Pullups":"Pull-Up","Childs_Pose":"Child's Pose","Worlds_Greatest_Stretch":"World's Greatest Stretch","Kneeling_Hip_Flexor":"Kneeling Hip Flexor Stretch","Side_Bridge":"Side Plank","Kettlebell_One-Legged_Deadlift":"Single-Leg Kettlebell Deadlift","One-Arm_Kettlebell_Swings":"Kettlebell Swing","Wide-Grip_Lat_Pulldown":"Lat Pulldown","Seated_Cable_Rows":"Seated Cable Row","Hammer_Curls":"Hammer Curl","Dumbbell_Flyes":"Dumbbell Fly","Dumbbell_Lunges":"Dumbbell Lunge","Dumbbell_Step_Ups":"Dumbbell Step-Up","Leg_Extensions":"Leg Extension","Lying_Leg_Curls":"Lying Leg Curl","Standing_Calf_Raises":"Standing Calf Raise","Reverse_Flyes":"Reverse Dumbbell Fly","Crunches":"Crunch","Mountain_Climbers":"Mountain Climber","Jumping_Jacks":"Jumping Jack","Rope_Jumping":"Jump Rope","Dumbbell_Bicep_Curl":"Dumbbell Curl","Lying_Triceps_Press":"EZ-Bar Skull Crusher","Triceps_Pushdown":"Cable Triceps Pushdown","Bench_Dips":"Bench Dip","Glute_Kickback":"Glute Kickback","Standing_Military_Press":"Overhead Press"}
+DISPLAY = {"Pushups":"Push-Up","Barbell_Bench_Press_-_Medium_Grip":"Barbell Bench Press","Butt_Lift_Bridge":"Glute Bridge","Dips_-_Triceps_Version":"Triceps Dips","Push-Ups_-_Close_Triceps_Position":"Close-Grip Push-Up","Walking_Treadmill":"Treadmill Walk","Bicycling_Stationary":"Stationary Bike","Rowing_Stationary":"Rowing Machine","Hip_Circles_prone":"Hip Circles","Flat_Bench_Lying_Leg_Raise":"Lying Leg Raise","Air_Bike":"Bicycle Crunch","Pullups":"Pull-Up","Childs_Pose":"Child's Pose","Worlds_Greatest_Stretch":"World's Greatest Stretch","Kneeling_Hip_Flexor":"Kneeling Hip Flexor Stretch","Side_Bridge":"Side Plank","Kettlebell_One-Legged_Deadlift":"Single-Leg Kettlebell Deadlift","One-Arm_Kettlebell_Swings":"Kettlebell Swing","Wide-Grip_Lat_Pulldown":"Lat Pulldown","Seated_Cable_Rows":"Seated Cable Row","Hammer_Curls":"Hammer Curl","Dumbbell_Flyes":"Dumbbell Fly","Dumbbell_Lunges":"Dumbbell Lunge","Dumbbell_Step_Ups":"Dumbbell Step-Up","Leg_Extensions":"Leg Extension","Lying_Leg_Curls":"Lying Leg Curl","Standing_Calf_Raises":"Standing Calf Raise","Reverse_Flyes":"Reverse Dumbbell Fly","Crunches":"Crunch","Mountain_Climbers":"Mountain Climber","Jumping_Jacks":"Jumping Jack","Rope_Jumping":"Jump Rope","Dumbbell_Bicep_Curl":"Dumbbell Curl","Lying_Triceps_Press":"EZ-Bar Skull Crusher","Triceps_Pushdown":"Cable Triceps Pushdown","Bench_Dips":"Bench Dip","Glute_Kickback":"Glute Kickback","Standing_Military_Press":"Overhead Press","Split_Squat_with_Dumbbells":"Dumbbell Split Squat","Freehand_Jump_Squat":"Jump Squat","Step-up_with_Knee_Raise":"Step-Up With Knee Raise","Side_Leg_Raises":"Side-Lying Leg Raise","Thigh_Abductor":"Hip Abduction Machine","Thigh_Adductor":"Hip Adduction Machine","Bent_Over_Two-Dumbbell_Row":"Bent-Over Dumbbell Row","Dumbbell_Incline_Row":"Chest-Supported Dumbbell Row","Alternating_Renegade_Row":"Renegade Row","Band_Pull_Apart":"Band Pull-Apart","Close-Grip_Front_Lat_Pulldown":"Close-Grip Lat Pulldown","Hyperextensions_Back_Extensions":"Back Extension","Leverage_Chest_Press":"Machine Chest Press","Front_Dumbbell_Raise":"Front Raise","Upright_Row_-_With_Bands":"Band Upright Row","Cable_Rope_Rear-Delt_Rows":"Rear-Delt Rope Row","Machine_Shoulder_Military_Press":"Machine Shoulder Press","Concentration_Curls":"Concentration Curl","Standing_Dumbbell_Triceps_Extension":"Overhead Triceps Extension","Tricep_Dumbbell_Kickback":"Triceps Kickback","Bent-Knee_Hip_Raise":"Bent-Knee Hip Raise","Ab_Roller":"Ab Wheel Rollout","Cocoons":"Tuck Crunch","Knee_Tuck_Jump":"Tuck Jump","Elliptical_Trainer":"Elliptical","Jogging_Treadmill":"Treadmill Jog","Kettlebell_Sumo_High_Pull":"Kettlebell Sumo High Pull","Lower_Back_Curl":"Lower Back Curl","Toe_Touchers":"Toe Touches"}
 
-EQUIP = {"body only":"Bodyweight","None":"Bodyweight","dumbbell":"Dumbbells","barbell":"Barbell","cable":"Cable","machine":"Machine","kettlebells":"Kettlebell","e-z curl bar":"EZ bar","other":"Other"}
+EQUIP = {"bands":"Band","exercise ball":"Exercise ball","body only":"Bodyweight","None":"Bodyweight","dumbbell":"Dumbbells","barbell":"Barbell","cable":"Cable","machine":"Machine","kettlebells":"Kettlebell","e-z curl bar":"EZ bar","other":"Other"}
 
 data = {e["id"]: e for e in json.load(open(os.path.join(SRC, "dist/exercises.json")))}
 out = []
@@ -91,6 +141,10 @@ for (eid, cat, sets, reps, rest, mistakes) in C:
     for i, p in enumerate(e["images"][:2]):
         dst = os.path.join(imgdir, f"{i}.webp")
         if not os.path.exists(dst):
+            srcimg = os.path.join(SRC, "exercises", p)
+            if not os.path.exists(srcimg):
+                os.makedirs(os.path.dirname(srcimg), exist_ok=True)
+                subprocess.run(["curl", "-sSf", "-m", "60", "-o", srcimg, "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/" + p], check=True)
             subprocess.run(["convert", os.path.join(SRC, "exercises", p), "-resize", "640x640>", "-quality", "72", dst], check=True)
         imgs.append(f"exercises/{slug}/{i}.webp")
     out.append({

@@ -83,3 +83,12 @@
   font-weight: 600;
   flex-shrink: 0;
 }
+.video {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: 15px;
+  color: var(--accent);
+  text-decoration: none;
+}

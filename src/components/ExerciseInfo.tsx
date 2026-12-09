@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { AlertTriangle } from 'lucide-react'
+import { AlertTriangle, PlayCircle } from 'lucide-react'
 import { db } from '../db/db'
 import { categoryLabel, muscleLabel } from '../db/exercises'
 import type { Exercise } from '../db/types'
@@ -32,6 +32,9 @@ export default function ExerciseInfo({ exercise: e, compact }: { exercise: Exerc
   return (
     <div>
       <Demo exercise={e} compact={compact} />
+      <a className={st.video} href={`https://www.youtube.com/results?search_query=${encodeURIComponent(e.name + ' proper form')}`} target="_blank" rel="noreferrer">
+        <PlayCircle size={17} /> Watch form videos
+      </a>
       <div className={st.tags}>
         <span>{categoryLabel(e.category)}</span>
         <span>{e.equipment}</span>

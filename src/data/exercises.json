@@ -2168,5 +2168,1572 @@
    "Moving the lower back instead of the hip"
   ],
   "kind": "reps"
+ },
+ {
+  "id": "split-squat-with-dumbbells",
+  "name": "Dumbbell Split Squat",
+  "category": "legs",
+  "level": "beginner",
+  "equipment": "Dumbbells",
+  "primary": [
+   "quadriceps"
+  ],
+  "secondary": [
+   "glutes",
+   "hamstrings"
+  ],
+  "instructions": [
+   "Position yourself into a staggered stance with the rear foot elevated and front foot forward.",
+   "Hold a dumbbell in each hand, letting them hang at the sides. This will be your starting position.",
+   "Begin by descending, flexing your knee and hip to lower your body down. Maintain good posture througout the movement. Keep the front knee in line with the foot as you perform the exercise.",
+   "At the bottom of the movement, drive through the heel to extend the knee and hip to return to the starting position."
+  ],
+  "images": [
+   "exercises/split-squat-with-dumbbells/0.webp",
+   "exercises/split-squat-with-dumbbells/1.webp"
+  ],
+  "sets": 3,
+  "reps": "8-10 each",
+  "rest": 90,
+  "mistakes": [
+   "Front knee caving in",
+   "Leaning far forward",
+   "Back foot too close"
+  ],
+  "kind": "reps"
+ },
+ {
+  "id": "dumbbell-squat",
+  "name": "Dumbbell Squat",
+  "category": "legs",
+  "level": "beginner",
+  "equipment": "Dumbbells",
+  "primary": [
+   "quadriceps"
+  ],
+  "secondary": [
+   "calves",
+   "glutes",
+   "hamstrings",
+   "lower back"
+  ],
+  "instructions": [
+   "Stand up straight while holding a dumbbell on each hand (palms facing the side of your legs).",
+   "Position your legs using a shoulder width medium stance with the toes slightly pointed out. Keep your head up at all times as looking down will get you off balance and also maintain a straight back. This will be your starting position. Note: For the purposes of this discussion we will use the medium stance described above which targets overall development; however you can choose any of the three stances discussed in the foot stances section.",
+   "Begin to slowly lower your torso by bending the knees as you maintain a straight posture with the head up. Continue down until your thighs are parallel to the floor. Tip: If you performed the exercise correctly, the front of the knees should make an imaginary straight line with the toes that is perpendicular to the front. If your knees are past that imaginary line (if they are past your toes) then you are placing undue stress on the knee and the exercise has been performed incorrectly.",
+   "Begin to raise your torso as you exhale by pushing the floor with the heel of your foot mainly as you straighten the legs again and go back to the starting position.",
+   "Repeat for the recommended amount of repetitions."
+  ],
+  "images": [
+   "exercises/dumbbell-squat/0.webp",
+   "exercises/dumbbell-squat/1.webp"
+  ],
+  "sets": 3,
+  "reps": "10-12",
+  "rest": 90,
+  "mistakes": [
+   "Heels lifting",
+   "Knees caving in",
+   "Rounding the back"
+  ],
+  "kind": "reps"
+ },
+ {
+  "id": "dumbbell-rear-lunge",
+  "name": "Dumbbell Rear Lunge",
+  "category": "legs",
+  "level": "intermediate",
+  "equipment": "Dumbbells",
+  "primary": [
+   "quadriceps"
+  ],
+  "secondary": [
+   "calves",
+   "glutes",
+   "hamstrings"
+  ],
+  "instructions": [
+   "Stand with your torso upright holding two dumbbells in your hands by your sides. This will be your starting position.",
+   "Step backward with your right leg around two feet or so from the left foot and lower your upper body down, while keeping the torso upright and maintaining balance. Inhale as you go down. Tip: As in the other exercises, do not allow your knee to go forward beyond your toes as you come down, as this will put undue stress on the knee joint. Make sure that you keep your front shin perpendicular to the ground. Keep the torso upright during the lunge; flexible hip flexors are important. A long lunge emphasizes the Gluteus Maximus; a short lunge emphasizes Quadriceps.",
+   "Push up and go back to the starting position as you exhale. Tip: Use the ball of your feet to push in order to accentuate the quadriceps. To focus on the glutes, press with your heels.",
+   "Now repeat with the opposite leg."
+  ],
+  "images": [
+   "exercises/dumbbell-rear-lunge/0.webp",
+   "exercises/dumbbell-rear-lunge/1.webp"
+  ],
+  "sets": 3,
+  "reps": "10 each",
+  "rest": 60,
+  "mistakes": [
+   "Front knee drifting in",
+   "Short step back"
+  ],
+  "kind": "reps"
+ },
+ {
+  "id": "single-leg-glute-bridge",
+  "name": "Single Leg Glute Bridge",
+  "category": "legs",
+  "level": "beginner",
+  "equipment": "Bodyweight",
+  "primary": [
+   "glutes"
+  ],
+  "secondary": [
+   "hamstrings"
+  ],
+  "instructions": [
+   "Lay on the floor with your feet flat and knees bent.",
+   "Raise one leg off of the ground, pulling the knee to your chest. This will be your starting position.",
+   "Execute the movement by driving through the heel, extending your hip upward and raising your glutes off of the ground.",
+   "Extend as far as possible, pause and then return to the starting position."
+  ],
+  "images": [
+   "exercises/single-leg-glute-bridge/0.webp",
+   "exercises/single-leg-glute-bridge/1.webp"
+  ],
+  "sets": 3,
+  "reps": "10 each",
+  "rest": 45,
+  "mistakes": [
+   "Hips tilting to one side",
+   "Pushing through the toes"
+  ],
+  "kind": "reps"
+ },
+ {
+  "id": "step-up-with-knee-raise",
+  "name": "Step-Up With Knee Raise",
+  "category": "legs",
+  "level": "beginner",
+  "equipment": "Bodyweight",
+  "primary": [
+   "glutes"
+  ],
+  "secondary": [
+   "hamstrings",
+   "quadriceps"
+  ],
+  "instructions": [
+   "Stand facing a box or bench of an appropriate height with your feet together. This will be your starting position.",
+   "Begin the movement by stepping up, putting your left foot on the top of the bench. Extend through the hip and knee of your front leg to stand up on the box. As you stand on the box with your left leg, flex your right knee and hip, bringing your knee as high as you can.",
+   "Reverse this motion to step down off the box, and then repeat the sequence on the opposite leg."
+  ],
+  "images": [
+   "exercises/step-up-with-knee-raise/0.webp",
+   "exercises/step-up-with-knee-raise/1.webp"
+  ],
+  "sets": 3,
+  "reps": "10 each",
+  "rest": 45,
+  "mistakes": [
+   "Pushing off the back foot",
+   "Leaning forward"
+  ],
+  "kind": "reps"
+ },
+ {
+  "id": "side-leg-raises",
+  "name": "Side-Lying Leg Raise",
+  "category": "legs",
+  "level": "beginner",
+  "equipment": "Bodyweight",
+  "primary": [
+   "adductors"
+  ],
+  "secondary": [],
+  "instructions": [
+   "Stand next to a chair, which you may hold onto as a support. Stand on one leg. This will be your starting position.",
+   "Keeping your leg straight, raise it as far out to the side as possible, and swing it back down, allowing it to cross the opposite leg.",
+   "Repeat this swinging motion 5-10 times, increasing the range of motion as you do so."
+  ],
+  "images": [
+   "exercises/side-leg-raises/0.webp",
+   "exercises/side-leg-raises/1.webp"
+  ],
+  "sets": 3,
+  "reps": "12-15 each",
+  "rest": 30,
+  "mistakes": [
+   "Rolling the hips back",
+   "Swinging the leg"
+  ],
+  "kind": "reps"
+ },
+ {
+  "id": "freehand-jump-squat",
+  "name": "Jump Squat",
+  "category": "legs",
+  "level": "intermediate",
+  "equipment": "Bodyweight",
+  "primary": [
+   "quadriceps"
+  ],
+  "secondary": [
+   "calves",
+   "glutes",
+   "hamstrings"
+  ],
+  "instructions": [
+   "Cross your arms over your chest.",
+   "With your head up and your back straight, position your feet at shoulder width.",
+   "Keeping your back straight and chest up, squat down as you inhale until your upper thighs are parallel, or lower, to the floor.",
+   "Now pressing mainly with the ball of your feet, jump straight up in the air as high as possible, using the thighs like springs. Exhale during this portion of the movement.",
+   "When you touch the floor again, immediately squat down and jump again.",
+   "Repeat for the recommended amount of repetitions."
+  ],
+  "images": [
+   "exercises/freehand-jump-squat/0.webp",
+   "exercises/freehand-jump-squat/1.webp"
+  ],
+  "sets": 3,
+  "reps": "10-12",
+  "rest": 60,
+  "mistakes": [
+   "Landing with stiff knees",
+   "Knees caving in on landing"
+  ],
+  "kind": "reps"
+ },
+ {
+  "id": "seated-calf-raise",
+  "name": "Seated Calf Raise",
+  "category": "legs",
+  "level": "beginner",
+  "equipment": "Machine",
+  "primary": [
+   "calves"
+  ],
+  "secondary": [],
+  "instructions": [
+   "Sit on the machine and place your toes on the lower portion of the platform provided with the heels extending off. Choose the toe positioning of your choice (forward, in, or out) as per the beginning of this chapter.",
+   "Place your lower thighs under the lever pad, which will need to be adjusted according to the height of your thighs. Now place your hands on top of the lever pad in order to prevent it from slipping forward.",
+   "Lift the lever slightly by pushing your heels up and release the safety bar. This will be your starting position.",
+   "Slowly lower your heels by bending at the ankles until the calves are fully stretched. Inhale as you perform this movement.",
+   "Raise the heels by extending the ankles as high as possible as you contract the calves and breathe out. Hold the top contraction for a second.",
+   "Repeat for the recommended amount of repetitions."
+  ],
+  "images": [
+   "exercises/seated-calf-raise/0.webp",
+   "exercises/seated-calf-raise/1.webp"
+  ],
+  "sets": 3,
+  "reps": "12-15",
+  "rest": 45,
+  "mistakes": [
+   "Bouncing",
+   "Partial range"
+  ],
+  "kind": "reps"
+ },
+ {
+  "id": "good-morning",
+  "name": "Good Morning",
+  "category": "legs",
+  "level": "intermediate",
+  "equipment": "Barbell",
+  "primary": [
+   "hamstrings"
+  ],
+  "secondary": [
+   "abdominals",
+   "glutes",
+   "lower back"
+  ],
+  "instructions": [
+   "Begin with a bar on a rack at shoulder height. Rack the bar across the rear of your shoulders as you would a power squat, not on top of your shoulders. Keep your back tight, shoulder blades pinched together, and your knees slightly bent. Step back from the rack.",
+   "Begin by bending at the hips, moving them back as you bend over to near parallel. Keep your back arched and your cervical spine in proper alignment.",
+   "Reverse the motion by extending through the hips with your glutes and hamstrings. Continue until you have returned to the starting position."
+  ],
+  "images": [
+   "exercises/good-morning/0.webp",
+   "exercises/good-morning/1.webp"
+  ],
+  "sets": 3,
+  "reps": "8-10",
+  "rest": 90,
+  "mistakes": [
+   "Rounding the back",
+   "Going too heavy"
+  ],
+  "kind": "reps"
+ },
+ {
+  "id": "thigh-abductor",
+  "name": "Hip Abduction Machine",
+  "category": "legs",
+  "level": "beginner",
+  "equipment": "Machine",
+  "primary": [
+   "abductors"
+  ],
+  "secondary": [
+   "glutes"
+  ],
+  "instructions": [
+   "To begin, sit down on the abductor machine and select a weight you are comfortable with. When your legs are positioned properly, grip the handles on each side. Your entire upper body (from the waist up) should be stationary. This is the starting position.",
+   "Slowly press against the machine with your legs to move them away from each other while exhaling.",
+   "Feel the contraction for a second and begin to move your legs back to the starting position while breathing in. Note: Remember to keep your upper body stationary to prevent any injuries from occurring.",
+   "Repeat for the recommended amount of repetitions."
+  ],
+  "images": [
+   "exercises/thigh-abductor/0.webp",
+   "exercises/thigh-abductor/1.webp"
+  ],
+  "sets": 3,
+  "reps": "12-15",
+  "rest": 45,
+  "mistakes": [
+   "Using momentum",
+   "Leaning forward"
+  ],
+  "kind": "reps"
+ },
+ {
+  "id": "thigh-adductor",
+  "name": "Hip Adduction Machine",
+  "category": "legs",
+  "level": "beginner",
+  "equipment": "Machine",
+  "primary": [
+   "adductors"
+  ],
+  "secondary": [
+   "glutes",
+   "hamstrings"
+  ],
+  "instructions": [
+   "To begin, sit down on the adductor machine and select a weight you are comfortable with. When your legs are positioned properly on the leg pads of the machine, grip the handles on each side. Your entire upper body (from the waist up) should be stationary. This is the starting position.",
+   "Slowly press against the machine with your legs to move them towards each other while exhaling.",
+   "Feel the contraction for a second and begin to move your legs back to the starting position while breathing in. Note: Remember to keep your upper body stationary and avoid fast jerking motions in order to prevent any injuries from occurring.",
+   "Repeat for the recommended amount of repetitions."
+  ],
+  "images": [
+   "exercises/thigh-adductor/0.webp",
+   "exercises/thigh-adductor/1.webp"
+  ],
+  "sets": 3,
+  "reps": "12-15",
+  "rest": 45,
+  "mistakes": [
+   "Letting the weight slam back"
+  ],
+  "kind": "reps"
+ },
+ {
+  "id": "bent-over-two-dumbbell-row",
+  "name": "Bent-Over Dumbbell Row",
+  "category": "back",
+  "level": "beginner",
+  "equipment": "Dumbbells",
+  "primary": [
+   "middle back"
+  ],
+  "secondary": [
+   "biceps",
+   "lats",
+   "shoulders"
+  ],
+  "instructions": [
+   "With a dumbbell in each hand (palms facing your torso), bend your knees slightly and bring your torso forward by bending at the waist; as you bend make sure to keep your back straight until it is almost parallel to the floor. Tip: Make sure that you keep the head up. The weights should hang directly in front of you as your arms hang perpendicular to the floor and your torso. This is your starting position.",
+   "While keeping the torso stationary, lift the dumbbells to your side (as you breathe out), keeping the elbows close to the body (do not exert any force with the forearm other than holding the weights). On the top contracted position, squeeze the back muscles and hold for a second.",
+   "Slowly lower the weight again to the starting position as you inhale.",
+   "Repeat for the recommended amount of repetitions."
+  ],
+  "images": [
+   "exercises/bent-over-two-dumbbell-row/0.webp",
+   "exercises/bent-over-two-dumbbell-row/1.webp"
+  ],
+  "sets": 3,
+  "reps": "10-12",
+  "rest": 60,
+  "mistakes": [
+   "Rounding the back",
+   "Standing too upright",
+   "Jerking the weights"
+  ],
+  "kind": "reps"
+ },
+ {
+  "id": "dumbbell-incline-row",
+  "name": "Chest-Supported Dumbbell Row",
+  "category": "back",
+  "level": "beginner",
+  "equipment": "Dumbbells",
+  "primary": [
+   "middle back"
+  ],
+  "secondary": [
+   "biceps",
+   "forearms",
+   "lats",
+   "shoulders"
+  ],
+  "instructions": [
+   "Using a neutral grip, lean into an incline bench.",
+   "Take a dumbbell in each hand with a neutral grip, beginning with the arms straight. This will be your starting position.",
+   "Retract the shoulder blades and flex the elbows to row the dumbbells to your side.",
+   "Pause at the top of the motion, and then return to the starting position."
+  ],
+  "images": [
+   "exercises/dumbbell-incline-row/0.webp",
+   "exercises/dumbbell-incline-row/1.webp"
+  ],
+  "sets": 3,
+  "reps": "10-12",
+  "rest": 60,
+  "mistakes": [
+   "Lifting the chest off the bench",
+   "Shrugging"
+  ],
+  "kind": "reps"
+ },
+ {
+  "id": "alternating-renegade-row",
+  "name": "Renegade Row",
+  "category": "back",
+  "level": "expert",
+  "equipment": "Kettlebell",
+  "primary": [
+   "middle back"
+  ],
+  "secondary": [
+   "abdominals",
+   "biceps",
+   "chest",
+   "lats",
+   "triceps"
+  ],
+  "instructions": [
+   "Place two kettlebells on the floor about shoulder width apart. Position yourself on your toes and your hands as though you were doing a pushup, with the body straight and extended. Use the handles of the kettlebells to support your upper body. You may need to position your feet wide for support.",
+   "Push one kettlebell into the floor and row the other kettlebell, retracting the shoulder blade of the working side as you flex the elbow, pulling it to your side.",
+   "Then lower the kettlebell to the floor and begin the kettlebell in the opposite hand. Repeat for several reps."
+  ],
+  "images": [
+   "exercises/alternating-renegade-row/0.webp",
+   "exercises/alternating-renegade-row/1.webp"
+  ],
+  "sets": 3,
+  "reps": "8 each",
+  "rest": 60,
+  "mistakes": [
+   "Twisting the hips",
+   "Feet too close together"
+  ],
+  "kind": "reps"
+ },
+ {
+  "id": "band-pull-apart",
+  "name": "Band Pull-Apart",
+  "category": "back",
+  "level": "beginner",
+  "equipment": "Band",
+  "primary": [
+   "shoulders"
+  ],
+  "secondary": [
+   "middle back",
+   "traps"
+  ],
+  "instructions": [
+   "Begin with your arms extended straight out in front of you, holding the band with both hands.",
+   "Initiate the movement by performing a reverse fly motion, moving your hands out laterally to your sides.",
+   "Keep your elbows extended as you perform the movement, bringing the band to your chest. Ensure that you keep your shoulders back during the exercise.",
+   "Pause as you complete the movement, returning to the starting position under control."
+  ],
+  "images": [
+   "exercises/band-pull-apart/0.webp",
+   "exercises/band-pull-apart/1.webp"
+  ],
+  "sets": 3,
+  "reps": "15-20",
+  "rest": 30,
+  "mistakes": [
+   "Shrugging",
+   "Bending the elbows"
+  ],
+  "kind": "reps"
+ },
+ {
+  "id": "straight-arm-pulldown",
+  "name": "Straight-Arm Pulldown",
+  "category": "back",
+  "level": "beginner",
+  "equipment": "Cable",
+  "primary": [
+   "lats"
+  ],
+  "secondary": [],
+  "instructions": [
+   "You will start by grabbing the wide bar from the top pulley of a pulldown machine and using a wider than shoulder-width pronated (palms down) grip. Step backwards two feet or so.",
+   "Bend your torso forward at the waist by around 30-degrees with your arms fully extended in front of you and a slight bend at the elbows. If your arms are not fully extended then you need to step a bit more backwards until they are. Once your arms are fully extended and your torso is slightly bent at the waist, tighten the lats and then you are ready to begin.",
+   "While keeping the arms straight, pull the bar down by contracting the lats until your hands are next to the side of the thighs. Breathe out as you perform this step.",
+   "While keeping the arms straight, go back to the starting position while breathing in.",
+   "Repeat for the recommended amount of repetitions."
+  ],
+  "images": [
+   "exercises/straight-arm-pulldown/0.webp",
+   "exercises/straight-arm-pulldown/1.webp"
+  ],
+  "sets": 3,
+  "reps": "12-15",
+  "rest": 60,
+  "mistakes": [
+   "Bending the elbows",
+   "Leaning too far forward"
+  ],
+  "kind": "reps"
+ },
+ {
+  "id": "close-grip-front-lat-pulldown",
+  "name": "Close-Grip Lat Pulldown",
+  "category": "back",
+  "level": "beginner",
+  "equipment": "Cable",
+  "primary": [
+   "lats"
+  ],
+  "secondary": [
+   "biceps",
+   "middle back",
+   "shoulders"
+  ],
+  "instructions": [
+   "Sit down on a pull-down machine with a wide bar attached to the top pulley. Make sure that you adjust the knee pad of the machine to fit your height. These pads will prevent your body from being raised by the resistance attached to the bar.",
+   "Grab the bar with the palms facing forward using the prescribed grip. Note on grips: For a wide grip, your hands need to be spaced out at a distance wider than your shoulder width. For a medium grip, your hands need to be spaced out at a distance equal to your shoulder width and for a close grip at a distance smaller than your shoulder width.",
+   "As you have both arms extended in front of you - while holding the bar at the chosen grip width - bring your torso back around 30 degrees or so while creating a curvature on your lower back and sticking your chest out. This is your starting position.",
+   "As you breathe out, bring the bar down until it touches your upper chest by drawing the shoulders and the upper arms down and back. Tip: Concentrate on squeezing the back muscles once you reach the full contracted position. The upper torso should remain stationary (only the arms should move). The forearms should do no other work except for holding the bar; therefore do not try to pull the bar down using the forearms.",
+   "After a second in the contracted position, while squeezing your shoulder blades together, slowly raise the bar back to the starting position when your arms are fully extended and the lats are fully stretched. Inhale during this portion of the movement.",
+   "6. Repeat this motion for the prescribed amount of repetitions."
+  ],
+  "images": [
+   "exercises/close-grip-front-lat-pulldown/0.webp",
+   "exercises/close-grip-front-lat-pulldown/1.webp"
+  ],
+  "sets": 3,
+  "reps": "10-12",
+  "rest": 90,
+  "mistakes": [
+   "Leaning far back",
+   "Using momentum"
+  ],
+  "kind": "reps"
+ },
+ {
+  "id": "hyperextensions-back-extensions",
+  "name": "Back Extension",
+  "category": "back",
+  "level": "beginner",
+  "equipment": "Other",
+  "primary": [
+   "lower back"
+  ],
+  "secondary": [
+   "glutes",
+   "hamstrings"
+  ],
+  "instructions": [
+   "Lie face down on a hyperextension bench, tucking your ankles securely under the footpads.",
+   "Adjust the upper pad if possible so your upper thighs lie flat across the wide pad, leaving enough room for you to bend at the waist without any restriction.",
+   "With your body straight, cross your arms in front of you (my preference) or behind your head. This will be your starting position. Tip: You can also hold a weight plate for extra resistance in front of you under your crossed arms.",
+   "Start bending forward slowly at the waist as far as you can while keeping your back flat. Inhale as you perform this movement. Keep moving forward until you feel a nice stretch on the hamstrings and you can no longer keep going without a rounding of the back. Tip: Never round the back as you perform this exercise. Also, some people can go farther than others. The key thing is that you go as far as your body allows you to without rounding the back.",
+   "Slowly raise your torso back to the initial position as you inhale. Tip: Avoid the temptation to arch your back past a straight line. Also, do not swing the torso at any time in order to protect the back from injury.",
+   "Repeat for the recommended amount of repetitions."
+  ],
+  "images": [
+   "exercises/hyperextensions-back-extensions/0.webp",
+   "exercises/hyperextensions-back-extensions/1.webp"
+  ],
+  "sets": 3,
+  "reps": "12-15",
+  "rest": 60,
+  "mistakes": [
+   "Over-arching at the top",
+   "Swinging up fast"
+  ],
+  "kind": "reps"
+ },
+ {
+  "id": "dumbbell-shrug",
+  "name": "Dumbbell Shrug",
+  "category": "back",
+  "level": "beginner",
+  "equipment": "Dumbbells",
+  "primary": [
+   "traps"
+  ],
+  "secondary": [],
+  "instructions": [
+   "Stand erect with a dumbbell on each hand (palms facing your torso), arms extended on the sides.",
+   "Lift the dumbbells by elevating the shoulders as high as possible while you exhale. Hold the contraction at the top for a second. Tip: The arms should remain extended at all times. Refrain from using the biceps to help lift the dumbbells. Only the shoulders should be moving up and down.",
+   "Lower the dumbbells back to the original position.",
+   "Repeat for the recommended amount of repetitions."
+  ],
+  "images": [
+   "exercises/dumbbell-shrug/0.webp",
+   "exercises/dumbbell-shrug/1.webp"
+  ],
+  "sets": 3,
+  "reps": "12-15",
+  "rest": 45,
+  "mistakes": [
+   "Rolling the shoulders",
+   "Bending the elbows"
+  ],
+  "kind": "reps"
+ },
+ {
+  "id": "incline-push-up",
+  "name": "Incline Push-Up",
+  "category": "chest",
+  "level": "beginner",
+  "equipment": "Bodyweight",
+  "primary": [
+   "chest"
+  ],
+  "secondary": [
+   "shoulders",
+   "triceps"
+  ],
+  "instructions": [
+   "Stand facing bench or sturdy elevated platform. Place hands on edge of bench or platform, slightly wider than shoulder width.",
+   "Position forefoot back from bench or platform with arms and body straight. Arms should be perpendicular to body. Keeping body straight, lower chest to edge of box or platform by bending arms.",
+   "Push body up until arms are extended. Repeat."
+  ],
+  "images": [
+   "exercises/incline-push-up/0.webp",
+   "exercises/incline-push-up/1.webp"
+  ],
+  "sets": 3,
+  "reps": "10-15",
+  "rest": 60,
+  "mistakes": [
+   "Hips sagging",
+   "Flaring elbows"
+  ],
+  "kind": "reps"
+ },
+ {
+  "id": "decline-push-up",
+  "name": "Decline Push-Up",
+  "category": "chest",
+  "level": "beginner",
+  "equipment": "Bodyweight",
+  "primary": [
+   "chest"
+  ],
+  "secondary": [
+   "shoulders",
+   "triceps"
+  ],
+  "instructions": [
+   "Lie on the floor face down and place your hands about 36 inches apart while holding your torso up at arms length. Move your feet up to a box or bench. This will be your starting position.",
+   "Next, lower yourself downward until your chest almost touches the floor as you inhale.",
+   "Now breathe out and press your upper body back up to the starting position while squeezing your chest.",
+   "After a brief pause at the top contracted position, you can begin to lower yourself downward again for as many repetitions as needed."
+  ],
+  "images": [
+   "exercises/decline-push-up/0.webp",
+   "exercises/decline-push-up/1.webp"
+  ],
+  "sets": 3,
+  "reps": "8-12",
+  "rest": 60,
+  "mistakes": [
+   "Hips piking up",
+   "Half reps"
+  ],
+  "kind": "reps"
+ },
+ {
+  "id": "push-up-to-side-plank",
+  "name": "Push Up to Side Plank",
+  "category": "chest",
+  "level": "beginner",
+  "equipment": "Bodyweight",
+  "primary": [
+   "chest"
+  ],
+  "secondary": [
+   "abdominals",
+   "shoulders",
+   "triceps"
+  ],
+  "instructions": [
+   "Get into pushup position on the toes with your hands just outside of shoulder width.",
+   "Perform a pushup by allowing the elbows to flex. As you descend, keep your body straight.",
+   "Do one pushup and as you come up, shift your weight on the left side of the body, twist to the side while bringing the right arm up towards the ceiling in a side plank.",
+   "Lower the arm back to the floor for another pushup and then twist to the other side.",
+   "Repeat the series, alternating each side, for 10 or more reps."
+  ],
+  "images": [
+   "exercises/push-up-to-side-plank/0.webp",
+   "exercises/push-up-to-side-plank/1.webp"
+  ],
+  "sets": 3,
+  "reps": "6 each",
+  "rest": 60,
+  "mistakes": [
+   "Hips dropping in the plank",
+   "Rushing the turn"
+  ],
+  "kind": "reps"
+ },
+ {
+  "id": "leverage-chest-press",
+  "name": "Machine Chest Press",
+  "category": "chest",
+  "level": "beginner",
+  "equipment": "Machine",
+  "primary": [
+   "chest"
+  ],
+  "secondary": [
+   "shoulders",
+   "triceps"
+  ],
+  "instructions": [
+   "Load an appropriate weight onto the pins and adjust the seat for your height. The handles should be near the bottom or middle of the pectorals at the beginning of the motion.",
+   "Your chest and head should be up and your shoulder blades retracted. This will be your starting position.",
+   "Press the handles forward by extending through the elbow.",
+   "After a brief pause at the top, return the weight just above the start position, keeping tension on the muscles by not returning the weight to the stops until the set is complete."
+  ],
+  "images": [
+   "exercises/leverage-chest-press/0.webp",
+   "exercises/leverage-chest-press/1.webp"
+  ],
+  "sets": 3,
+  "reps": "10-12",
+  "rest": 90,
+  "mistakes": [
+   "Seat set too high",
+   "Locking the elbows hard"
+  ],
+  "kind": "reps"
+ },
+ {
+  "id": "front-dumbbell-raise",
+  "name": "Front Raise",
+  "category": "shoulders",
+  "level": "beginner",
+  "equipment": "Dumbbells",
+  "primary": [
+   "shoulders"
+  ],
+  "secondary": [],
+  "instructions": [
+   "Pick a couple of dumbbells and stand with a straight torso and the dumbbells on front of your thighs at arms length with the palms of the hand facing your thighs. This will be your starting position.",
+   "While maintaining the torso stationary (no swinging), lift the left dumbbell to the front with a slight bend on the elbow and the palms of the hands always facing down. Continue to go up until you arm is slightly above parallel to the floor. Exhale as you execute this portion of the movement and pause for a second at the top. Inhale after the second pause.",
+   "Now lower the dumbbell back down slowly to the starting position as you simultaneously lift the right dumbbell.",
+   "Continue alternating in this fashion until all of the recommended amount of repetitions have been performed for each arm."
+  ],
+  "images": [
+   "exercises/front-dumbbell-raise/0.webp",
+   "exercises/front-dumbbell-raise/1.webp"
+  ],
+  "sets": 3,
+  "reps": "10-12",
+  "rest": 60,
+  "mistakes": [
+   "Swinging",
+   "Raising above eye level"
+  ],
+  "kind": "reps"
+ },
+ {
+  "id": "upright-row---with-bands",
+  "name": "Band Upright Row",
+  "category": "shoulders",
+  "level": "beginner",
+  "equipment": "Band",
+  "primary": [
+   "traps"
+  ],
+  "secondary": [
+   "shoulders"
+  ],
+  "instructions": [
+   "To begin, stand on an exercise band so that tension begins at arm's length. Grasp the handles using a pronated (palms facing your thighs) grip that is slightly less than shoulder width. The handles should be resting on top of your thighs. Your arms should be extended with a slight bend at the elbows and your back should be straight. This will be your starting position.",
+   "Use your side shoulders to lift the handles as you exhale. The handles should be close to the body as you move them up. Continue to lift the handles until they nearly touches your chin. Tip: Your elbows should drive the motion. As you lift the handles, your elbows should always be higher than your forearms. Also, keep your torso stationary and pause for a second at the top of the movement.",
+   "Lower the handles back down slowly to the starting position. Inhale as you perform this portion of the movement.",
+   "Repeat for the recommended amount of repetitions."
+  ],
+  "images": [
+   "exercises/upright-row---with-bands/0.webp",
+   "exercises/upright-row---with-bands/1.webp"
+  ],
+  "sets": 3,
+  "reps": "12-15",
+  "rest": 45,
+  "mistakes": [
+   "Pulling above chest height",
+   "Wrists bending"
+  ],
+  "kind": "reps"
+ },
+ {
+  "id": "cable-rope-rear-delt-rows",
+  "name": "Rear-Delt Rope Row",
+  "category": "shoulders",
+  "level": "beginner",
+  "equipment": "Cable",
+  "primary": [
+   "shoulders"
+  ],
+  "secondary": [
+   "biceps",
+   "middle back"
+  ],
+  "instructions": [
+   "Sit in the same position on a low pulley row station as you would if you were doing seated cable rows for the back.",
+   "Attach a rope to the pulley and grasp it with an overhand grip. Your arms should be extended and parallel to the floor with the elbows flared out.",
+   "Keep your lower back upright and slide your hips back so that your knees are slightly bent. This will be your starting position.",
+   "Pull the cable attachment towards your upper chest, just below the neck, as you keep your elbows up and out to the sides. Continue this motion as you exhale until the elbows travel slightly behind the back. Tip: Keep your upper arms horizontal, perpendicular to the torso and parallel to the floor throughout the motion.",
+   "Go back to the initial position where the arms are extended and the shoulders are stretched forward. Inhale as you perform this portion of the movement.",
+   "Repeat for the recommended amount of repetitions."
+  ],
+  "images": [
+   "exercises/cable-rope-rear-delt-rows/0.webp",
+   "exercises/cable-rope-rear-delt-rows/1.webp"
+  ],
+  "sets": 3,
+  "reps": "12-15",
+  "rest": 60,
+  "mistakes": [
+   "Shrugging",
+   "Using the arms only"
+  ],
+  "kind": "reps"
+ },
+ {
+  "id": "machine-shoulder-military-press",
+  "name": "Machine Shoulder Press",
+  "category": "shoulders",
+  "level": "beginner",
+  "equipment": "Machine",
+  "primary": [
+   "shoulders"
+  ],
+  "secondary": [
+   "triceps"
+  ],
+  "instructions": [
+   "Sit down on the Shoulder Press Machine and select the weight.",
+   "Grab the handles to your sides as you keep the elbows bent and in line with your torso. This will be your starting position.",
+   "Now lift the handles as you exhale and you extend the arms fully. At the top of the position make sure that you hold the contraction for a second.",
+   "Lower the handles slowly back to the starting position as you inhale.",
+   "Repeat for the recommended amount of repetitions."
+  ],
+  "images": [
+   "exercises/machine-shoulder-military-press/0.webp",
+   "exercises/machine-shoulder-military-press/1.webp"
+  ],
+  "sets": 3,
+  "reps": "10-12",
+  "rest": 90,
+  "mistakes": [
+   "Arching the back",
+   "Partial reps"
+  ],
+  "kind": "reps"
+ },
+ {
+  "id": "concentration-curls",
+  "name": "Concentration Curl",
+  "category": "arms",
+  "level": "beginner",
+  "equipment": "Dumbbells",
+  "primary": [
+   "biceps"
+  ],
+  "secondary": [
+   "forearms"
+  ],
+  "instructions": [
+   "Sit down on a flat bench with one dumbbell in front of you between your legs. Your legs should be spread with your knees bent and feet on the floor.",
+   "Use your right arm to pick the dumbbell up. Place the back of your right upper arm on the top of your inner right thigh. Rotate the palm of your hand until it is facing forward away from your thigh. Tip: Your arm should be extended and the dumbbell should be above the floor. This will be your starting position.",
+   "While holding the upper arm stationary, curl the weights forward while contracting the biceps as you breathe out. Only the forearms should move. Continue the movement until your biceps are fully contracted and the dumbbells are at shoulder level. Tip: At the top of the movement make sure that the little finger of your arm is higher than your thumb. This guarantees a good contraction. Hold the contracted position for a second as you squeeze the biceps.",
+   "Slowly begin to bring the dumbbells back to starting position as your breathe in. Caution: Avoid swinging motions at any time.",
+   "Repeat for the recommended amount of repetitions. Then repeat the movement with the left arm."
+  ],
+  "images": [
+   "exercises/concentration-curls/0.webp",
+   "exercises/concentration-curls/1.webp"
+  ],
+  "sets": 3,
+  "reps": "10-12",
+  "rest": 45,
+  "mistakes": [
+   "Swinging the shoulder",
+   "Partial reps"
+  ],
+  "kind": "reps"
+ },
+ {
+  "id": "incline-dumbbell-curl",
+  "name": "Incline Dumbbell Curl",
+  "category": "arms",
+  "level": "beginner",
+  "equipment": "Dumbbells",
+  "primary": [
+   "biceps"
+  ],
+  "secondary": [],
+  "instructions": [
+   "Sit back on an incline bench with a dumbbell in each hand held at arms length. Keep your elbows close to your torso and rotate the palms of your hands until they are facing forward. This will be your starting position.",
+   "While holding the upper arm stationary, curl the weights forward while contracting the biceps as you breathe out. Only the forearms should move. Continue the movement until your biceps are fully contracted and the dumbbells are at shoulder level. Hold the contracted position for a second.",
+   "Slowly begin to bring the dumbbells back to starting position as your breathe in.",
+   "Repeat for the recommended amount of repetitions."
+  ],
+  "images": [
+   "exercises/incline-dumbbell-curl/0.webp",
+   "exercises/incline-dumbbell-curl/1.webp"
+  ],
+  "sets": 3,
+  "reps": "10-12",
+  "rest": 60,
+  "mistakes": [
+   "Elbows drifting forward",
+   "Going too heavy"
+  ],
+  "kind": "reps"
+ },
+ {
+  "id": "standing-dumbbell-triceps-extension",
+  "name": "Overhead Triceps Extension",
+  "category": "arms",
+  "level": "beginner",
+  "equipment": "Dumbbells",
+  "primary": [
+   "triceps"
+  ],
+  "secondary": [],
+  "instructions": [
+   "To begin, stand up with a dumbbell held by both hands. Your feet should be about shoulder width apart from each other. Slowly use both hands to grab the dumbbell and lift it over your head until both arms are fully extended.",
+   "The resistance should be resting in the palms of your hands with your thumbs around it. The palm of the hands should be facing up towards the ceiling. This will be your starting position.",
+   "Keeping your upper arms close to your head with elbows in and perpendicular to the floor, lower the resistance in a semicircular motion behind your head until your forearms touch your biceps. Tip: The upper arms should remain stationary and only the forearms should move. Breathe in as you perform this step.",
+   "Go back to the starting position by using the triceps to raise the dumbbell. Breathe out as you perform this step.",
+   "Repeat for the recommended amount of repetitions."
+  ],
+  "images": [
+   "exercises/standing-dumbbell-triceps-extension/0.webp",
+   "exercises/standing-dumbbell-triceps-extension/1.webp"
+  ],
+  "sets": 3,
+  "reps": "10-12",
+  "rest": 60,
+  "mistakes": [
+   "Elbows flaring wide",
+   "Arching the back"
+  ],
+  "kind": "reps"
+ },
+ {
+  "id": "tricep-dumbbell-kickback",
+  "name": "Triceps Kickback",
+  "category": "arms",
+  "level": "beginner",
+  "equipment": "Dumbbells",
+  "primary": [
+   "triceps"
+  ],
+  "secondary": [],
+  "instructions": [
+   "Start with a dumbbell in each hand and your palms facing your torso. Keep your back straight with a slight bend in the knees and bend forward at the waist. Your torso should be almost parallel to the floor. Make sure to keep your head up. Your upper arms should be close to your torso and parallel to the floor. Your forearms should be pointed towards the floor as you hold the weights. There should be a 90-degree angle formed between your forearm and upper arm. This is your starting position.",
+   "Now, while keeping your upper arms stationary, exhale and use your triceps to lift the weights until the arm is fully extended. Focus on moving the forearm.",
+   "After a brief pause at the top contraction, inhale and slowly lower the dumbbells back down to the starting position.",
+   "Repeat the movement for the prescribed amount of repetitions."
+  ],
+  "images": [
+   "exercises/tricep-dumbbell-kickback/0.webp",
+   "exercises/tricep-dumbbell-kickback/1.webp"
+  ],
+  "sets": 3,
+  "reps": "12-15",
+  "rest": 45,
+  "mistakes": [
+   "Upper arm dropping",
+   "Swinging the weight"
+  ],
+  "kind": "reps"
+ },
+ {
+  "id": "reverse-crunch",
+  "name": "Reverse Crunch",
+  "category": "core",
+  "level": "beginner",
+  "equipment": "Bodyweight",
+  "primary": [
+   "abdominals"
+  ],
+  "secondary": [],
+  "instructions": [
+   "Lie down on the floor with your legs fully extended and arms to the side of your torso with the palms on the floor. Your arms should be stationary for the entire exercise.",
+   "Move your legs up so that your thighs are perpendicular to the floor and feet are together and parallel to the floor. This is the starting position.",
+   "While inhaling, move your legs towards the torso as you roll your pelvis backwards and you raise your hips off the floor. At the end of this movement your knees will be touching your chest.",
+   "Hold the contraction for a second and move your legs back to the starting position while exhaling.",
+   "Repeat for the recommended amount of repetitions."
+  ],
+  "images": [
+   "exercises/reverse-crunch/0.webp",
+   "exercises/reverse-crunch/1.webp"
+  ],
+  "sets": 3,
+  "reps": "12-15",
+  "rest": 45,
+  "mistakes": [
+   "Swinging the legs",
+   "Rushing the lowering"
+  ],
+  "kind": "reps"
+ },
+ {
+  "id": "cross-body-crunch",
+  "name": "Cross-Body Crunch",
+  "category": "core",
+  "level": "beginner",
+  "equipment": "Bodyweight",
+  "primary": [
+   "abdominals"
+  ],
+  "secondary": [],
+  "instructions": [
+   "Lie flat on your back and bend your knees about 60 degrees.",
+   "Keep your feet flat on the floor and place your hands loosely behind your head. This will be your starting position.",
+   "Now curl up and bring your right elbow and shoulder across your body while bring your left knee in toward your left shoulder at the same time. Reach with your elbow and try to touch your knee. Exhale as you perform this movement. Tip: Try to bring your shoulder up towards your knee rather than just your elbow and remember that the key is to contract the abs as you perform the movement; not just to move the elbow.",
+   "Now go back down to the starting position as you inhale and repeat with the left elbow and the right knee.",
+   "Continue alternating in this manner until all prescribed repetitions are done."
+  ],
+  "images": [
+   "exercises/cross-body-crunch/0.webp",
+   "exercises/cross-body-crunch/1.webp"
+  ],
+  "sets": 3,
+  "reps": "10 each",
+  "rest": 45,
+  "mistakes": [
+   "Pulling the neck",
+   "Elbow moving instead of the torso"
+  ],
+  "kind": "reps"
+ },
+ {
+  "id": "bent-knee-hip-raise",
+  "name": "Bent-Knee Hip Raise",
+  "category": "core",
+  "level": "beginner",
+  "equipment": "Bodyweight",
+  "primary": [
+   "abdominals"
+  ],
+  "secondary": [],
+  "instructions": [
+   "Lay flat on the floor with your arms next to your sides.",
+   "Now bend your knees at around a 75 degree angle and lift your feet off the floor by around 2 inches.",
+   "Using your lower abs, bring your knees in towards you as you maintain the 75 degree angle bend in your legs. Continue this movement until you raise your hips off of the floor by rolling your pelvis backward. Breathe out as you perform this portion of the movement. Tip: At the end of the movement your knees will be over your chest.",
+   "Squeeze your abs at the top of the movement for a second and then return to the starting position slowly as you breathe in. Tip: Maintain a controlled motion at all times.",
+   "Repeat for the recommended amount of repetitions."
+  ],
+  "images": [
+   "exercises/bent-knee-hip-raise/0.webp",
+   "exercises/bent-knee-hip-raise/1.webp"
+  ],
+  "sets": 3,
+  "reps": "12-15",
+  "rest": 45,
+  "mistakes": [
+   "Using momentum",
+   "Lower back arching"
+  ],
+  "kind": "reps"
+ },
+ {
+  "id": "dumbbell-side-bend",
+  "name": "Dumbbell Side Bend",
+  "category": "core",
+  "level": "beginner",
+  "equipment": "Dumbbells",
+  "primary": [
+   "abdominals"
+  ],
+  "secondary": [],
+  "instructions": [
+   "Stand up straight while holding a dumbbell on the left hand (palms facing the torso) as you have the right hand holding your waist. Your feet should be placed at shoulder width. This will be your starting position.",
+   "While keeping your back straight and your head up, bend only at the waist to the right as far as possible. Breathe in as you bend to the side. Then hold for a second and come back up to the starting position as you exhale. Tip: Keep the rest of the body stationary.",
+   "Now repeat the movement but bending to the left instead. Hold for a second and come back to the starting position.",
+   "Repeat for the recommended amount of repetitions and then change hands."
+  ],
+  "images": [
+   "exercises/dumbbell-side-bend/0.webp",
+   "exercises/dumbbell-side-bend/1.webp"
+  ],
+  "sets": 3,
+  "reps": "12 each",
+  "rest": 45,
+  "mistakes": [
+   "Leaning forward",
+   "Going too heavy"
+  ],
+  "kind": "reps"
+ },
+ {
+  "id": "ab-roller",
+  "name": "Ab Wheel Rollout",
+  "category": "core",
+  "level": "intermediate",
+  "equipment": "Other",
+  "primary": [
+   "abdominals"
+  ],
+  "secondary": [
+   "shoulders"
+  ],
+  "instructions": [
+   "Hold the Ab Roller with both hands and kneel on the floor.",
+   "Now place the ab roller on the floor in front of you so that you are on all your hands and knees (as in a kneeling push up position). This will be your starting position.",
+   "Slowly roll the ab roller straight forward, stretching your body into a straight position. Tip: Go down as far as you can without touching the floor with your body. Breathe in during this portion of the movement.",
+   "After a pause at the stretched position, start pulling yourself back to the starting position as you breathe out. Tip: Go slowly and keep your abs tight at all times."
+  ],
+  "images": [
+   "exercises/ab-roller/0.webp",
+   "exercises/ab-roller/1.webp"
+  ],
+  "sets": 3,
+  "reps": "6-10",
+  "rest": 60,
+  "mistakes": [
+   "Lower back sagging",
+   "Rolling out too far too soon"
+  ],
+  "kind": "reps"
+ },
+ {
+  "id": "hanging-leg-raise",
+  "name": "Hanging Leg Raise",
+  "category": "core",
+  "level": "expert",
+  "equipment": "Bodyweight",
+  "primary": [
+   "abdominals"
+  ],
+  "secondary": [],
+  "instructions": [
+   "Hang from a chin-up bar with both arms extended at arms length in top of you using either a wide grip or a medium grip. The legs should be straight down with the pelvis rolled slightly backwards. This will be your starting position.",
+   "Raise your legs until the torso makes a 90-degree angle with the legs. Exhale as you perform this movement and hold the contraction for a second or so.",
+   "Go back slowly to the starting position as you breathe in.",
+   "Repeat for the recommended amount of repetitions."
+  ],
+  "images": [
+   "exercises/hanging-leg-raise/0.webp",
+   "exercises/hanging-leg-raise/1.webp"
+  ],
+  "sets": 3,
+  "reps": "8-12",
+  "rest": 60,
+  "mistakes": [
+   "Swinging",
+   "Only lifting the knees a little"
+  ],
+  "kind": "reps"
+ },
+ {
+  "id": "cocoons",
+  "name": "Tuck Crunch",
+  "category": "core",
+  "level": "beginner",
+  "equipment": "Bodyweight",
+  "primary": [
+   "abdominals"
+  ],
+  "secondary": [],
+  "instructions": [
+   "Begin by lying on your back on the ground. Your legs should be straight and your arms extended behind your head. This will be your starting position.",
+   "To perform the movement, tuck the knees toward your chest, rotating your pelvis to lift your glutes from the floor. As you do so, flex the spine, bringing your arms back over your head to perform a simultaneous crunch motion.",
+   "After a brief pause, return to the starting position."
+  ],
+  "images": [
+   "exercises/cocoons/0.webp",
+   "exercises/cocoons/1.webp"
+  ],
+  "sets": 3,
+  "reps": "10-15",
+  "rest": 45,
+  "mistakes": [
+   "Pulling the neck",
+   "Arching the back"
+  ],
+  "kind": "reps"
+ },
+ {
+  "id": "pallof-press",
+  "name": "Pallof Press",
+  "category": "core",
+  "level": "beginner",
+  "equipment": "Cable",
+  "primary": [
+   "abdominals"
+  ],
+  "secondary": [
+   "chest",
+   "shoulders",
+   "triceps"
+  ],
+  "instructions": [
+   "Connect a standard handle to a tower, and\u2014if possible\u2014position the cable to shoulder height. If not, a low pulley will suffice.",
+   "With your side to the cable, grab the handle with both hands and step away from the tower. You should be approximately arm's length away from the pulley, with the tension of the weight on the cable.",
+   "With your feet positioned hip-width apart and knees slightly bent, hold the cable to the middle of your chest. This will be your starting position.",
+   "Press the cable away from your chest, fully extending both arms. You core should be tight and engaged.",
+   "Hold the repetition for several seconds before returning to the starting position.",
+   "At the conclusion of the set, repeat facing the other direction."
+  ],
+  "images": [
+   "exercises/pallof-press/0.webp",
+   "exercises/pallof-press/1.webp"
+  ],
+  "sets": 3,
+  "reps": "10 each",
+  "rest": 45,
+  "mistakes": [
+   "Rotating toward the cable",
+   "Standing too close"
+  ],
+  "kind": "reps"
+ },
+ {
+  "id": "knee-tuck-jump",
+  "name": "Tuck Jump",
+  "category": "cardio",
+  "level": "beginner",
+  "equipment": "Bodyweight",
+  "primary": [
+   "hamstrings"
+  ],
+  "secondary": [
+   "abductors",
+   "adductors",
+   "calves",
+   "glutes",
+   "quadriceps"
+  ],
+  "instructions": [
+   "Begin in a comfortable standing position with your knees slightly bent. Hold your hands in front of you, palms down with your fingertips together at chest height. This will be your starting position.",
+   "Rapidly dip down into a quarter squat and immediately explode upward. Drive the knees towards the chest, attempting to touch them to the palms of the hands.",
+   "Jump as high as you can, raising your knees up, and then ensure a good land be re-extending your legs, absorbing impact through be allowing the knees to rebend."
+  ],
+  "images": [
+   "exercises/knee-tuck-jump/0.webp",
+   "exercises/knee-tuck-jump/1.webp"
+  ],
+  "sets": 3,
+  "reps": "8-10",
+  "rest": 60,
+  "mistakes": [
+   "Landing stiff",
+   "Rounding the back"
+  ],
+  "kind": "reps"
+ },
+ {
+  "id": "star-jump",
+  "name": "Star Jump",
+  "category": "cardio",
+  "level": "beginner",
+  "equipment": "Bodyweight",
+  "primary": [
+   "quadriceps"
+  ],
+  "secondary": [
+   "calves",
+   "glutes",
+   "hamstrings",
+   "shoulders"
+  ],
+  "instructions": [
+   "Begin in a relaxed stance with your feet shoulder width apart and hold your arms close to the body.",
+   "To initiate the move, squat down halfway and explode back up as high as possible. Fully extend your entire body, spreading your legs and arms away from the body.",
+   "As you land, bring your limbs back in and absorb your impact through the legs."
+  ],
+  "images": [
+   "exercises/star-jump/0.webp",
+   "exercises/star-jump/1.webp"
+  ],
+  "sets": 3,
+  "reps": "10-12",
+  "rest": 45,
+  "mistakes": [
+   "Landing on the heels"
+  ],
+  "kind": "reps"
+ },
+ {
+  "id": "scissors-jump",
+  "name": "Scissors Jump",
+  "category": "cardio",
+  "level": "beginner",
+  "equipment": "Bodyweight",
+  "primary": [
+   "quadriceps"
+  ],
+  "secondary": [
+   "glutes",
+   "hamstrings"
+  ],
+  "instructions": [
+   "Assume a lunge stance position with one foot forward with the knee bent, and the rear knee nearly touching the ground.",
+   "Ensure that the front knee is over the midline of the foot. Extending through both legs, jump as high as possible, swinging your arms to gain lift.",
+   "As you jump as high as you can, switch the position of your legs, moving your front leg to the back and the rear leg to the front.",
+   "As you land, absorb the impact through the legs by adopting the lunge position, and repeat."
+  ],
+  "images": [
+   "exercises/scissors-jump/0.webp",
+   "exercises/scissors-jump/1.webp"
+  ],
+  "sets": 3,
+  "reps": "20s",
+  "rest": 45,
+  "mistakes": [
+   "Short range",
+   "Landing heavy"
+  ],
+  "kind": "time"
+ },
+ {
+  "id": "elliptical-trainer",
+  "name": "Elliptical",
+  "category": "cardio",
+  "level": "intermediate",
+  "equipment": "Machine",
+  "primary": [
+   "quadriceps"
+  ],
+  "secondary": [
+   "calves",
+   "glutes",
+   "hamstrings"
+  ],
+  "instructions": [
+   "To begin, step onto the elliptical and select the desired option from the menu. Most ellipticals have a manual setting, or you can select a program to run. Typically, you can enter your age and weight to estimate the amount of calories burned during exercise. Elevation can be adjusted to change the intensity of the workout.",
+   "The handles can be used to monitor your heart rate to help you stay at an appropriate intensity."
+  ],
+  "images": [
+   "exercises/elliptical-trainer/0.webp",
+   "exercises/elliptical-trainer/1.webp"
+  ],
+  "sets": 1,
+  "reps": "20-30 min",
+  "rest": 0,
+  "mistakes": [
+   "Leaning on the handles",
+   "Resistance too low"
+  ],
+  "kind": "cardio"
+ },
+ {
+  "id": "stairmaster",
+  "name": "Stairmaster",
+  "category": "cardio",
+  "level": "intermediate",
+  "equipment": "Machine",
+  "primary": [
+   "quadriceps"
+  ],
+  "secondary": [
+   "calves",
+   "glutes",
+   "hamstrings"
+  ],
+  "instructions": [
+   "To begin, step onto the stairmaster and select the desired option from the menu. You can choose a manual setting, or you can select a program to run. Typically, you can enter your age and weight to estimate the amount of calories burned during exercise.",
+   "Pump your legs up and down in an established rhythm, driving the pedals down but not all the way to the floor. It is recommended that you maintain your grip on the handles so that you don't fall. The handles can be used to monitor your heart rate to help you stay at an appropriate intensity.",
+   "Stairmasters offer convenience, cardiovascular benefits, and usually have less impact than running outside. They are typically much harder than other cardio equipment. A 150 lb person will typically burn over 300 calories in 30 minutes, compared to about 175 calories walking."
+  ],
+  "images": [
+   "exercises/stairmaster/0.webp",
+   "exercises/stairmaster/1.webp"
+  ],
+  "sets": 1,
+  "reps": "15-20 min",
+  "rest": 0,
+  "mistakes": [
+   "Leaning on the rails",
+   "Taking tiny steps"
+  ],
+  "kind": "cardio"
+ },
+ {
+  "id": "jogging-treadmill",
+  "name": "Treadmill Jog",
+  "category": "cardio",
+  "level": "beginner",
+  "equipment": "Machine",
+  "primary": [
+   "quadriceps"
+  ],
+  "secondary": [
+   "glutes",
+   "hamstrings"
+  ],
+  "instructions": [
+   "To begin, step onto the treadmill and select the desired option from the menu. Most treadmills have a manual setting, or you can select a program to run. Typically, you can enter your age and weight to estimate the amount of calories burned during exercise. Elevation can be adjusted to change the intensity of the workout.",
+   "Treadmills offer convenience, cardiovascular benefits, and usually have less impact than jogging outside. A 150 lb person will burn almost 250 calories jogging for 30 minutes, compared to more than 450 calories running. Maintain proper posture as you jog, and only hold onto the handles when necessary, such as when dismounting or checking your heart rate."
+  ],
+  "images": [
+   "exercises/jogging-treadmill/0.webp",
+   "exercises/jogging-treadmill/1.webp"
+  ],
+  "sets": 1,
+  "reps": "20-30 min",
+  "rest": 0,
+  "mistakes": [
+   "Overstriding",
+   "Holding the rails"
+  ],
+  "kind": "cardio"
+ },
+ {
+  "id": "kettlebell-sumo-high-pull",
+  "name": "Kettlebell Sumo High Pull",
+  "category": "fullbody",
+  "level": "intermediate",
+  "equipment": "Kettlebell",
+  "primary": [
+   "traps"
+  ],
+  "secondary": [
+   "adductors",
+   "glutes",
+   "hamstrings",
+   "quadriceps",
+   "shoulders"
+  ],
+  "instructions": [
+   "Place a kettlebell on the ground between your feet. Position your feet in a wide stance, and grasp the kettlebell with two hands. Set your hips back as far as possible, with your knees bent. Keep your chest and head up. This will be your starting position.",
+   "Begin by extending the hips and knees, simultaneously pulling the kettlebell to your shoulders, raising your elbows as you do so. Reverse the motion to return to the starting position."
+  ],
+  "images": [
+   "exercises/kettlebell-sumo-high-pull/0.webp",
+   "exercises/kettlebell-sumo-high-pull/1.webp"
+  ],
+  "sets": 3,
+  "reps": "10-12",
+  "rest": 60,
+  "mistakes": [
+   "Pulling with the arms first",
+   "Rounding the back"
+  ],
+  "kind": "reps"
+ },
+ {
+  "id": "lower-back-curl",
+  "name": "Lower Back Curl",
+  "category": "mobility",
+  "level": "beginner",
+  "equipment": "Bodyweight",
+  "primary": [
+   "abdominals"
+  ],
+  "secondary": [],
+  "instructions": [
+   "Lie on your stomach with your arms out to your sides. This will be your starting position.",
+   "Using your lower back muscles, extend your spine lifting your chest off of the ground. Do not use your arms to push yourself up. Keep your head up during the movement. Repeat for 10-20 repetitions."
+  ],
+  "images": [
+   "exercises/lower-back-curl/0.webp",
+   "exercises/lower-back-curl/1.webp"
+  ],
+  "sets": 2,
+  "reps": "8-10",
+  "rest": 0,
+  "mistakes": [
+   "Forcing the stretch"
+  ],
+  "kind": "reps"
+ },
+ {
+  "id": "pelvic-tilt-into-bridge",
+  "name": "Pelvic Tilt Into Bridge",
+  "category": "mobility",
+  "level": "intermediate",
+  "equipment": "Bodyweight",
+  "primary": [
+   "lower back"
+  ],
+  "secondary": [],
+  "instructions": [
+   "Lie down with your feet on the floor, heels directly under your knees.",
+   "Lift only your tailbone to the ceiling to stretch your lower back. (Don't lift the entire spine yet.) Pull in your stomach.",
+   "To go into a bridge, lift the entire spine except the neck."
+  ],
+  "images": [
+   "exercises/pelvic-tilt-into-bridge/0.webp",
+   "exercises/pelvic-tilt-into-bridge/1.webp"
+  ],
+  "sets": 2,
+  "reps": "10",
+  "rest": 0,
+  "mistakes": [
+   "Lifting too fast"
+  ],
+  "kind": "reps"
+ },
+ {
+  "id": "side-lying-groin-stretch",
+  "name": "Side Lying Groin Stretch",
+  "category": "mobility",
+  "level": "beginner",
+  "equipment": "Bodyweight",
+  "primary": [
+   "adductors"
+  ],
+  "secondary": [
+   "hamstrings"
+  ],
+  "instructions": [
+   "Start off by lying on your right side and bend your right knee in front of you to stabilize the torso.",
+   "Rest your head on your right hand or shoulder. Lift your left leg upward and hold it by the back of the knee (easier) or the foot (harder).",
+   "Pull your left knee in toward your left shoulder and simultaneously press your foot or knee down to the floor. To intensify this stretch, straighten your left leg. Switch sides."
+  ],
+  "images": [
+   "exercises/side-lying-groin-stretch/0.webp",
+   "exercises/side-lying-groin-stretch/1.webp"
+  ],
+  "sets": 2,
+  "reps": "30s each",
+  "rest": 0,
+  "mistakes": [
+   "Bouncing"
+  ],
+  "kind": "time"
+ },
+ {
+  "id": "toe-touchers",
+  "name": "Toe Touches",
+  "category": "mobility",
+  "level": "beginner",
+  "equipment": "Bodyweight",
+  "primary": [
+   "abdominals"
+  ],
+  "secondary": [],
+  "instructions": [
+   "To begin, lie down on the floor or an exercise mat with your back pressed against the floor. Your arms should be lying across your sides with the palms facing down.",
+   "Your legs should be touching each other. Slowly elevate your legs up in the air until they are almost perpendicular to the floor with a slight bend at the knees. Your feet should be parallel to the floor.",
+   "Move your arms so that they are fully extended at a 45 degree angle from the floor. This is the starting position.",
+   "While keeping your lower back pressed against the floor, slowly lift your torso and use your hands to try and touch your toes. Remember to exhale while perform this part of the exercise.",
+   "Slowly begin to lower your torso and arms back down to the starting position while inhaling. Remember to keep your arms straight out pointing towards your toes.",
+   "Repeat for the recommended amount of repetitions."
+  ],
+  "images": [
+   "exercises/toe-touchers/0.webp",
+   "exercises/toe-touchers/1.webp"
+  ],
+  "sets": 2,
+  "reps": "10",
+  "rest": 0,
+  "mistakes": [
+   "Pulling on the neck"
+  ],
+  "kind": "reps"
  }
 ]

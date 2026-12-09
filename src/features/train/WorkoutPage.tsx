@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { Check, ChevronDown, Info, Minus, MoreHorizontal, Plus, Trash2 } from 'lucide-react'
+import { Check, ChevronDown, Info, Minus, MoreHorizontal, Plus, Trash2, Trophy } from 'lucide-react'
 import { db } from '../../db/db'
 import { getExercise, imageUrl } from '../../db/exercises'
 import { buildSessionExercise, discardSession, finishSession, getActiveSession, lastSetsFor } from '../../db/sessions'
@@ -40,6 +40,7 @@ export default function WorkoutPage() {
   const nav = useNavigate()
   const [session, setSession] = useState<Session | null | undefined>(undefined)
   const [prev, setPrev] = useState<Record<string, SetLog[] | null>>({})
+  const [best, setBest] = useState<Record<string, number>>({})
   const [picker, setPicker] = useState(false)
   const [info, setInfo] = useState<string | null>(null)
   const [menu, setMenu] = useState<number | null>(null)
@@ -59,6 +60,16 @@ export default function WorkoutPage() {
     Promise.all(missing.map(async (id) => [id, await lastSetsFor(id)] as const)).then((pairs) =>
       setPrev((p) => ({ ...p, ...Object.fromEntries(pairs) })),
     )
+    // heaviest weight ever done per exercise, for the new best badge
+    db.sessions
+      .where('status')
+      .equals('done')
+      .toArray()
+      .then((all) => {
+        const m: Record<string, number> = {}
+        for (const s of all) for (const x of s.exercises) for (const y of x.sets) if (y.done && y.weight) m[x.exerciseId] = Math.max(m[x.exerciseId] ?? 0, y.weight)
+        setBest(m)
+      })
   }, [session, prev])
 
   const commit = useCallback((next: Session) => {
@@ -233,7 +244,15 @@ export default function WorkoutPage() {
                   const last = p?.[si]
                   return (
                     <div key={si} className={st.tr} data-done={set.done || undefined}>
-                      <span className={st.setNum}>{si + 1}</span>
+                      <span className={st.setNum}>
+                        {set.done && kind === 'reps' && set.weight && best[ex.exerciseId] !== undefined && set.weight > best[ex.exerciseId] ? (
+                          <motion.span className={st.pr} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 15 }} aria-label="New best weight">
+                            <Trophy size={13} />
+                          </motion.span>
+                        ) : (
+                          si + 1
+                        )}
+                      </span>
                       <span className={cx(st.prev, 'num')}>
                         {last ? (kind === 'reps' && last.weight ? `${last.weight}×${last.reps}` : `${last.reps ?? '—'}`) : '—'}
                       </span>
