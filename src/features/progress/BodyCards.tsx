@@ -132,7 +132,7 @@ export function BurnCard({ profile, trend, current }: { profile: Profile; trend:
               ? `Right in line with your plan's estimate of ${fmtNumber(formula)}. Your targets fit you.`
               : gap > 0
                 ? `About ${fmtNumber(Math.abs(gap))} more than the formula guessed. You can eat a little more and keep the pace.`
-                : `About ${fmtNumber(Math.abs(gap))} less than the formula guessed. Plenty of people burn less than formulas predict.`}
+                : `About ${fmtNumber(Math.abs(gap))} less than the formula guessed.`}
           </p>
           <div className={st.burnBars}>
             {[

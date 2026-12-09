@@ -131,12 +131,7 @@ export default function ProgressPage() {
   return (
     <Page tone="dusk">
       <BarHeader
-        title={
-          <div className={st.title}>
-            <div>Body Weight</div>
-            <span>Trend as of {fmtDate(latest?.at ?? Date.now(), { month: 'short', day: 'numeric' })}</span>
-          </div>
-        }
+        title="Report"
         right={
           <IconButton aria-label="Settings" onClick={() => nav('/settings')}>
             <MoreHorizontal size={20} />
@@ -147,21 +142,8 @@ export default function ProgressPage() {
       <Reveal i={0} className={st.dial}>
         <TickGauge
           value={pos(current)}
-          mark={{ value: pos(start) }}
           color="var(--teal)"
           size={340}
-          left={
-            <div className={st.end}>
-              <b>Lighter</b>
-              <span>Goal {goal}</span>
-            </div>
-          }
-          right={
-            <div className={st.end}>
-              <b>Heavier</b>
-              <span>Start {round1(start)}</span>
-            </div>
-          }
         >
           <motion.div className={st.mesh} initial={{ opacity: 0, y: 24, scale: 0.94 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 110, damping: 18, delay: 0.15 }}>
             <ParticleBody sex={profile?.sex} level={profile ? bodyLevel(profile.heightCm, current) : 1} regions={profile?.focus?.filter((f): f is Region => (REGIONS as string[]).includes(f))} />
@@ -171,21 +153,17 @@ export default function ProgressPage() {
           <Num value={current} format={(n) => n.toFixed(1)} />
           <span>lbs</span>
         </div>
-        <motion.div className={st.pill} initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 20, delay: 0.5 }}>
-          {lost > 0 ? (
-            <>
-              <ArrowDown size={14} strokeWidth={2.4} /> <Num value={lost} format={(n) => n.toFixed(1)} /> lbs down since {sinceLabel}
-            </>
-          ) : lost < 0 ? (
-            <>
-              <ArrowUp size={14} strokeWidth={2.4} /> {Math.abs(lost)} lbs up since {sinceLabel}
-            </>
-          ) : (
-            <>Starting point set {sinceLabel}</>
-          )}
-        </motion.div>
-        <div className={st.goalLine}>
-          <b className="num">{pct}%</b> of the way to {goal} lbs
+        <div className={st.since}>
+          {lost > 0 ? `${lost} lb down since ${sinceLabel}` : lost < 0 ? `${Math.abs(lost)} lb up since ${sinceLabel}` : `Since ${sinceLabel}`}
+        </div>
+        <div className={st.track} role="img" aria-label={`${pct}% of the way from ${round1(start)} to ${goal} lb`}>
+          <div className={st.trackBar}>
+            <motion.i initial={{ width: 0 }} animate={{ width: `${Math.max(pct, 2)}%` }} transition={{ type: 'spring', stiffness: 60, damping: 18, delay: 0.4 }} />
+          </div>
+          <div className={st.trackEnds}>
+            <span className="num">{round1(start)}</span>
+            <span className="num">Goal {goal}</span>
+          </div>
         </div>
       </Reveal>
 
@@ -205,7 +183,7 @@ export default function ProgressPage() {
       </Reveal>
 
       <Reveal i={2}>
-        <Section title="What's driving it">
+        <Section title="Last 7 days">
           <div className={cx(ui.card, st.drive)}>
             {rows.map((r, i) => {
               const Icon = r.icon

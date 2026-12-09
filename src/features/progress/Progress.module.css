@@ -513,3 +513,31 @@
   color: var(--text-2);
   font-weight: 400;
 }
+.since {
+  font-size: 15px;
+  color: var(--text-2);
+  margin-top: 2px;
+}
+.track {
+  width: min(280px, 80%);
+  margin: 16px auto 0;
+}
+.trackBar {
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.trackBar i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--teal);
+}
+.trackEnds {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-3);
+  margin-top: 6px;
+}
