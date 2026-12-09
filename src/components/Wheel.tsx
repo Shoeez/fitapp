@@ -57,6 +57,36 @@ export default function Wheel<T extends number>({
     }
   }
 
+  // spin the drum to a row like a real picker, with a small overshoot at the end
+  const rolling = useRef(0)
+  const roll = (to: number) => {
+    const el = ref.current
+    if (!el) return
+    cancelAnimationFrame(rolling.current)
+    const from = el.scrollTop
+    const end = to * ITEM
+    const dist = Math.abs(end - from)
+    if (dist < 1) return
+    const dur = Math.min(1100, 380 + Math.sqrt(dist) * 22)
+    const t0 = performance.now()
+    el.style.scrollSnapType = 'none'
+    const ease = (t: number) => {
+      const c = 1.4
+      return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2)
+    }
+    const step = (now: number) => {
+      const t = Math.min(1, (now - t0) / dur)
+      el.scrollTop = from + (end - from) * ease(t)
+      paint()
+      if (t < 1) rolling.current = requestAnimationFrame(step)
+      else {
+        rolling.current = 0
+        el.style.scrollSnapType = ''
+      }
+    }
+    rolling.current = requestAnimationFrame(step)
+  }
+
   useLayoutEffect(() => {
     const el = ref.current
     if (el) el.scrollTop = idx * ITEM
@@ -69,12 +99,13 @@ export default function Wheel<T extends number>({
     const el = ref.current
     if (el && idx !== last.current) {
       last.current = idx
-      el.scrollTo({ top: idx * ITEM, behavior: 'smooth' })
+      roll(idx)
     }
   }, [idx])
 
   const onScroll = () => {
     paint()
+    if (rolling.current) return
     const el = ref.current!
     const i = Math.max(0, Math.min(values.length - 1, Math.round(el.scrollTop / ITEM)))
     if (i !== last.current) {
@@ -95,8 +126,7 @@ export default function Wheel<T extends number>({
     let best = 0
     for (let i = 1; i < values.length; i++) if (Math.abs(values[i] - n) < Math.abs(values[best] - n)) best = i
     last.current = best
-    if (ref.current) ref.current.scrollTop = best * ITEM
-    paint()
+    roll(best)
     onChange(values[best])
   }
 
