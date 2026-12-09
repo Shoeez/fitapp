@@ -17,8 +17,48 @@ const mobility = (order: number): Plan[number] => ({
   items: [item('cat-stretch'), item('worlds-greatest-stretch'), item('kneeling-hip-flexor'), item('hamstring-stretch'), item('childs-pose')],
 })
 
-// full body twice a week plus cardio, built around the equipment you have
-export const routinesFor = (equipment: Equipment = 'dumbbells'): Plan => {
+// extra moves for the areas someone said they care about, by equipment
+const FOCUS_EXTRAS: Record<string, Partial<Record<Equipment, [string, number, string][]>>> = {
+  arms: {
+    gym: [['dumbbell-bicep-curl', 3, '12'], ['triceps-pushdown', 3, '12']],
+    dumbbells: [['hammer-curls', 3, '12'], ['push-ups---close-triceps-position', 3, '8-10']],
+    bodyweight: [['push-ups---close-triceps-position', 3, '8-10']],
+  },
+  belly: {
+    gym: [['air-bike', 3, '12 each']],
+    dumbbells: [['air-bike', 3, '12 each'], ['russian-twist', 3, '10 each']],
+    bodyweight: [['air-bike', 3, '12 each'], ['russian-twist', 3, '10 each']],
+  },
+  thighs: {
+    gym: [['dumbbell-step-ups', 3, '10 each']],
+    dumbbells: [['dumbbell-step-ups', 3, '10 each']],
+    bodyweight: [['butt-lift-bridge', 3, '15']],
+  },
+  back: {
+    gym: [['face-pull', 3, '15']],
+    dumbbells: [['side-lateral-raise', 3, '12']],
+    bodyweight: [['superman', 3, '12']],
+  },
+}
+
+const withFocus = (plan: Plan, equipment: Equipment, focus: string[]): Plan => {
+  let slot = 0
+  for (const f of focus) {
+    for (const [id, sets, reps] of FOCUS_EXTRAS[f]?.[equipment] ?? []) {
+      if (!getExercise(id)) continue
+      // alternate between the two strength days
+      const r = plan[slot++ % 2]
+      if (r.items.some((x) => x.exerciseId === id) || r.items.length >= 7) continue
+      r.items.push(item(id, sets, reps))
+    }
+  }
+  return plan
+}
+
+// full body twice a week plus cardio, built around the equipment you have and the areas you picked
+export const routinesFor = (equipment: Equipment = 'dumbbells', focus: string[] = []): Plan => withFocus(baseRoutines(equipment), equipment, focus)
+
+const baseRoutines = (equipment: Equipment): Plan => {
   if (equipment === 'gym')
     return [
       { name: 'Full Body A', days: [1, 5], order: 0, items: [item('leg-press', 3, '10'), item('wide-grip-lat-pulldown', 3, '10'), item('dumbbell-bench-press', 3, '10'), item('seated-cable-rows', 3, '12'), item('plank', 3, '30s')] },
@@ -41,11 +81,11 @@ export const routinesFor = (equipment: Equipment = 'dumbbells'): Plan => {
   ]
 }
 
-export const replaceRoutines = async (equipment: Equipment) => {
+export const replaceRoutines = async (equipment: Equipment, focus: string[] = []) => {
   const now = Date.now()
   await db.transaction('rw', db.routines, async () => {
     await db.routines.clear()
-    for (const r of routinesFor(equipment)) await db.routines.add({ ...r, id: uid(), createdAt: now, updatedAt: now })
+    for (const r of routinesFor(equipment, focus)) await db.routines.add({ ...r, id: uid(), createdAt: now, updatedAt: now })
   })
 }
 

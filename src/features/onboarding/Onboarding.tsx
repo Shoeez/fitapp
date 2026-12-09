@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useNavigate } from 'react-router-dom'
 import { Check, ChevronLeft, Droplet, Dumbbell, Beef, Plus } from 'lucide-react'
 import { db, uid } from '../../db/db'
-import { replaceRoutines } from '../../db/seed'
+import { replaceRoutines, routinesFor } from '../../db/seed'
 import type { Equipment, Profile, Sex } from '../../db/types'
 import { Button, IconButton, Page, cx, ui } from '../../components/ui'
 import Body, { bodyLevel, type Region } from '../../components/Body'
@@ -13,8 +13,9 @@ import { Num, Reveal } from '../../components/motion'
 import { spring } from '../../lib/motion'
 import { saveProfile } from '../../lib/profile'
 import { saveSettings } from '../../lib/settings'
-import { ACTIVITY, PACES, bmi, targets, weeksToGoal } from '../../lib/plan'
-import { addDays, dayKey, fmtDate } from '../../lib/date'
+import { ACTIVITY, PACES, bmi, bmr, targets, weeksToGoal } from '../../lib/plan'
+import { WEEKDAYS_SHORT, addDays, dayKey, fmtDate } from '../../lib/date'
+import { getExercise, imageUrl } from '../../db/exercises'
 import { fmtNumber } from '../../lib/stats'
 import st from './Onboarding.module.css'
 
@@ -317,14 +318,14 @@ function IntroFigure() {
 }
 
 // a short pause that shows real work: the body slims toward the goal while each number lands
-function Building({ sex, now, goal, name, rows, onDone }: { sex: Sex; now: number; goal: number; name: string; rows: { label: string; value: number; unit: string; fmt?: (n: number) => string }[]; onDone: () => void }) {
+function Building({ sex, now, goal, name, rows, onDone }: { sex: Sex; now: number; goal: number; name: string; rows: { label: string; sub: string; value: number; unit: string; fmt?: (n: number) => string; text?: string }[]; onDone: () => void }) {
   const [k, setK] = useState(0)
   useEffect(() => {
     if (k > rows.length) {
       const t = setTimeout(onDone, 900)
       return () => clearTimeout(t)
     }
-    const t = setTimeout(() => setK(k + 1), k === 0 ? 700 : 720)
+    const t = setTimeout(() => setK(k + 1), k === 0 ? 700 : 950)
     return () => clearTimeout(t)
   }, [k, onDone, rows.length])
   const pct = Math.min(1, k / rows.length)
@@ -353,14 +354,24 @@ function Building({ sex, now, goal, name, rows, onDone }: { sex: Sex; now: numbe
             animate={j < k ? { opacity: 1, y: 0, filter: 'blur(0px)' } : { opacity: 0.28, y: 0, filter: 'blur(0px)' }}
             transition={{ type: 'spring', stiffness: 220, damping: 20 }}
           >
-            <span>{r.label}</span>
-            <b className="num">{j < k ? <Num value={r.value} format={r.fmt} /> : '—'}</b>
+            <span className={st.buildLabel}>
+              {r.label}
+              <small>{j < k ? r.sub : 'Working it out'}</small>
+            </span>
+            <b className="num">{j < k ? r.text ?? <Num value={r.value} format={r.fmt} /> : '—'}</b>
             <i>{r.unit}</i>
           </motion.div>
         ))}
       </div>
     </div>
   )
+}
+
+const WHY: Record<string, string> = {
+  'Full Body A': 'Strength keeps your muscle while you eat less, so what you lose is fat.',
+  'Full Body B': 'Different moves for the same muscles, plus the areas you picked.',
+  'Cardio Burn': 'Extra burn on the days in between, easy on recovery.',
+  'Mobility Reset': 'Loosens hips and back so the other days feel better.',
 }
 
 const PROTECT_TIPS: Record<string, string> = {
@@ -641,7 +652,7 @@ export default function Onboarding() {
     const existing = await db.weights.where('date').equals(dayKey()).first()
     await db.weights.put({ id: existing?.id ?? uid(), date: dayKey(), lbs: profile.startWeightLbs, at: Date.now() })
     const done = await db.sessions.where('status').equals('done').count()
-    if (done === 0) await replaceRoutines(profile.equipment)
+    if (done === 0) await replaceRoutines(profile.equipment, profile.focus)
     nav('/', { replace: true })
   }
 
@@ -675,12 +686,21 @@ export default function Onboarding() {
     )
   } else if (i >= steps.length && profile && !built) {
     const bt = targets(profile, profile.startWeightLbs)
+    const rest = Math.round(bmr(profile, profile.startWeightLbs))
+    const act = ACTIVITY.find((a) => a.value === profile.activity)
+    const plan = routinesFor(profile.equipment, profile.focus)
+    const moves = new Set(plan.flatMap((r) => r.items.map((x) => x.exerciseId))).size
+    const sessions = plan.filter((r) => r.name !== 'Mobility Reset').reduce((n, r) => n + r.days.length, 0)
+    const wks = weeksToGoal(profile, profile.startWeightLbs, bt.deficit)
+    const guard = profile.protect?.some((x) => x === 'skin' || x === 'muscle')
+    const eq = EQUIPMENT.find((e) => e.id === profile.equipment)?.label.toLowerCase() ?? 'your equipment'
     const rows = [
-      { label: 'Daily calories', value: bt.kcal, unit: 'kcal' },
-      { label: 'Protein', value: bt.protein, unit: 'g a day' },
-      { label: 'Water', value: bt.waterMl / 1000, unit: 'L a day', fmt: (n: number) => n.toFixed(1) },
-      { label: 'Pace', value: profile.paceLbs, unit: 'lb a week', fmt: (n: number) => (Math.round(n * 100) / 100).toString() },
-      { label: 'Workouts', value: 4, unit: 'a week' },
+      { label: 'Resting burn', sub: 'From age, height and weight', value: rest, unit: 'kcal' },
+      { label: 'Daily burn', sub: `× ${profile.activity}, ${act?.label.toLowerCase() ?? 'your activity'}`, value: bt.tdee, unit: 'kcal' },
+      { label: 'Eat', sub: `${fmtNumber(bt.deficit)} under, for ${profile.paceLbs} lb a week`, value: bt.kcal, unit: 'kcal' },
+      { label: 'Protein', sub: `${guard ? '1' : '0.8'} g per lb of goal weight`, value: bt.protein, unit: 'g' },
+      { label: 'Workouts', sub: `${moves} moves, ${eq}`, value: sessions, unit: 'a week' },
+      { label: 'Goal', sub: wks ? `${wks} weeks at this pace` : 'You are already there', value: 0, unit: '', text: wks ? fmtDate(addDays(new Date(), wks * 7), { month: 'short', day: 'numeric' }) : 'Now' },
     ]
     screen = <Building sex={profile.sex} now={lvlNow} goal={lvlGoal} name={first} rows={rows} onDone={doneBuilding} />
   } else if (i >= steps.length && profile) {
@@ -752,7 +772,7 @@ export default function Onboarding() {
           {[
             { icon: Beef, label: 'Protein', value: t.protein, unit: 'g', color: 'var(--protein)' },
             { icon: Droplet, label: 'Water', value: t.waterMl / 1000, unit: 'L', color: 'var(--water)', fmt: (n: number) => n.toFixed(1) },
-            { icon: Dumbbell, label: 'Workouts', value: 4, unit: '/ wk', color: 'var(--teal)' },
+            { icon: Dumbbell, label: 'Workouts', value: routinesFor(profile.equipment, profile.focus).filter((r) => r.name !== 'Mobility Reset').reduce((n, r) => n + r.days.length, 0), unit: '/ wk', color: 'var(--teal)' },
           ].map((c, k) => (
             <Reveal i={4 + k} key={c.label} className={cx(ui.card, st.planCard)}>
               <c.icon size={18} color={c.color} />
@@ -764,6 +784,37 @@ export default function Onboarding() {
             </Reveal>
           ))}
         </div>
+
+        <Reveal i={6}>
+          <div className={st.weekHead}>Your first week</div>
+          <div className={st.weekList}>
+            {routinesFor(profile.equipment, profile.focus).map((r) => (
+              <details key={r.name} className={cx(ui.card, st.wkCard)}>
+                <summary>
+                  <span className={st.wkDays}>{r.days.map((x) => WEEKDAYS_SHORT[x]).join(', ')}</span>
+                  <span className={st.wkName}>{r.name}</span>
+                  <span className={st.wkWhy}>{WHY[r.name] ?? ''}</span>
+                  <span className={st.wkCount}>{r.items.length} moves</span>
+                </summary>
+                <ul>
+                  {r.items.map((it) => {
+                    const e = getExercise(it.exerciseId)
+                    if (!e) return null
+                    return (
+                      <li key={it.exerciseId}>
+                        {e.images[0] && <img src={imageUrl(e.images[0])} alt="" loading="lazy" />}
+                        <span>{e.name}</span>
+                        <em>
+                          {it.sets} × {it.reps}
+                        </em>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </details>
+            ))}
+          </div>
+        </Reveal>
 
         {(tips.length > 0 || focusNote) && (
           <Reveal i={7}>
