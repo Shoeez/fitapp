@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { autoSnapshot } from '../lib/backup'
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import TabBar from './TabBar'
 import UpdateToast from './UpdateToast'
@@ -34,6 +35,20 @@ function StatusSync() {
   return null
 }
 
+function AutoBackup() {
+  useEffect(() => {
+    const run = () => autoSnapshot().catch(() => {})
+    const t = setTimeout(run, 3000)
+    const vis = () => document.visibilityState === 'visible' && run()
+    document.addEventListener('visibilitychange', vis)
+    return () => {
+      clearTimeout(t)
+      document.removeEventListener('visibilitychange', vis)
+    }
+  }, [])
+  return null
+}
+
 function ScrollTop() {
   const { pathname } = useLocation()
   useEffect(() => {
@@ -54,6 +69,7 @@ function Shell() {
     <>
       <ScrollTop />
       <StatusSync />
+      <AutoBackup />
       <ErrorBoundary key={pathname}>
         <Routes>
           <Route path="/" element={<TodayPage />} />

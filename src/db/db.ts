@@ -1,6 +1,16 @@
 import Dexie, { type Table } from 'dexie'
 import type { FoodEntry, Measurement, Photo, Routine, Session, WaterDay, WeightEntry } from './types'
 
+export interface Snapshot {
+  id: string
+  at: number
+  kept: boolean
+  auto: boolean
+  size: number
+  counts: { food: number; weights: number; sessions: number }
+  data: string
+}
+
 export interface KV {
   key: string
   value: unknown
@@ -15,6 +25,7 @@ class FitDB extends Dexie {
   food!: Table<FoodEntry, string>
   measures!: Table<Measurement, string>
   photos!: Table<Photo, string>
+  snapshots!: Table<Snapshot, string>
 
   constructor() {
     super('fitapp')
@@ -31,6 +42,9 @@ class FitDB extends Dexie {
     this.version(3).stores({
       measures: 'id, date, at',
       photos: 'id, date, at',
+    })
+    this.version(4).stores({
+      snapshots: 'id, at',
     })
   }
 }
