@@ -64,6 +64,7 @@ export default function ParticleBody({
   hot = '#ffffff',
   spin = true,
   assemble = true,
+  interactive = false,
   className,
 }: {
   sex?: Sex
@@ -74,9 +75,12 @@ export default function ParticleBody({
   hot?: string
   spin?: boolean
   assemble?: boolean
+  interactive?: boolean
   className?: string
 }) {
   const ref = useRef<HTMLCanvasElement>(null)
+  // finger position in canvas pixels, plus tap ripples
+  const touch = useRef({ x: 0, y: 0, on: false, ripples: [] as { x: number; y: number; t: number }[] })
   const state = useRef({ from: null as Float32Array | null, to: null as Cloud | null, cur: null as Float32Array | null, morph: 1, born: 0, regions: [] as Region[] })
   state.current.regions = regions
 
@@ -106,7 +110,11 @@ export default function ParticleBody({
     let raf = 0
     // scattered start positions for the assemble effect
     let scatter: Float32Array | null = null
+    // screen space push away from the finger, x y and velocity per point
+    let off: Float32Array | null = null
+    let yawCur = 0
     const t0 = performance.now()
+    let last = t0
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame)
       const s = state.current
@@ -137,13 +145,23 @@ export default function ParticleBody({
       }
       const age = assemble && !reduce ? (now - s.born) / 1600 : 2
       const t = (now - t0) / 1000
-      const yaw = spin && !reduce ? Math.sin(t * 0.35) * 0.4 : 0
+      const dt = Math.min(0.05, (now - last) / 1000)
+      last = now
+      const tc = touch.current
+      const idle = spin && !reduce ? Math.sin(t * 0.35) * 0.4 : 0
+      // turn a little toward the finger
+      const want = interactive && tc.on ? (tc.x / W - 0.5) * 0.9 : idle
+      yawCur += (want - yawCur) * Math.min(1, dt * 4)
+      const yaw = yawCur
       const cy = Math.cos(yaw), sy = Math.sin(yaw)
       const scale = H * 0.94
       const ox = W / 2, oy = H * 0.97
       const size = Math.max(1.1, H / 330)
       const paths: Path2D[] = Array.from({ length: BINS * 2 }, () => new Path2D())
       const reg = s.regions
+      if (interactive && (!off || off.length !== c.n * 4)) off = new Float32Array(c.n * 4)
+      const R = Math.max(60, W * 0.22)
+      tc.ripples = tc.ripples.filter((r) => now - r.t < 900)
       for (let i = 0; i < c.n; i++) {
         let x = s.cur[i * 3], y = s.cur[i * 3 + 1], z = s.cur[i * 3 + 2]
         // each point lands at its own moment, bottom up
@@ -161,10 +179,44 @@ export default function ParticleBody({
         const rim = 1 - Math.abs(nzr)
         let a = 0.16 + rim * 0.84
         if (nzr < -0.2 && rz < 0) a *= 0.45
-        const b = Math.min(BINS - 1, Math.floor(a * BINS))
         const h = reg.length && reg.some((r) => inRegion(r, s.cur![i * 3], s.cur![i * 3 + 1])) ? 1 : 0
-        const px = ox + rx * scale, py = oy - y * scale
-        paths[h * BINS + b].rect(px, py, size, size)
+        let px = ox + rx * scale, py = oy - y * scale
+        let glow = 0
+        if (off) {
+          const j = i * 4
+          let fx = 0, fy = 0
+          if (tc.on) {
+            const dx = px + off[j] - tc.x, dy = py + off[j + 1] - tc.y
+            const d = Math.hypot(dx, dy) || 1
+            if (d < R) {
+              const f = (1 - d / R) ** 2 * 2600
+              fx += (dx / d) * f
+              fy += (dy / d) * f
+            }
+          }
+          for (const r of tc.ripples) {
+            // ring moving outward from the tap
+            const age = (now - r.t) / 1000
+            const dx = px - r.x, dy = py - r.y
+            const d = Math.hypot(dx, dy) || 1
+            const ring = age * 520
+            const w = Math.max(0, 1 - Math.abs(d - ring) / 40) * (1 - age / 0.9)
+            fx += (dx / d) * w * 9000
+            fy += (dy / d) * w * 9000
+          }
+          // spring back home
+          off[j + 2] = (off[j + 2] + (fx - off[j] * 60) * dt) * Math.pow(0.02, dt)
+          off[j + 3] = (off[j + 3] + (fy - off[j + 1] * 60) * dt) * Math.pow(0.02, dt)
+          off[j] += off[j + 2] * dt
+          off[j + 1] += off[j + 3] * dt
+          px += off[j]
+          py += off[j + 1]
+          glow = Math.min(1, Math.hypot(off[j], off[j + 1]) / 26)
+        }
+        // soft twinkle
+        const tw = reduce ? 1 : 0.86 + 0.14 * Math.sin(t * 1.6 + i * 1.7)
+        const b2 = Math.min(BINS - 1, Math.floor(Math.min(1, a * tw + glow * 0.6) * BINS))
+        paths[h * BINS + b2].rect(px, py, size * (1 + glow * 0.6), size * (1 + glow * 0.6))
       }
       // highlighted regions first, then the body with a top to bottom color shift
       for (let b = 0; b < BINS; b++) {
@@ -182,11 +234,57 @@ export default function ParticleBody({
         ctx.fillStyle = grad((b + 0.5) / BINS)
         ctx.fill(paths[b])
       }
-      if (reduce && s.morph >= 1) cancelAnimationFrame(raf)
+      // faint light under the finger
+      if (interactive && tc.on) {
+        const g = ctx.createRadialGradient(tc.x, tc.y, 0, tc.x, tc.y, R)
+        g.addColorStop(0, 'rgba(255,190,150,0.14)')
+        g.addColorStop(1, 'rgba(255,190,150,0)')
+        ctx.fillStyle = g
+        ctx.fillRect(tc.x - R, tc.y - R, R * 2, R * 2)
+      }
+      if (reduce && s.morph >= 1 && !interactive) cancelAnimationFrame(raf)
     }
     raf = requestAnimationFrame(frame)
-    return () => cancelAnimationFrame(raf)
-  }, [top, bottom, hot, spin, assemble])
+    const at = (e: PointerEvent) => {
+      const r = cv.getBoundingClientRect()
+      touch.current.x = e.clientX - r.left
+      touch.current.y = e.clientY - r.top
+    }
+    const down = (e: PointerEvent) => {
+      at(e)
+      touch.current.on = true
+      touch.current.ripples.push({ x: touch.current.x, y: touch.current.y, t: performance.now() })
+    }
+    const move = (e: PointerEvent) => {
+      at(e)
+      if (e.pointerType === 'mouse') touch.current.on = true
+    }
+    const up = () => {
+      touch.current.on = false
+    }
+    if (interactive) {
+      cv.addEventListener('pointerdown', down)
+      cv.addEventListener('pointermove', move)
+      cv.addEventListener('pointerup', up)
+      cv.addEventListener('pointercancel', up)
+      cv.addEventListener('pointerleave', up)
+    }
+    return () => {
+      cancelAnimationFrame(raf)
+      cv.removeEventListener('pointerdown', down)
+      cv.removeEventListener('pointermove', move)
+      cv.removeEventListener('pointerup', up)
+      cv.removeEventListener('pointercancel', up)
+      cv.removeEventListener('pointerleave', up)
+    }
+  }, [top, bottom, hot, spin, assemble, interactive])
 
-  return <canvas ref={ref} className={className} style={{ width: '100%', height: '100%', display: 'block' }} aria-hidden />
+  return (
+    <canvas
+      ref={ref}
+      className={className}
+      style={{ width: '100%', height: '100%', display: 'block', touchAction: interactive ? 'none' : undefined, cursor: interactive ? 'crosshair' : undefined }}
+      aria-hidden
+    />
+  )
 }

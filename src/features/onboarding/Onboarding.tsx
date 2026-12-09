@@ -7,6 +7,7 @@ import { replaceRoutines } from '../../db/seed'
 import type { Equipment, Profile, Sex } from '../../db/types'
 import { Button, IconButton, Page, cx, ui } from '../../components/ui'
 import Body, { bodyLevel, type Region } from '../../components/Body'
+import Wheel from '../../components/Wheel'
 import ParticleBody from '../../components/ParticleBody'
 import { Num, Reveal } from '../../components/motion'
 import { spring } from '../../lib/motion'
@@ -125,6 +126,60 @@ function Ruler({ value, onChange, min, max, unit, note }: { value: string; onCha
         </div>
         <motion.span className={st.rulerNeedle} layoutId="needle" />
       </div>
+    </div>
+  )
+}
+
+const AGES = Array.from({ length: 87 }, (_, i) => i + 14)
+function AgePick({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const v = Math.min(100, Math.max(14, Number(value) || 30))
+  useEffect(() => {
+    if (String(v) !== value) onChange(String(v))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  return (
+    <div className={st.pick}>
+      <Wheel values={AGES} value={v} onChange={(n) => onChange(String(n))} label="years" width={120} />
+      <span className={st.pickUnit}>years</span>
+    </div>
+  )
+}
+
+const CMS = Array.from({ length: 111 }, (_, i) => i + 120)
+const FEET = [4, 5, 6, 7]
+const INCHES = Array.from({ length: 12 }, (_, i) => i)
+function HeightPick({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const [unit, setUnit] = useState<'ft' | 'cm'>(() => (navigator.language === 'en-US' ? 'ft' : 'cm'))
+  const cm = Math.min(230, Math.max(120, Number(value) || 170))
+  const totalIn = Math.round(cm / 2.54)
+  const ft = Math.min(7, Math.max(4, Math.floor(totalIn / 12)))
+  const inch = Math.min(11, totalIn - ft * 12)
+  useEffect(() => {
+    if (String(cm) !== value) onChange(String(cm))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const fromImperial = (f: number, i: number) => onChange(String(Math.min(230, Math.max(120, Math.round((f * 12 + i) * 2.54)))))
+  return (
+    <div className={st.heightPick}>
+      <div className={st.unitSeg} role="tablist" aria-label="Units">
+        {(['ft', 'cm'] as const).map((u) => (
+          <button key={u} type="button" role="tab" aria-selected={unit === u} className={unit === u ? st.unitOn : undefined} onClick={() => setUnit(u)}>
+            {u === 'ft' ? 'ft, in' : 'cm'}
+          </button>
+        ))}
+      </div>
+      {unit === 'cm' ? (
+        <div className={st.pick}>
+          <Wheel key="cm" values={CMS} value={cm} onChange={(n) => onChange(String(n))} label="cm" width={120} />
+          <span className={st.pickUnit}>cm</span>
+        </div>
+      ) : (
+        <div className={st.pick}>
+          <Wheel key="ft" values={FEET} value={ft} onChange={(f) => fromImperial(f, inch)} label="feet" width={80} format={(f) => `${f}′`} />
+          <Wheel key="in" values={INCHES} value={inch} onChange={(i) => fromImperial(ft, i)} label="inches" width={80} format={(i) => `${i}″`} />
+        </div>
+      )}
+      <div className={st.pickNote}>{unit === 'cm' ? `about ${ft}′${inch}″` : `${cm} cm`}</div>
     </div>
   )
 }
@@ -250,7 +305,15 @@ function IntroFigure() {
     const t = setInterval(() => setSex((x) => (x === 'male' ? 'female' : 'male')), 5200)
     return () => clearInterval(t)
   }, [])
-  return <ParticleBody sex={sex} level={1} className={st.introCanvas} />
+  const [touched, setTouched] = useState(false)
+  return (
+    <div className={st.introFig} onPointerDown={() => setTouched(true)}>
+      <ParticleBody sex={sex} level={1} interactive className={st.introCanvas} />
+      <span className={st.introHint} data-gone={touched || undefined}>
+        Touch it
+      </span>
+    </div>
+  )
 }
 
 // a short pause that shows real work: the body slims toward the goal while each number lands
@@ -393,14 +456,14 @@ export default function Onboarding() {
       title: `How old are you, ${first}?`,
       sub: 'Metabolism slows a little each decade, so this tunes your target.',
       valid: num(d.age) >= 14 && num(d.age) <= 100,
-      body: <Ruler value={d.age} onChange={(v) => set({ age: v })} min={14} max={100} unit="years" />,
+      body: <AgePick value={d.age} onChange={(v) => set({ age: v })} />,
     },
     {
       key: 'height',
       title: 'How tall are you?',
-      sub: 'Drag the ruler or tap the number to type.',
+      sub: 'Used with your weight to work out what your body burns.',
       valid: num(d.height) >= 120 && num(d.height) <= 230,
-      body: <Ruler value={d.height} onChange={(v) => set({ height: v })} min={120} max={230} unit="cm" note={`about ${Math.floor(num(d.height) / 30.48)}′${Math.round((num(d.height) / 2.54) % 12)}″`} />,
+      body: <HeightPick value={d.height} onChange={(v) => set({ height: v })} />,
     },
     {
       key: 'weight',
@@ -601,7 +664,7 @@ export default function Onboarding() {
           <h1 className={st.introTitle}>Lose weight at a pace your body can keep up with.</h1>
         </Reveal>
         <Reveal i={6}>
-          <p className={st.introSub}>Answer a few questions and get calories, protein and workouts that fit you. Takes about a minute. Nothing leaves this phone.</p>
+          <p className={st.introSub}>Answer a few questions and get calories, protein and workouts that fit you. Takes about a minute. Your data stays on this phone.</p>
         </Reveal>
         <Reveal i={8}>
           <Button variant="accent" block onClick={() => setStep(1)}>
