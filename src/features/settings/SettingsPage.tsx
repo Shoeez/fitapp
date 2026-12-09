@@ -9,9 +9,13 @@ import { fmtNumber } from '../../lib/stats'
 import { isStandalone } from '../../lib/platform'
 import { saveProfile, useTargets } from '../../lib/profile'
 import RemindersCard from './RemindersCard'
+import AiConnect from '../../components/AiConnect'
+import { PROVIDERS, saveAi, useAi } from '../../lib/ai'
 import st from './Settings.module.css'
 
 export default function SettingsPage() {
+  const ai = useAi()
+  const [aiOpen, setAiOpen] = useState(false)
   const nav = useNavigate()
   const s = useSettings()
   const { profile, weight, t } = useTargets()
@@ -140,6 +144,36 @@ export default function SettingsPage() {
         </div>
       </Section>
 
+      <Section title="AI">
+        <div className={ui.card}>
+          <div className={st.kv}>
+            <span className={ui.muted}>Connected</span>
+            <span>{ai ? `${PROVIDERS.find((p) => p.id === ai.provider)?.name ?? ai.provider} · ${ai.model}` : 'Not connected'}</span>
+          </div>
+          <p className={ui.muted} style={{ fontSize: 'var(--fs-sm)', margin: '8px 0 14px' }}>
+            Used for photo logging, food questions and the coach. Your key stays on this phone.
+          </p>
+          <div className={ui.stack}>
+            <Button block variant={ai ? 'secondary' : undefined} onClick={() => setAiOpen(true)}>
+              {ai ? 'Change key or model' : 'Connect an AI'}
+            </Button>
+            {ai && (
+              <Button
+                block
+                variant="ghost"
+                onClick={async () => {
+                  await saveAi(null)
+                  flash('Key removed')
+                }}
+              >
+                Remove key
+              </Button>
+            )}
+          </div>
+        </div>
+        <AiConnect open={aiOpen} onClose={() => setAiOpen(false)} />
+      </Section>
+
       <Section title="Reminders">
         <RemindersCard waterGoalMl={s.waterGoalMl} flash={flash} />
       </Section>
@@ -149,9 +183,8 @@ export default function SettingsPage() {
           <div className={st.note}>
             <HardDrive size={18} />
             <p>
-              Everything is stored only on this device. If you turn on reminders, the reminder server gets your reminder times and which of them
-              you’ve already done today, nothing else. Deleting the app from your Home Screen also deletes its data, so keep a backup in Files or
-              iCloud Drive.
+              Everything is stored only on this device. If you turn on reminders, the reminder server gets your reminder times and which of them you’ve already done today, nothing
+              else. Deleting the app from your Home Screen also deletes its data, so keep a backup in Files or iCloud Drive.
             </p>
           </div>
           <div className={st.kv}>
@@ -211,8 +244,8 @@ export default function SettingsPage() {
       <Section title="About">
         <div className={ui.card}>
           <p className={ui.muted} style={{ fontSize: 'var(--fs-sm)' }}>
-            FitApp {__APP_VERSION__}. Exercise images and instructions come from the public-domain Free Exercise DB project. This app gives general
-            fitness information, not medical advice.
+            FitApp {__APP_VERSION__}. Exercise images and instructions come from the public-domain Free Exercise DB project. This app gives general fitness information, not medical
+            advice.
           </p>
         </div>
       </Section>

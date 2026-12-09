@@ -321,3 +321,9 @@
     font-size: 80px;
   }
 }
+
+.topBtns {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}

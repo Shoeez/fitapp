@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronRight, Plus, Search, Zap } from 'lucide-react'
+import { ChevronRight, Plus, Search, Zap, MessageCircle } from 'lucide-react'
 import { db } from '../../db/db'
 import { CATEGORIES, EXERCISES, getExercise, imageUrl } from '../../db/exercises'
 import { getActiveSession, startSession } from '../../db/sessions'
@@ -29,6 +29,9 @@ export default function TrainPage() {
         title="Train"
         actions={
           <>
+            <IconButton aria-label="Ask the coach" onClick={() => nav('/coach')}>
+              <MessageCircle size={19} />
+            </IconButton>
             <IconButton aria-label="Search exercises" onClick={() => nav('/train/library')}>
               <Search size={19} />
             </IconButton>
@@ -100,7 +103,10 @@ export default function TrainPage() {
               initial={{ opacity: 0, scale: 0.92 }}
               animate={{ opacity: 1, scale: 1 }}
               whileTap={{ scale: 0.95 }}
-              transition={{ type: 'spring', stiffness: 300, damping: 22, delay: 0.2 + i * 0.03 }} to={`/train/library?c=${c.id}`} className={cx(ui.card, ui.cardPress, st.cat)}>
+              transition={{ type: 'spring', stiffness: 300, damping: 22, delay: 0.2 + i * 0.03 }}
+              to={`/train/library?c=${c.id}`}
+              className={cx(ui.card, ui.cardPress, st.cat)}
+            >
               <span className={st.catName}>{c.label}</span>
               <span className={ui.rowSub}>{EXERCISES.filter((e) => e.category === c.id).length}</span>
             </MLink>

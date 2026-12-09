@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { motion } from 'motion/react'
-import { ChevronRight, Share, X } from 'lucide-react'
+import { ChevronRight, Share, X, MessageCircle } from 'lucide-react'
 import { db } from '../../db/db'
 import { getActiveSession, startSession } from '../../db/sessions'
 import type { FoodEntry, Routine } from '../../db/types'
@@ -66,7 +66,14 @@ function Spark({ pts, goal }: { pts: number[]; goal: number }) {
       </defs>
       {showGoal && <line x1="0" x2={W} y1={y(goal)} y2={y(goal)} className={st.goalLine} />}
       <path d={`${d} L${W} ${H} L0 ${H}Z`} fill="url(#sparkFill)" />
-      <motion.path d={d} className={st.sparkLine} initial={{ pathLength: 0 }} whileInView={{ pathLength: 1 }} viewport={{ once: true }} transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }} />
+      <motion.path
+        d={d}
+        className={st.sparkLine}
+        initial={{ pathLength: 0 }}
+        whileInView={{ pathLength: 1 }}
+        viewport={{ once: true }}
+        transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
+      />
       <circle cx={W} cy={y(pts[pts.length - 1])} r="4.5" className={st.sparkDot} />
     </svg>
   )
@@ -136,9 +143,14 @@ export default function TodayPage() {
           <div className={st.date}>{fmtDate(new Date(), { weekday: 'long', month: 'long', day: 'numeric' })}</div>
           <div className={st.hi}>Hi {settings.name || 'there'}</div>
         </div>
-        <IconButton aria-label="Settings" onClick={() => nav('/settings')} className={st.avatar}>
-          {(settings.name || '?')[0].toUpperCase()}
-        </IconButton>
+        <div className={st.topBtns}>
+          <IconButton aria-label="Ask the coach" onClick={() => nav('/coach')}>
+            <MessageCircle size={19} />
+          </IconButton>
+          <IconButton aria-label="Settings" onClick={() => nav('/settings')} className={st.avatar}>
+            {(settings.name || '?')[0].toUpperCase()}
+          </IconButton>
+        </div>
       </div>
 
       <Reveal i={0} className={st.week}>
@@ -163,9 +175,7 @@ export default function TodayPage() {
         <div className={st.heroNum}>
           <Num value={isToday ? Math.abs(left) : Math.round(tot.kcal)} format={(n) => fmtNumber(Math.round(n))} />
         </div>
-        <div className={st.heroLabel}>
-          {isToday ? (left >= 0 ? 'calories left today' : 'calories over today') : `calories on ${fmtDate(selDate, { weekday: 'long' })}`}
-        </div>
+        <div className={st.heroLabel}>{isToday ? (left >= 0 ? 'calories left today' : 'calories over today') : `calories on ${fmtDate(selDate, { weekday: 'long' })}`}</div>
         <div className={st.heroSub}>
           {fmtNumber(Math.round(tot.kcal))} eaten of {fmtNumber(t.kcal)}
         </div>

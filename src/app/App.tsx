@@ -13,6 +13,7 @@ import ProgressPage from '../features/progress/ProgressPage'
 import SessionPage from '../features/progress/SessionPage'
 import SettingsPage from '../features/settings/SettingsPage'
 import FoodPage from '../features/food/FoodPage'
+import CoachPage from '../features/coach/CoachPage'
 import Onboarding from '../features/onboarding/Onboarding'
 import { useProfile } from '../lib/profile'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -66,6 +67,7 @@ function Shell() {
           <Route path="/progress" element={<ProgressPage />} />
           <Route path="/progress/session/:id" element={<SessionPage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/coach" element={<CoachPage />} />
           <Route path="*" element={<TodayPage />} />
         </Routes>
       </ErrorBoundary>

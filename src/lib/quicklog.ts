@@ -10,6 +10,9 @@ export interface Parsed {
   guessed?: boolean
   per?: number
   picked?: number
+  // a follow up question from the AI and which answer was picked
+  ask?: { q: string; options: { label: string; kcal: number; protein: number }[] }
+  chose?: string
 }
 
 export interface QuickLog {
