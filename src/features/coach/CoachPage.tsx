@@ -39,7 +39,12 @@ export default function CoachPage() {
   const chat = chats?.find((c) => c.id === chatId)
   const msgs = chat?.messages ?? []
 
-  const [text, setText] = useState('')
+  // a question handed over from another screen
+  const [text, setText] = useState(() => {
+    const d = sessionStorage.getItem('coachDraft') ?? ''
+    sessionStorage.removeItem('coachDraft')
+    return d
+  })
   const [imgs, setImgs] = useState<Img[]>([])
   const [live, setLive] = useState<string | null>(null)
   const [err, setErr] = useState('')

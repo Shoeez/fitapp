@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { AnimatePresence, motion } from 'motion/react'
-import { CalendarDays, ChevronLeft, ChevronRight, Minus, Plus, Trash2 } from 'lucide-react'
-import { db } from '../../db/db'
+import { CalendarDays, ChevronLeft, ChevronRight, CopyPlus, Minus, Plus, Trash2 } from 'lucide-react'
+import { db, uid } from '../../db/db'
 import type { FoodEntry, MealType } from '../../db/types'
 import { Button, IconButton, Page, Sheet, Stepper, cx, ui } from '../../components/ui'
 import { RangeBar } from '../../components/gauges'
@@ -313,6 +313,9 @@ export default function FoodPage() {
       {MEALS.map((meal) => {
         const list = (entries ?? []).filter((e) => e.meal === meal.id)
         const kc = Math.round(totals(list).kcal)
+        // the day before's meal, offered as one tap when this one is still empty
+        const prevKey = dayKey(addDays(new Date(date + 'T12:00'), -1))
+        const prev = list.length ? [] : (history ?? []).filter((e) => e.date === prevKey && e.meal === meal.id)
         return (
           <section key={meal.id} className={st.meal}>
             <div className={st.mealHead}>
@@ -348,6 +351,21 @@ export default function FoodPage() {
                 </motion.button>
               ))}
               </AnimatePresence>
+              {prev.length > 0 && (
+                <button
+                  type="button"
+                  className={st.copyRow}
+                  onClick={() => db.food.bulkAdd(prev.map((e, i) => ({ ...e, id: uid(), date, at: Date.now() + i })))}
+                >
+                  <CopyPlus size={17} />
+                  <span>
+                    Same as {date === todayKey ? 'yesterday' : 'the day before'}
+                    <small>
+                      {prev.map((e) => e.name).join(', ')} · {fmtNumber(Math.round(totals(prev).kcal))} kcal
+                    </small>
+                  </span>
+                </button>
+              )}
               <button type="button" className={st.addRow} onClick={() => setAdding(meal.id)}>
                 <Plus size={17} /> Add {meal.label.toLowerCase()}
               </button>

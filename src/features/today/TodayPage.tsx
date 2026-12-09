@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { motion } from 'motion/react'
-import { ChevronRight, Share, X, MessageCircle } from 'lucide-react'
+import { ChevronRight, Share, X, MessageCircle, Flame } from 'lucide-react'
 import { db } from '../../db/db'
 import { getActiveSession, startSession } from '../../db/sessions'
 import type { FoodEntry, Routine } from '../../db/types'
@@ -96,6 +96,13 @@ export default function TodayPage() {
   const weekFood = useLiveQuery(() => db.food.where('date').between(wk0, wk6, true, true).toArray(), [wk0, wk6])
   const weekWater = useLiveQuery(() => db.water.where('date').between(wk0, wk6, true, true).toArray(), [wk0, wk6])
   const weights = useLiveQuery(() => db.weights.orderBy('date').toArray(), [])
+  // dates with any food logged, for the streak and the weekly check-in
+  const logged = useLiveQuery(async () => {
+    const from = dayKey(addDays(new Date(), -120))
+    const rows = await db.food.where('date').aboveOrEqual(from).toArray()
+    return rows
+  }, [])
+  const checkinAt = useLiveQuery(async () => ((await db.kv.get('checkinAt'))?.value as number | undefined) ?? 0, [])
 
   const byDay = useMemo(() => sessionsByDay(sessions ?? []), [sessions])
   const foodBy = useMemo(() => {
@@ -122,6 +129,34 @@ export default function TodayPage() {
   const toGo = Math.max(0, Math.round((shown - profile.goalWeightLbs) * 10) / 10)
   const eta = toGo > 0 ? addDays(new Date(), Math.ceil((toGo / profile.paceLbs) * 7)) : null
 
+  // any log counts, today doesn't break it until the day is over
+  const days = new Set((logged ?? []).map((f) => f.date))
+  let streak = 0
+  for (let i = days.has(today) ? 0 : 1; days.has(dayKey(addDays(new Date(), -i))); i++) streak++
+
+  // weekly check-in once the plan is a week old
+  const weekAgo = addDays(new Date(), -7).getTime()
+  const showCheckin = profile.createdAt < weekAgo && (checkinAt ?? 0) < weekAgo
+  const last7 = (logged ?? []).filter((f) => f.date >= dayKey(addDays(new Date(), -7)) && f.date < today)
+  const perDay = new Map<string, number>()
+  for (const f of last7) perDay.set(f.date, (perDay.get(f.date) ?? 0) + f.kcal * f.servings)
+  const avgKcal = perDay.size ? Math.round([...perDay.values()].reduce((a, b) => a + b, 0) / perDay.size) : null
+  const trendAll = weightTrend(weights ?? [])
+  const tWeek = trendAll.filter((p) => p.at >= weekAgo)
+  const weekChange = tWeek.length > 1 ? Math.round((tWeek[tWeek.length - 1].trend - tWeek[0].trend) * 10) / 10 : null
+  const weekWorkouts = (sessions ?? []).filter((x) => x.startedAt >= weekAgo).length
+  const verdict =
+    weekChange === null
+      ? 'Weigh in a few mornings this week so the next check-in can show your trend.'
+      : -weekChange >= profile.paceLbs * 0.7
+        ? 'Right on pace. Keep the same targets.'
+        : weekChange < 0
+          ? 'Moving, a bit slower than planned. One week is noisy, so keep going and see next week.'
+          : avgKcal && avgKcal > t.kcal + 150
+            ? `The trend went up. You averaged about ${fmtNumber(avgKcal - t.kcal)} over target, so that is the first thing to tighten.`
+            : 'The trend went up even though intake looks on target. Water and salt can do that, give it another week.'
+  const doneCheckin = () => db.kv.put({ key: 'checkinAt', value: Date.now() })
+
   const todayRoutine = routines?.find((r) => r.days.includes(new Date().getDay()))
   const todays = byDay.get(today) ?? []
   const start = async (r: Routine) => {
@@ -142,6 +177,11 @@ export default function TodayPage() {
         <div>
           <div className={st.date}>{fmtDate(new Date(), { weekday: 'long', month: 'long', day: 'numeric' })}</div>
           <div className={st.hi}>Hi {settings.name || 'there'}</div>
+          {streak >= 2 && (
+            <div className={st.streak}>
+              <Flame size={14} /> {streak} days logged in a row
+            </div>
+          )}
         </div>
         <div className={st.topBtns}>
           <IconButton aria-label="Ask the coach" onClick={() => nav('/coach')}>
@@ -202,6 +242,50 @@ export default function TodayPage() {
           </div>
         ))}
       </Reveal>
+
+      {showCheckin && isToday && (
+        <Reveal i={3} className={cx(ui.card, st.checkin)}>
+          <div className={st.ciHead}>
+            <b>Your week</b>
+            <button type="button" aria-label="Dismiss check-in" onClick={doneCheckin}>
+              <X size={16} />
+            </button>
+          </div>
+          <div className={st.ciStats}>
+            <div>
+              <b className="num">{weekChange === null ? '—' : `${weekChange > 0 ? '+' : ''}${weekChange}`}</b>
+              <span>lb trend</span>
+            </div>
+            <div>
+              <b className="num">{avgKcal ? fmtNumber(avgKcal) : '—'}</b>
+              <span>avg kcal</span>
+            </div>
+            <div>
+              <b className="num">
+                {weekWorkouts}/{settings.weeklyGoal}
+              </b>
+              <span>workouts</span>
+            </div>
+          </div>
+          <p>{verdict}</p>
+          <div className={st.ciBtns}>
+            <button
+              type="button"
+              onClick={() => {
+                sessionStorage.setItem('coachDraft', `How did my week go? Trend ${weekChange ?? 'unknown'} lb, average ${avgKcal ?? 'unknown'} kcal, ${weekWorkouts} workouts. What should I change?`)
+                sessionStorage.removeItem('coachChat')
+                doneCheckin()
+                nav('/coach')
+              }}
+            >
+              Talk it over with the coach
+            </button>
+            <button type="button" onClick={doneCheckin}>
+              Got it
+            </button>
+          </div>
+        </Reveal>
+      )}
 
       {isToday && (
         <Reveal i={3} className={st.log}>
