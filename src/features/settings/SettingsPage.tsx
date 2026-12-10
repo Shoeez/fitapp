@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Archive, ChevronLeft, ChevronRight, FileDown, FileUp, Pin, RotateCcw, Sparkles, Trash2 } from 'lucide-react'
+import { Archive, Check, ChevronLeft, ChevronRight, FileDown, FileUp, Pin, RotateCcw, Sparkles, Trash2 } from 'lucide-react'
 import { BarHeader, Button, IconButton, Page, Section, Sheet, Stepper, ui, cx } from '../../components/ui'
 import { db, type Snapshot } from '../../db/db'
 import { saveSettings, useSettings } from '../../lib/settings'
@@ -13,6 +13,8 @@ import { saveProfile, useTargets } from '../../lib/profile'
 import RemindersCard from './RemindersCard'
 import AiConnect from '../../components/AiConnect'
 import { PROVIDERS, saveAi, useAi } from '../../lib/ai'
+import { pasteHealth } from '../../lib/health'
+import { BUILD, applyUpdate, checkNow, useWaiting } from '../../lib/updates'
 import st from './Settings.module.css'
 
 const Row = ({ label, sub, children, onClick, danger }: { label: ReactNode; sub?: ReactNode; children?: ReactNode; onClick?: () => void; danger?: boolean }) => {
@@ -70,7 +72,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <Page tone="graphite">
+    <Page tone="graphite" push>
       <BarHeader
         left={
           <IconButton aria-label="Back" onClick={() => nav(-1)}>
@@ -179,6 +181,10 @@ export default function SettingsPage() {
         <AiConnect open={aiOpen} onClose={() => setAiOpen(false)} />
       </Section>
 
+      <Section title="Apple Health and Watch">
+        <HealthCard flash={flash} />
+      </Section>
+
       <Section title="Reminders">
         <RemindersCard waterGoalMl={s.waterGoalMl} flash={flash} />
       </Section>
@@ -266,6 +272,12 @@ export default function SettingsPage() {
             e.target.value = ''
           }}
         />
+      </Section>
+
+      <Section title="App">
+        <div className={st.group}>
+          <AppVersion />
+        </div>
       </Section>
 
       <p className={st.about}>
@@ -381,5 +393,81 @@ export default function SettingsPage() {
         </div>
       )}
     </Page>
+  )
+}
+
+// shows the build on this phone and whether a newer one is out
+function AppVersion() {
+  const waiting = useWaiting()
+  const [state, setState] = useState<'idle' | 'checking' | 'latest'>('idle')
+  const built = fmtDate(BUILD.at, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+  return (
+    <Row label={waiting ? 'Update available' : state === 'latest' ? 'You’re up to date' : 'Version'} sub={`Built ${built} · ${BUILD.sha}`}>
+      {waiting ? (
+        <Button small onClick={applyUpdate}>
+          Update
+        </Button>
+      ) : state === 'latest' ? (
+        <span className={st.upToDate}>
+          <Check size={15} /> Latest
+        </span>
+      ) : (
+        <Button
+          small
+          variant="secondary"
+          disabled={state === 'checking'}
+          onClick={async () => {
+            setState('checking')
+            const found = await checkNow().catch(() => false)
+            setState(found ? 'idle' : 'latest')
+          }}
+        >
+          {state === 'checking' ? 'Checking…' : 'Check'}
+        </Button>
+      )}
+    </Row>
+  )
+}
+
+// a Shortcut reads Health and copies the numbers, the app pastes them in
+function HealthCard({ flash }: { flash: (m: string) => void }) {
+  const [how, setHow] = useState(false)
+  const last = useLiveQuery(async () => (await db.kv.get('healthAt'))?.value as number | undefined, [])
+  return (
+    <>
+      <div className={st.group}>
+        <Row label="Import from Apple Health" sub={last ? `Last import ${relativeDay(last).toLowerCase()}` : 'Steps, active calories, sleep, weight and resting heart rate'}>
+          <Button
+            small
+            onClick={async () => {
+              try {
+                const got = await pasteHealth()
+                flash(got?.length ? `Got ${got.join(', ')}` : 'Run the FitApp Health shortcut first')
+              } catch {
+                flash('Allow paste when the phone asks')
+              }
+            }}
+          >
+            Paste
+          </Button>
+        </Row>
+        <Row label={how ? 'Hide setup' : 'Set up the shortcut'} sub="One time, about 3 minutes" onClick={() => setHow(!how)} />
+      </div>
+      {how && (
+        <ol className={st.steps}>
+          <li>Open the Shortcuts app, tap + and name it FitApp Health.</li>
+          <li>Add Find Health Samples, set Type to Steps and Start Date to Today. Add Calculate Statistics and pick Sum.</li>
+          <li>Do the same for Active Energy.</li>
+          <li>Add Find Health Samples for Sleep Analysis with Start Date in the last 1 day, then Get Details of Health Samples, Duration, then Calculate Statistics, Sum.</li>
+          <li>Add Find Health Samples for Weight, sorted newest first, limit 1. Same for Resting Heart Rate.</li>
+          <li>
+            Add a Text action and type <code>fitapp steps= active= sleep= weight= rhr=</code>, putting each result after its = sign.
+          </li>
+          <li>Add Copy to Clipboard. Run it, come back here and tap Paste. A button also shows up in the daily check-in on Home.</li>
+          <li>Optional: in Automation, run it every evening so the numbers are ready.</li>
+        </ol>
+      )}
+      <p className={st.foot}>Web apps can’t read Health directly, Apple only allows that for App Store apps. The Shortcut is the bridge. Apple Watch data comes along since it syncs into Health.</p>
+    </>
   )
 }

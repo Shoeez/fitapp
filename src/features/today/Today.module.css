@@ -643,3 +643,22 @@
   color: #8fd8ff;
   background: rgba(143, 216, 255, 0.12);
 }
+
+.jHealth {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 10px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  background: rgba(255, 90, 110, 0.12);
+  color: #ff8a9a;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.jHealthMsg {
+  margin-top: 6px;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}

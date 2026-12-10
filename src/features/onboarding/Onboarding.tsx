@@ -3,7 +3,8 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useNavigate } from 'react-router-dom'
 import { Check, ChevronLeft, Droplet, Dumbbell, Beef, Plus } from 'lucide-react'
 import { db, uid } from '../../db/db'
-import { replaceRoutines, routinesFor, scheduleOn } from '../../db/seed'
+import { replaceRoutines, routinesFor, scheduleOn, type Length, type Level } from '../../db/seed'
+import { saveDay } from '../../lib/journal'
 import { loadReminders } from '../../lib/push'
 import Commit from './Commit'
 import type { Equipment, Profile, Sex } from '../../db/types'
@@ -74,7 +75,29 @@ interface Draft {
   obstacles: string[]
   days: number[]
   time: string
+  level: Level | null
+  length: Length
+  avoid: string[]
+  sleep: number | null
 }
+
+const LEVELS: { id: Level; label: string; sub: string }[] = [
+  { id: 'new', label: 'New to it', sub: 'Never lifted or it has been years' },
+  { id: 'some', label: 'Some experience', sub: 'I know the main lifts' },
+  { id: 'lots', label: 'Lots', sub: 'I train often and know my numbers' },
+]
+const LENGTHS: { id: Length; label: string; sub: string }[] = [
+  { id: 'short', label: '20 to 30 min', sub: '4 exercises' },
+  { id: 'medium', label: '30 to 45 min', sub: '5 to 6 exercises' },
+  { id: 'long', label: '45 to 60 min', sub: '6 to 8 exercises' },
+]
+const SORE = [
+  { id: 'knees', label: 'Knees' },
+  { id: 'back', label: 'Lower back' },
+  { id: 'shoulders', label: 'Shoulders' },
+  { id: 'wrists', label: 'Wrists' },
+]
+const SLEEPS = [5, 6, 7, 8, 9]
 
 export const OBSTACLES = [
   { id: 'cravings', label: 'Cravings at night' },
@@ -416,9 +439,9 @@ export default function Onboarding() {
     setDir(n > step ? 1 : -1)
     setStepRaw(n)
   }
-  const [d, setD] = useState<Draft>({ name: '', sex: null, age: '28', height: '170', weight: '190', goal: '', focus: [], activity: null, pace: 1, habits: [], protect: [], equipment: null, obstacles: [], days: [1, 3, 5], time: '17:30' })
+  const [d, setD] = useState<Draft>({ name: '', sex: null, age: '28', height: '170', weight: '190', goal: '', focus: [], activity: null, pace: 1, habits: [], protect: [], equipment: null, obstacles: [], days: [1, 3, 5], time: '17:30', level: null, length: 'medium', avoid: [], sleep: null })
   const set = (patch: Partial<Draft>) => setD((x) => ({ ...x, ...patch }))
-  const toggle = (k: 'focus' | 'habits' | 'protect' | 'obstacles', id: string) => set({ [k]: d[k].includes(id) ? d[k].filter((x) => x !== id) : [...d[k], id] } as Partial<Draft>)
+  const toggle = (k: 'focus' | 'habits' | 'protect' | 'obstacles' | 'avoid', id: string) => set({ [k]: d[k].includes(id) ? d[k].filter((x) => x !== id) : [...d[k], id] } as Partial<Draft>)
 
   const num = (v: string) => Number(v)
   const profile: Profile | null = useMemo(() => {
@@ -436,6 +459,9 @@ export default function Onboarding() {
       protect: d.protect,
       equipment: d.equipment,
       obstacles: d.obstacles,
+      level: d.level ?? 'some',
+      sessionLength: d.length,
+      avoid: d.avoid,
       createdAt: Date.now(),
     }
   }, [d])
@@ -667,6 +693,66 @@ export default function Onboarding() {
       ),
     },
     {
+      key: 'level',
+      title: 'How much have you trained before?',
+      sub: 'Beginners get simpler moves and lighter sets. Experienced lifters get the heavy compound lifts first.',
+      valid: !!d.level,
+      body: (
+        <div className={st.options}>
+          {LEVELS.map((x) => (
+            <Option key={x.id} on={d.level === x.id} onClick={() => set({ level: x.id })} sub={x.sub}>
+              {x.label}
+            </Option>
+          ))}
+        </div>
+      ),
+    },
+    {
+      key: 'avoid',
+      title: 'Anything that hurts or needs care?',
+      sub: d.avoid.length ? 'Those moves get swapped for gentler ones that still work the same muscles.' : 'Skip if nothing bothers you.',
+      valid: true,
+      body: (
+        <div className={st.chips}>
+          {SORE.map((f) => (
+            <Chip key={f.id} on={d.avoid.includes(f.id)} onClick={() => toggle('avoid', f.id)}>
+              {f.label}
+            </Chip>
+          ))}
+        </div>
+      ),
+    },
+    {
+      key: 'length',
+      title: 'How long can a workout be?',
+      sub: 'Shorter sessions keep only the moves that matter most.',
+      valid: true,
+      body: (
+        <div className={st.options}>
+          {LENGTHS.map((x) => (
+            <Option key={x.id} on={d.length === x.id} onClick={() => set({ length: x.id })} sub={x.sub}>
+              {x.label}
+            </Option>
+          ))}
+        </div>
+      ),
+    },
+    {
+      key: 'sleep',
+      title: 'How much do you usually sleep?',
+      sub: d.sleep !== null && d.sleep < 7 ? 'Under 7 hours makes hunger harder to manage. The daily check-in will help you spot it.' : 'Sleep changes hunger and energy. You can log it each day in a two second check-in.',
+      valid: d.sleep !== null,
+      body: (
+        <div className={st.days}>
+          {SLEEPS.map((h) => (
+            <motion.button key={h} type="button" className={cx(st.day, d.sleep === h && st.dayOn)} aria-pressed={d.sleep === h} aria-label={`${h} hours`} whileTap={{ scale: 0.88 }} onClick={() => set({ sleep: h })}>
+              {h === 5 ? '≤5' : h === 9 ? '9+' : h}
+            </motion.button>
+          ))}
+        </div>
+      ),
+    },
+    {
       key: 'days',
       title: `Last one, ${first}. When can you work out?`,
       sub: d.days.length < 2 ? 'Two or more days a week makes the biggest difference.' : `${d.days.length} days a week. Your routines go on these days and reminders come at this time.`,
@@ -712,9 +798,10 @@ export default function Onboarding() {
     await db.weights.put({ id: existing?.id ?? uid(), date: dayKey(), lbs: profile.startWeightLbs, at: Date.now() })
     const done = await db.sessions.where('status').equals('done').count()
     if (done === 0) {
-      await replaceRoutines(profile.equipment, profile.focus)
+      await replaceRoutines(profile.equipment, profile.focus, { level: profile.level, length: profile.sessionLength, avoid: profile.avoid })
       await scheduleOn(d.days)
     }
+    if (d.sleep !== null) await saveDay(dayKey(), { sleep: d.sleep })
     const rem = await loadReminders()
     await db.kv.put({ key: 'reminders', value: { ...rem, workout: { time: d.time, days: d.days } } })
     nav('/', { replace: true })
@@ -771,7 +858,7 @@ export default function Onboarding() {
     const bt = targets(profile, profile.startWeightLbs)
     const rest = Math.round(bmr(profile, profile.startWeightLbs))
     const act = ACTIVITY.find((a) => a.value === profile.activity)
-    const plan = routinesFor(profile.equipment, profile.focus)
+    const plan = routinesFor(profile.equipment, profile.focus, { level: profile.level, length: profile.sessionLength, avoid: profile.avoid })
     const moves = new Set(plan.flatMap((r) => r.items.map((x) => x.exerciseId))).size
     const sessions = plan.filter((r) => r.name !== 'Mobility Reset').reduce((n, r) => n + r.days.length, 0)
     const wks = weeksToGoal(profile, profile.startWeightLbs, bt.deficit)
@@ -906,7 +993,7 @@ export default function Onboarding() {
           {[
             { icon: Beef, label: 'Protein', value: t.protein, unit: 'g', color: 'var(--protein)' },
             { icon: Droplet, label: 'Water', value: t.waterMl / 1000, unit: 'L', color: 'var(--water)', fmt: (n: number) => n.toFixed(1) },
-            { icon: Dumbbell, label: 'Workouts', value: routinesFor(profile.equipment, profile.focus).filter((r) => r.name !== 'Mobility Reset').reduce((n, r) => n + r.days.length, 0), unit: '/ wk', color: 'var(--teal)' },
+            { icon: Dumbbell, label: 'Workouts', value: routinesFor(profile.equipment, profile.focus, { level: profile.level, length: profile.sessionLength, avoid: profile.avoid }).filter((r) => r.name !== 'Mobility Reset').reduce((n, r) => n + r.days.length, 0), unit: '/ wk', color: 'var(--teal)' },
           ].map((c, k) => (
             <Reveal i={4 + k} key={c.label} className={cx(ui.card, st.planCard)}>
               <c.icon size={18} color={c.color} />
@@ -922,7 +1009,7 @@ export default function Onboarding() {
         <Reveal i={6}>
           <div className={st.weekHead}>Your first week</div>
           <div className={st.weekList}>
-            {routinesFor(profile.equipment, profile.focus).map((r) => (
+            {routinesFor(profile.equipment, profile.focus, { level: profile.level, length: profile.sessionLength, avoid: profile.avoid }).map((r) => (
               <details key={r.name} className={cx(ui.card, st.wkCard)}>
                 <summary>
                   <span className={st.wkDays}>{r.days.map((x) => WEEKDAYS_SHORT[x]).join(', ')}</span>

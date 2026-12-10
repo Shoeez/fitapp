@@ -125,6 +125,10 @@ export interface Profile {
   tdeeOverride?: number
   // what usually gets in the way, picked in onboarding
   obstacles?: string[]
+  // training answers from onboarding
+  level?: 'new' | 'some' | 'lots'
+  sessionLength?: 'short' | 'medium' | 'long'
+  avoid?: string[]
   createdAt: number
 }
 

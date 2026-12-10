@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { motion } from 'motion/react'
-import { ArrowDown, ArrowUp, Beef, ChevronRight, Droplet, Dumbbell, Flame, MoreHorizontal, Scale, Star, Trophy } from 'lucide-react'
+import { ArrowDown, ArrowUp, Beef, ChevronRight, Droplet, Dumbbell, Flame, MoreHorizontal, Scale } from 'lucide-react'
 import { db } from '../../db/db'
-import { BarHeader, Chips, Empty, IconButton, Page, PressCard, Section, ui, cx } from '../../components/ui'
-import { Bars, DotCalendar } from '../../components/charts'
+import { BarHeader, Chips, IconButton, Page, PressCard, Section, ui, cx } from '../../components/ui'
+import { Bars } from '../../components/charts'
 import { WeightTrend } from '../../components/WeightTrend'
 import { TickGauge } from '../../components/gauges'
 import { REGIONS, bodyLevel, type Region } from '../../components/Body'
@@ -15,12 +15,22 @@ import { useProfile, totals } from '../../lib/profile'
 import { trendAt, weightTrend } from '../../lib/trend'
 import WeightSheet from '../../components/WeightSheet'
 import { DAY, dayKey, fmtDate, fmtMinutes, startOfDay, startOfWeek } from '../../lib/date'
-import { fmtCompact, fmtNumber, sessionDuration, sessionVolume, sessionsByDay, weekSummary } from '../../lib/stats'
+import { fmtCompact, fmtNumber, sessionDuration, sessionVolume, weekSummary } from '../../lib/stats'
 import { useSettings } from '../../lib/settings'
 import { BurnCard, MeasureCard, PhotoCard } from './BodyCards'
 import st from './Progress.module.css'
-import { nextTrophies, trophyOf } from '../../lib/milestones'
-import { Insights, LogHeatmap, Milestones, MonthRecap, MuscleWeek } from './ReportCards'
+import { CheckIns, Insights, Milestones, MonthRecap, MuscleWeek } from './ReportCards'
+import DayCalendar from './DayCalendar'
+import Trophies from './Trophies'
+import { haptic } from '../../lib/reward'
+
+type View = 'overview' | 'calendar' | 'body' | 'training'
+const VIEWS: { id: View; label: string }[] = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'calendar', label: 'Calendar' },
+  { id: 'body', label: 'Body' },
+  { id: 'training', label: 'Training' },
+]
 
 type Metric = 'count' | 'seconds' | 'volume'
 const METRICS: { id: Metric; label: string }[] = [
@@ -66,45 +76,6 @@ function Delta({ value, unit, goodWhenDown, digits = 0 }: { value: number | null
   )
 }
 
-const TROPHY_ICONS = { trophy: Trophy, flame: Flame, scale: Scale, dumbbell: Dumbbell, star: Star, drop: Droplet }
-
-function Trophies() {
-  const ids = useLiveQuery(async () => ((await db.kv.get('milestones'))?.value as string[] | undefined) ?? [], [])
-  if (!ids) return null
-  const have = new Set(ids)
-  const earned = ids.map((id) => trophyOf(id)).filter((x): x is NonNullable<ReturnType<typeof trophyOf>> => !!x).sort((a, b) => b.order - a.order)
-  const next = nextTrophies(have).map((id) => trophyOf(id)!)
-  return (
-    <Section title="Trophies">
-      <div className={st.shelf}>
-        {earned.map((t) => {
-          const I = TROPHY_ICONS[t.icon ?? 'trophy']
-          return (
-            <div key={t.title} className={st.trophy}>
-              <span>
-                <I size={22} />
-              </span>
-              <b>{t.title}</b>
-            </div>
-          )
-        })}
-        {next.map((t) => {
-          const I = TROPHY_ICONS[t.icon ?? 'trophy']
-          return (
-            <div key={t.title} className={st.trophy} data-locked>
-              <span>
-                <I size={22} />
-              </span>
-              <b>{t.title}</b>
-              <small>Next up</small>
-            </div>
-          )
-        })}
-      </div>
-    </Section>
-  )
-}
-
 export default function ProgressPage() {
   const nav = useNavigate()
   const settings = useSettings()
@@ -114,11 +85,17 @@ export default function ProgressPage() {
   const driving = useDriving()
   const [metric, setMetric] = useState<Metric>('count')
   const [weightOpen, setWeightOpen] = useState(false)
+  const [shown, setShown] = useState(10)
+  const [params] = useSearchParams()
+  const [view, setView] = useState<View>(() => (params.get('tab') as View) || (sessionStorage.getItem('reportTab') as View) || 'overview')
+  const pick = (v: View) => {
+    setView(v)
+    sessionStorage.setItem('reportTab', v)
+  }
 
   const list = sessions ?? []
   const week = weekSummary(list)
   const lastWeek = weekSummary(list, new Date(startOfWeek().getTime() - 7 * DAY))
-  const activeDays = useMemo(() => new Set(sessionsByDay(list).keys()), [list])
 
   const weeks = useMemo(() => {
     const ws = startOfWeek().getTime()
@@ -152,21 +129,21 @@ export default function ProgressPage() {
 
   const groups = useMemo(() => {
     const m = new Map<string, typeof list>()
-    for (const s of list) {
+    for (const s of list.slice(0, shown)) {
       const k = fmtDate(s.startedAt, { month: 'long', year: 'numeric' })
       m.set(k, [...(m.get(k) ?? []), s])
     }
     return [...m.entries()]
-  }, [list])
+  }, [list, shown])
 
   const c = driving?.cur
   const p = driving?.prev
   const diff = (a?: number | null, b?: number | null) => (a != null && b != null ? a - b : null)
   const rows = [
-    { icon: Flame, label: 'Calories', sub: 'Daily average', value: c?.kcal, unit: 'kcal', delta: diff(c?.kcal, p?.kcal), down: true, du: 'kcal', fmt: (n: number) => fmtNumber(Math.round(n)) },
-    { icon: Beef, label: 'Protein', sub: 'Daily average', value: c?.protein, unit: 'g', delta: diff(c?.protein, p?.protein), down: false, du: 'g', fmt: (n: number) => `${Math.round(n)}` },
-    { icon: Dumbbell, label: 'Workouts', sub: `Goal ${settings.weeklyGoal} this week`, value: week.count, unit: 'done', delta: week.count - lastWeek.count, down: false, du: 'vs last', fmt: (n: number) => `${Math.round(n)}` },
-    { icon: Droplet, label: 'Water', sub: 'Daily average', value: c?.water, unit: 'L', delta: diff(c?.water, p?.water), down: false, du: 'L', fmt: (n: number) => n.toFixed(1), digits: 1 },
+    { icon: Flame, label: 'Calories a day', sub: 'Daily average', value: c?.kcal, unit: 'kcal', delta: diff(c?.kcal, p?.kcal), down: true, du: 'kcal', fmt: (n: number) => fmtNumber(Math.round(n)) },
+    { icon: Beef, label: 'Protein a day', sub: 'Daily average', value: c?.protein, unit: 'g', delta: diff(c?.protein, p?.protein), down: false, du: 'g', fmt: (n: number) => `${Math.round(n)}` },
+    { icon: Dumbbell, label: 'Workouts this week', sub: `Goal ${settings.weeklyGoal} this week`, value: week.count, unit: `of ${settings.weeklyGoal}`, delta: week.count - lastWeek.count, down: false, du: 'vs last', fmt: (n: number) => `${Math.round(n)}` },
+    { icon: Droplet, label: 'Water a day', sub: 'Daily average', value: c?.water, unit: 'L', delta: diff(c?.water, p?.water), down: false, du: 'L', fmt: (n: number) => n.toFixed(1), digits: 1 },
   ]
 
   return (
@@ -206,174 +183,153 @@ export default function ProgressPage() {
             <span className="num">Goal {goal}</span>
           </div>
         </div>
+        <motion.button type="button" className={st.logPill} data-done={loggedToday || undefined} whileTap={{ scale: 0.92 }} onClick={() => setWeightOpen(true)}>
+          <Scale size={15} /> {loggedToday ? 'Weighed in today' : 'Log weight'}
+        </motion.button>
       </Reveal>
 
-      <Reveal i={1}>
-        <div className={cx(ui.card, st.next)}>
-          <div className={st.nextIcon}>
-            <Scale size={20} />
-          </div>
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <div className={st.nextTitle}>Weigh-in</div>
-            <div className={ui.rowSub} style={{ whiteSpace: 'normal' }}>{loggedToday ? 'Done today, next one tomorrow' : 'Best right after waking'}</div>
-          </div>
-          <motion.button type="button" className={st.whitePill} whileTap={{ scale: 0.92 }} onClick={() => setWeightOpen(true)}>
-            {loggedToday ? 'Update' : 'Log'}
-          </motion.button>
-        </div>
-      </Reveal>
+      <div className={st.tabs} role="tablist" aria-label="Report sections">
+        {VIEWS.map((v) => (
+          <button
+            key={v.id}
+            type="button"
+            role="tab"
+            aria-selected={view === v.id}
+            onClick={() => {
+              haptic()
+              pick(v.id)
+            }}
+          >
+            {view === v.id && <motion.span layoutId="report-tab" className={st.tabOn} transition={{ type: 'spring', bounce: 0.15, duration: 0.35 }} />}
+            <span>{v.label}</span>
+          </button>
+        ))}
+      </div>
 
-      <Reveal i={2}>
-        <Insights sessions={list} />
-        <Section title="Last 7 days">
-          <div className={cx(ui.card, st.drive)}>
-            {rows.map((r, i) => {
-              const Icon = r.icon
-              return (
-                <motion.div
-                  key={r.label}
-                  className={st.driveRow}
-                  initial={{ opacity: 0, x: -14 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ type: 'spring', stiffness: 200, damping: 22, delay: 0.25 + i * 0.06 }}
-                >
-                  <span className={st.driveIcon}>
-                    <Icon size={17} />
+      <motion.div key={view} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 380, damping: 34 }}>
+        {view === 'overview' && (
+          <>
+            <div className={st.tiles}>
+              {rows.map((r) => (
+                <div key={r.label} className={st.tile}>
+                  <span className={st.tileLabel}>{r.label}</span>
+                  <div className={cx(st.tileVal, 'num')}>
+                    {r.value != null ? r.fmt(r.value) : '—'}
+                    <small>{r.unit}</small>
+                  </div>
+                  <Delta value={r.delta} unit={r.du} goodWhenDown={r.down} digits={r.digits} />
+                </div>
+              ))}
+            </div>
+            <Insights sessions={list} />
+            {weights && weights.length > 0 && profile && (
+              <div className={cx(ui.card, st.trend)}>
+                <div className={st.kicker}>Trend weight</div>
+                <div className={st.trendNum}>
+                  {weekChange === null ? '—' : <Num value={weekChange} format={(n) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n).toFixed(1)}`} />}
+                  <span>lbs this week</span>
+                </div>
+                <p className={st.trendSentence}>
+                  {weekChange === null
+                    ? 'Log a few more mornings to see your weekly change.'
+                    : weekChange <= -profile.paceLbs * 0.6
+                      ? `Right on your ${profile.paceLbs} lb a week pace. The dashed line shows where it leads.`
+                      : weekChange < 0
+                        ? 'Moving down, a little slower than planned. Water and sleep can mask progress for days.'
+                        : 'Up this week. One week is noise, the trend over a month is what counts.'}
+                </p>
+                <WeightTrend
+                  weights={weights}
+                  workoutDays={[...new Set(list.map((s) => startOfDay(s.startedAt).getTime() + 12 * 3600 * 1000))]}
+                  goal={profile.goalWeightLbs}
+                  paceLbs={profile.paceLbs}
+                />
+                <div className={st.legend}>
+                  <span>
+                    <i className={st.lgLine} /> Trend
                   </span>
-                  <div className={st.driveText}>
-                    <div className={st.driveLabel}>{r.label}</div>
-                    <div className={ui.rowSub}>{r.sub}</div>
-                  </div>
-                  <div className={st.driveVal}>
-                    <div>
-                      {r.value != null ? <Num value={r.value} format={r.fmt} className={cx(st.driveNum, 'num')} /> : <span className={st.driveNum}>—</span>}
-                      <span className={st.driveUnit}>{r.unit}</span>
-                    </div>
-                    <Delta value={r.delta} unit={r.du} goodWhenDown={r.down} digits={r.digits} />
-                  </div>
-                </motion.div>
-              )
-            })}
-          </div>
-        </Section>
-      </Reveal>
+                  <span>
+                    <i className={st.lgDash} /> Plan
+                  </span>
+                  <span>
+                    <i className={st.lgBar} /> Workout
+                  </span>
+                </div>
+              </div>
+            )}
+            {profile && trend.length > 0 && <Milestones profile={profile} trend={trend} current={current} />}
+            <CheckIns />
+            <Trophies lost={lost} />
+            <MonthRecap sessions={list} trend={trend} />
+          </>
+        )}
 
-      <Reveal i={3}>
-        <LogHeatmap />
-      </Reveal>
+        {view === 'calendar' && <DayCalendar />}
 
-      {weights && weights.length > 0 && profile && (
-        <Reveal i={3}>
-          <div className={cx(ui.card, st.trend)}>
-            <div className={st.kicker}>Trend weight, last 7 days</div>
-            <div className={st.trendNum}>
-              {weekChange === null ? '—' : <Num value={weekChange} format={(n) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n).toFixed(1)}`} />}
-              <span>lbs this week</span>
-            </div>
-            <p className={st.trendSentence}>
-              {weekChange === null
-                ? 'Log a few more mornings to see your weekly change.'
-                : weekChange <= -profile.paceLbs * 0.6
-                  ? `Right on your ${profile.paceLbs} lb a week pace. The dashed line shows where it leads.`
-                  : weekChange < 0
-                    ? 'Moving down, a little slower than planned. Water and sleep can mask progress for days.'
-                    : 'Up this week. One week is noise, the trend over a month is what counts.'}
-            </p>
-            <WeightTrend
-              weights={weights}
-              workoutDays={[...new Set(list.map((s) => startOfDay(s.startedAt).getTime() + 12 * 3600 * 1000))]}
-              goal={profile.goalWeightLbs}
-              paceLbs={profile.paceLbs}
-            />
-            <div className={st.legend}>
-              <span>
-                <i className={st.lgLine} /> Trend
-              </span>
-              <span>
-                <i className={st.lgDash} /> Plan
-              </span>
-              <span>
-                <i className={st.lgBar} /> Workout
-              </span>
-            </div>
-          </div>
-          {trend.length > 0 && <Milestones profile={profile} trend={trend} current={current} />}
-          <BurnCard profile={profile} trend={trend} current={current} />
-        </Reveal>
-      )}
+        {view === 'body' && profile && (
+          <>
+            <BurnCard profile={profile} trend={trend} current={current} />
+            <MeasureCard profile={profile} />
+            <PhotoCard current={current} />
+          </>
+        )}
 
-      {profile && (
-        <Reveal i={4}>
-          <MeasureCard profile={profile} />
-          <PhotoCard current={current} />
-        </Reveal>
-      )}
-
-      <Reveal i={5}>
-        <MonthRecap sessions={list} trend={trend} />
-        <Trophies />
-        <Section title="Training">
-          {list.length === 0 ? (
+        {view === 'training' &&
+          (list.length === 0 ? (
             <div className={cx(ui.card, st.trainEmpty)}>
               <Dumbbell size={26} />
               <b>No workouts yet</b>
-              <p>Your weekly chart and streak calendar fill in after your first workout.</p>
+              <p>Your weekly chart and history fill in after your first workout.</p>
               <motion.button type="button" className={st.whitePill} whileTap={{ scale: 0.94 }} onClick={() => nav('/train')}>
                 Start one
               </motion.button>
             </div>
           ) : (
-          <>
-          <div className={ui.card}>
-            <div className={st.kicker}>Last 8 weeks</div>
-            <div className={cx(st.chartNum, 'num')}>{metricFmt(thisWeekVal)}</div>
-            <div className={ui.rowSub}>this week · avg {metricFmt(avg)}</div>
-            <div style={{ margin: '14px 0 18px' }}>
-              <Chips items={METRICS} value={metric} onChange={setMetric} />
-            </div>
-            <Bars data={weeks} color="var(--teal)" />
-          </div>
-          <MuscleWeek sessions={list} />
-          <div className={ui.card} style={{ marginTop: 12 }}>
-            <DotCalendar active={activeDays} />
-          </div>
-          </>
-          )}
-        </Section>
-      </Reveal>
-
-      <Section title="History">
-        {list.length === 0 ? (
-          <div className={ui.card}>
-            <Empty title="No workouts yet">Finished workouts show up here.</Empty>
-          </div>
-        ) : (
-          groups.map(([month, items]) => (
-            <div key={month} style={{ marginBottom: 20 }}>
-              <div className={st.month}>{month}</div>
-              <div className={ui.list}>
-                {items.map((s) => (
-                  <PressCard key={s.id} className={ui.row} onClick={() => nav(`/progress/session/${s.id}`)}>
-                    <div className={st.dateBox}>
-                      <span>{fmtDate(s.startedAt, { weekday: 'short' })}</span>
-                      <b className="num">{new Date(s.startedAt).getDate()}</b>
-                    </div>
-                    <div className={ui.rowMain}>
-                      <div className={ui.rowTitle}>{s.name}</div>
-                      <div className={ui.rowSub}>
-                        {fmtMinutes(sessionDuration(s))} · {fmtNumber(sessionVolume(s))} lbs · {s.exercises.length} exercise{s.exercises.length === 1 ? '' : 's'}
-                      </div>
-                    </div>
-                    <div className={ui.rowEnd}>
-                      <ChevronRight size={18} />
-                    </div>
-                  </PressCard>
-                ))}
+            <>
+              <div className={ui.card}>
+                <div className={st.kicker}>Last 8 weeks</div>
+                <div className={cx(st.chartNum, 'num')}>{metricFmt(thisWeekVal)}</div>
+                <div className={ui.rowSub}>this week · avg {metricFmt(avg)}</div>
+                <div style={{ margin: '14px 0 18px' }}>
+                  <Chips items={METRICS} value={metric} onChange={setMetric} />
+                </div>
+                <Bars data={weeks} color="var(--teal)" />
               </div>
-            </div>
-          ))
-        )}
-      </Section>
+              <MuscleWeek sessions={list} />
+              <Section title="History">
+                {groups.map(([month, items]) => (
+                  <div key={month} style={{ marginBottom: 20 }}>
+                    <div className={st.month}>{month}</div>
+                    <div className={ui.list}>
+                      {items.map((s) => (
+                        <PressCard key={s.id} className={ui.row} onClick={() => nav(`/progress/session/${s.id}`)}>
+                          <div className={st.dateBox}>
+                            <span>{fmtDate(s.startedAt, { weekday: 'short' })}</span>
+                            <b className="num">{new Date(s.startedAt).getDate()}</b>
+                          </div>
+                          <div className={ui.rowMain}>
+                            <div className={ui.rowTitle}>{s.name}</div>
+                            <div className={ui.rowSub}>
+                              {fmtMinutes(sessionDuration(s))} · {fmtNumber(sessionVolume(s))} lbs · {s.exercises.length} exercise{s.exercises.length === 1 ? '' : 's'}
+                            </div>
+                          </div>
+                          <div className={ui.rowEnd}>
+                            <ChevronRight size={18} />
+                          </div>
+                        </PressCard>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+                {list.length > shown && (
+                  <button type="button" className={st.more} onClick={() => setShown(shown + 20)}>
+                    Show older workouts
+                  </button>
+                )}
+              </Section>
+            </>
+          ))}
+      </motion.div>
 
       <WeightSheet open={weightOpen} onClose={() => setWeightOpen(false)} last={latest?.lbs} />
     </Page>

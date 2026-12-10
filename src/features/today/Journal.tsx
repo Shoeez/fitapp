@@ -1,7 +1,10 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Footprints, Moon, Pencil, Smile, Zap } from 'lucide-react'
+import { HeartPulse, Footprints, Moon, Pencil, Smile, Zap } from 'lucide-react'
 import { saveDay, useJournal, type Day } from '../../lib/journal'
+import { pasteHealth } from '../../lib/health'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db } from '../../db/db'
 import { haptic } from '../../lib/reward'
 import { fmtNumber } from '../../lib/stats'
 import { cx, ui } from '../../components/ui'
@@ -16,6 +19,9 @@ export default function Journal({ date }: { date: string }) {
   const day: Day = book?.[date] ?? {}
   const [open, setOpen] = useState<boolean | null>(null)
   const [steps, setSteps] = useState('')
+  const [healthMsg, setHealthMsg] = useState('')
+  // the button shows once the Shortcut has been used from Settings
+  const healthSet = useLiveQuery(async () => !!(await db.kv.get('healthAt')), [])
   const filled = day.sleep !== undefined && day.energy !== undefined && day.mood !== undefined
   const show = open ?? !filled
   const put = (p: Partial<Day>) => {
@@ -91,6 +97,24 @@ export default function Journal({ date }: { date: string }) {
                   Save
                 </button>
               </div>
+              {healthSet && (
+                <button
+                  type="button"
+                  className={st.jHealth}
+                  onClick={async () => {
+                    haptic()
+                    try {
+                      const got = await pasteHealth()
+                      setHealthMsg(got?.length ? `Got ${got.join(', ')}` : 'Run the FitApp Health shortcut first, then tap this')
+                    } catch {
+                      setHealthMsg('Allow paste when the phone asks')
+                    }
+                  }}
+                >
+                  <HeartPulse size={15} /> Import from Apple Health
+                </button>
+              )}
+              {healthMsg && <p className={st.jHealthMsg}>{healthMsg}</p>}
             </form>
             {filled && (
               <button type="button" className={st.jDone} onClick={() => setOpen(false)}>

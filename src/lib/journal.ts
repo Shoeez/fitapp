@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/db'
 import { lbsToKg } from './plan'
 
-export type Day = { sleep?: number; energy?: number; mood?: number; steps?: number }
+export type Day = { sleep?: number; energy?: number; mood?: number; steps?: number; active?: number; restingHr?: number }
 type Book = Record<string, Day>
 
 const KEY = 'journal'

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { Droplet, Dumbbell, Flame, Scale, Star, Trophy } from 'lucide-react'
-import { chime, haptic, rain, burst, ringSound, ticks, type Moment } from '../lib/reward'
+import { chime, haptic, rain, burst, ticks, type Moment } from '../lib/reward'
 import s from './Celebrations.module.css'
 
 const cx = (...c: string[]) => c.join(' ')
@@ -114,7 +114,6 @@ export default function Celebrations() {
         // speeds up as the ring closes. iOS 26.5 may drop the delayed ones
         const run = [0, 0.3, 0.5, 0.64, 0.75, 0.84, 0.91, 0.96, 1].map((f) => t0 + Math.round(f * draw))
         ticks(reduce ? [90] : [...run, t0 + draw + 90, t0 + draw + 180])
-        ringSound(t0 + draw)
         if (!reduce) setTimeout(() => rain(140), t0 + draw + 200)
         return
       }

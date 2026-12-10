@@ -148,7 +148,9 @@ export default function TodayPage() {
   const ml = weekWater?.find((w) => w.date === sel)?.ml ?? 0
   const done = byDay.get(sel) ?? []
   const stepsToday = journal?.[sel]?.steps ?? 0
-  const burned = workoutKcal(done.reduce((n, s) => n + sessionDuration(s), 0) / 60, weight) + stepsKcal(stepsToday, weight)
+  // Apple Watch active energy already includes walks and workouts, so it wins when present
+  const activeToday = journal?.[sel]?.active
+  const burned = activeToday ? Math.round(activeToday) : workoutKcal(done.reduce((n, s) => n + sessionDuration(s), 0) / 60, weight) + stepsKcal(stepsToday, weight)
   const left = Math.round(t.kcal - tot.kcal)
 
   // same smoothed trend as Report, last 60 days

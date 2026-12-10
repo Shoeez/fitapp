@@ -1,13 +1,26 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import { execSync } from 'node:child_process'
+
+const sha = (() => {
+  try {
+    return (process.env.GITHUB_SHA ?? execSync('git rev-parse HEAD').toString()).trim().slice(0, 7)
+  } catch {
+    return 'dev'
+  }
+})()
 
 // repo path on GitHub Pages, the deploy workflow sets this
 const base = process.env.BASE_PATH ?? '/fitapp/'
 
 export default defineConfig({
   base,
-  define: { __APP_VERSION__: JSON.stringify(process.env.npm_package_version ?? '0.1.0') },
+  define: {
+    __APP_VERSION__: JSON.stringify(process.env.npm_package_version ?? '0.1.0'),
+    __BUILD_SHA__: JSON.stringify(sha),
+    __BUILD_TIME__: JSON.stringify(Date.now()),
+  },
   build: { chunkSizeWarningLimit: 700 },
   plugins: [
     react(),

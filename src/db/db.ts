@@ -17,6 +17,8 @@ export interface ChatMsg {
   images?: { data: string; mime: string }[]
   at: number
   error?: boolean
+  // data passed back and forth for lookups, not shown
+  hidden?: boolean
 }
 
 export interface Chat {

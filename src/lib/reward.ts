@@ -1,21 +1,11 @@
-import { unlockAudio } from './beep'
-
-let ctx: AudioContext | null = null
-const audio = () => {
-  unlockAudio()
-  try {
-    ctx ??= new AudioContext()
-    if (ctx.state === 'suspended') ctx.resume()
-  } catch {
-    ctx = null
-  }
-  return ctx
-}
-
 // iOS has no vibrate, but toggling a switch input gives a light tap (iOS 18 and up)
 let sw: HTMLLabelElement | null = null
-export const haptic = () => {
-  if (navigator.vibrate?.(12)) return
+let lastTap = 0
+export const haptic = (ms = 30) => {
+  const t = performance.now()
+  if (t - lastTap < 60) return
+  lastTap = t
+  if (navigator.vibrate?.(ms)) return
   try {
     if (!sw) {
       sw = document.createElement('label')
@@ -35,48 +25,8 @@ export const haptic = () => {
 // a run of taps, each at its own delay in ms
 export const ticks = (at: number[]) => at.forEach((ms) => setTimeout(haptic, ms))
 
-const tone = (c: AudioContext, f: number, at: number, len: number, vol: number, type: OscillatorType = 'sine') => {
-  const o = c.createOscillator()
-  const g = c.createGain()
-  o.type = type
-  o.frequency.setValueAtTime(f, at)
-  g.gain.setValueAtTime(0.0001, at)
-  g.gain.exponentialRampToValueAtTime(vol, at + 0.012)
-  g.gain.exponentialRampToValueAtTime(0.0001, at + len)
-  o.connect(g).connect(c.destination)
-  o.start(at)
-  o.stop(at + len + 0.05)
-}
-
-// rising ticks while the ring draws, then a warm landing chord
-export const ringSound = (drawMs: number) => {
-  if (!sounds()) return
-  const c = audio()
-  if (!c) return
-  const t = c.currentTime + 0.01
-  for (let i = 0; i < 8; i++) tone(c, 420 + i * 70, t + (i * drawMs) / 8000, 0.06, 0.05, 'sine')
-  const land = t + drawMs / 1000 + 0.05
-  tone(c, 110, land, 0.35, 0.22, 'sine')
-  ;[523, 659, 784, 1047].forEach((f, i) => tone(c, f, land + 0.02 + i * 0.05, 0.7, 0.1, 'triangle'))
-}
-
-export const sounds = () => localStorage.getItem('sounds') !== 'off'
-
-// short bright pop for a set, rising chord for big moments
-export const chime = (kind: 'set' | 'done' | 'big') => {
-  if (!sounds()) return
-  const c = audio()
-  if (!c) return
-  const t = c.currentTime + 0.01
-  if (kind === 'set') {
-    tone(c, 660, t, 0.12, 0.18, 'triangle')
-    tone(c, 990, t + 0.06, 0.18, 0.14, 'triangle')
-  } else {
-    const notes = kind === 'done' ? [523, 659, 784] : [523, 659, 784, 1047, 1319]
-    notes.forEach((f, i) => tone(c, f, t + i * 0.08, 0.5, 0.13, 'triangle'))
-    tone(c, notes[notes.length - 1] * 2, t + notes.length * 0.08, 0.7, 0.05)
-  }
-}
+// no reward sounds, a tap instead
+export const chime = (_kind: 'set' | 'done' | 'big') => haptic()
 
 // confetti on one shared canvas over everything
 type P = { x: number; y: number; vx: number; vy: number; r: number; vr: number; s: number; c: string; life: number; shape: number }

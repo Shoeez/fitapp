@@ -1,3 +1,4 @@
+import { useSearchParams } from 'react-router-dom'
 import { useEffect, useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { AnimatePresence, motion } from 'motion/react'
@@ -27,8 +28,11 @@ const weekNo = (d: Date) => {
 }
 
 export default function FoodPage() {
-  const [date, setDate] = useState(dayKey())
-  const [weekOff, setWeekOff] = useState(0)
+  const [params] = useSearchParams()
+  // the Report calendar opens a past day here
+  const asked = params.get('date')
+  const [date, setDate] = useState(() => (asked && asked <= dayKey() ? asked : dayKey()))
+  const [weekOff, setWeekOff] = useState(() => (asked && asked <= dayKey() ? Math.round((startOfWeek(new Date(asked + 'T12:00')).getTime() - startOfWeek().getTime()) / (7 * DAY)) : 0))
   const [dir, setDir] = useState(0)
   const [view, setView] = useState<'left' | 'eaten'>(() => (localStorage.getItem('kcal-view') === 'eaten' ? 'eaten' : 'left'))
   useEffect(() => localStorage.setItem('kcal-view', view), [view])
@@ -86,12 +90,6 @@ export default function FoodPage() {
   }
 
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
-  // current week shows a rolling 7 days so Monday is not empty
-  const trendDays = weekOff === 0 ? Array.from({ length: 7 }, (_, i) => addDays(new Date(), i - 6)) : days
-  const weekVals = trendDays.map((d) => ({ d, k: dayKey(d), v: kcalByDay.get(dayKey(d)) ?? 0 }))
-  const logged = weekVals.filter((x) => x.v > 0 && x.k < todayKey)
-  const weekAvg = logged.length ? logged.reduce((n, x) => n + x.v, 0) / logged.length : 0
-  const chartMax = Math.max(target * 1.3, ...weekVals.map((x) => x.v))
 
   const ml = water?.ml ?? 0
   const waterGoal = t?.waterMl ?? settings.waterGoalMl
@@ -148,24 +146,6 @@ export default function FoodPage() {
           }}>
             <ScanBarcode size={18} />
           </button>
-          {/* the native date picker sits on top of the icon so a tap opens it */}
-          <label className={st.topBtn} aria-label="Pick a date">
-            <CalendarDays size={18} />
-            <input
-              type="date"
-              className={st.dateInput}
-              max={todayKey}
-              value={date}
-              onChange={(e) => {
-                const v = e.target.value
-                if (!v || v > todayKey) return
-                const off = Math.round((startOfWeek(new Date(v + 'T12:00')).getTime() - startOfWeek().getTime()) / (7 * DAY))
-                setDir(off < weekOff ? -1 : 1)
-                setWeekOff(off)
-                setDate(v)
-              }}
-            />
-          </label>
         </div>
       </div>
 
@@ -228,62 +208,6 @@ export default function FoodPage() {
           </div>
         </Reveal>
       )}
-
-      <Reveal i={1}>
-        <div className={cx(ui.card, st.trend)}>
-          <div className={st.trendHead}>
-            <div>
-              <div className={st.kicker}>{weekOff === 0 ? 'Last 7 days' : 'Weekly trend'}</div>
-              <div className={st.trendNum}>
-                {weekAvg ? <Num value={weekAvg} /> : '—'}
-                <span>avg kcal / day</span>
-              </div>
-            </div>
-            <span className={st.targetTag}>
-              <i /> {fmtNumber(target)}
-            </span>
-          </div>
-          <div className={st.chart}>
-            <div className={st.targetLine} style={{ bottom: `calc(24px + (100% - 42px) * ${target / chartMax})` }}>
-              <span>goal</span>
-            </div>
-            {weekVals.map((x, i) => {
-              const state = stateOf(x.k)
-              const on = x.k === date
-              // the part above target sits on top in orange
-              const overPart = x.v > target ? (x.v - target) / x.v : 0
-              return (
-                <button key={x.k} type="button" className={st.col} onClick={() => state !== 'future' && setDate(x.k)} disabled={state === 'future'} aria-label={`${fmtDate(x.d, { weekday: 'long' })}, ${fmtNumber(Math.round(x.v))} kcal`}>
-                  <div className={st.barTrack}>
-                    {on && x.v > 0 && (
-                      <motion.span className={cx(st.barVal, 'num')} style={{ bottom: `calc(${(x.v / chartMax) * 100}% + 6px)` }} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}>
-                        {fmtNumber(Math.round(x.v))}
-                      </motion.span>
-                    )}
-                    {x.v > 0 ? (
-                      <motion.div
-                        className={st.bar}
-                        data-on={on || undefined}
-                        data-today={x.k === todayKey || undefined}
-                        initial={{ scaleY: 0 }}
-                        animate={{ scaleY: x.v / chartMax }}
-                        transition={{ type: 'spring', stiffness: 160, damping: 20, delay: 0.1 + i * 0.04 }}
-                      >
-                        {overPart > 0 && <span className={st.barOver} style={{ height: `${overPart * 100}%` }} />}
-                      </motion.div>
-                    ) : (
-                      <span className={st.barEmpty} data-future={state === 'future' || undefined} />
-                    )}
-                  </div>
-                  <span className={st.colLabel} data-on={on || undefined}>
-                    {fmtDate(x.d, { weekday: 'narrow' })}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-        </div>
-      </Reveal>
 
       <Reveal i={2}>
         <div className={cx(ui.card, st.macroCard)}>
