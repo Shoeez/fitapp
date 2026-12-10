@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
+import { useJournal } from '../../lib/journal'
 import { AnimatePresence, motion } from 'motion/react'
 import Markdown from 'react-markdown'
 import { ArrowDown, ArrowUp, Check, ChevronLeft, Copy, ExternalLink, MoreHorizontal, PanelLeft, Plus, RotateCcw, Search, ShoppingBag, Sparkles, Bell, Square, SquarePen, X } from 'lucide-react'
@@ -92,6 +93,7 @@ export default function CoachPage() {
   const trend = useMemo(() => weightTrend(weights ?? []), [weights])
 
   const rem = useLiveQuery(() => loadReminders(), [])
+  const journal = useJournal()
   const context = () => {
     if (!profile || !t) return 'No profile yet.'
     const byDay = new Map<string, number>()
@@ -106,6 +108,17 @@ export default function CoachPage() {
       avg ? `Average over the last ${byDay.size} logged days: ${avg} kcal` : 'No earlier days logged',
       change !== null ? `Trend weight change over 2 weeks: ${change} lb` : 'Not enough weigh-ins for a trend',
       `Equipment: ${profile.equipment}. Focus: ${profile.focus.join(', ') || 'none'}. Wants to protect: ${(profile.protect ?? []).join(', ') || 'nothing given'}`,
+      `Food habits: ${profile.habits.join(', ') || 'none given'}. What usually gets in the way: ${(profile.obstacles ?? []).join(', ') || 'not given'}`,
+      journal
+        ? (() => {
+            const last = Array.from({ length: 7 }, (_, k) => dayKey(addDays(new Date(), -k))).map((d) => journal[d]).filter(Boolean)
+            const avg = (k: 'sleep' | 'energy' | 'mood' | 'steps') => {
+              const v = last.map((x) => x![k]).filter((x): x is number => x !== undefined)
+              return v.length ? Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 10) / 10 : null
+            }
+            return last.length ? `Last 7 days check-ins: sleep ${avg('sleep') ?? '?'} h, energy ${avg('energy') ?? '?'} of 5, mood ${avg('mood') ?? '?'} of 5, steps ${avg('steps') ?? '?'}` : ''
+          })()
+        : '',
       rem ? `Reminders are ${rem.on ? 'on' : 'off'}: ${JSON.stringify({ ...rem, on: undefined })}` : '',
     ]
       .filter(Boolean)

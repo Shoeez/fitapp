@@ -1,5 +1,6 @@
+import { motion } from 'motion/react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Camera, Check, ChevronLeft, Globe, MessageSquareText, Plus, ScanBarcode, Search, X } from 'lucide-react'
+import { Camera, Check, Star, ChevronLeft, Globe, MessageSquareText, Plus, ScanBarcode, Search, X } from 'lucide-react'
 import { FOODS, type Food } from '../../data/foods'
 import type { MealType } from '../../db/types'
 import { Button, Chips, IconButton, Sheet, cx, ui } from '../../components/ui'
@@ -8,6 +9,7 @@ import { searchOpenFoodFacts } from '../../lib/off'
 import { lookupBarcode } from '../../lib/barcode'
 import Scanner from '../../components/Scanner'
 import ServingPicker from './ServingPicker'
+import { isFav, loadFavs, toggleFav } from '../../lib/favs'
 import { loadMeals, logMeal, mealKcal, removeMeal, type SavedMeal } from '../../lib/meals'
 import listSt from '../../components/ExerciseList.module.css'
 import st from './Food.module.css'
@@ -42,6 +44,7 @@ export default function AddFoodSheet({ open, onClose, date, meal: initialMeal, q
   const [scanMsg, setScanMsg] = useState('')
   const [notFound, setNotFound] = useState(false)
   const [added, setAdded] = useState<Record<string, boolean>>({})
+  const [favs, setFavs] = useState<Food[]>([])
 
   useEffect(() => {
     if (!open) return
@@ -56,6 +59,10 @@ export default function AddFoodSheet({ open, onClose, date, meal: initialMeal, q
     setScan(scanFirst)
     setAdded({})
     loadMeals().then(setMeals)
+    loadFavs().then((f) => {
+      setFavs(f)
+      if (f.length && !query) setMode('recent')
+    })
     recentFoods().then((r) => {
       setRecent(r.map((f) => ({ name: f.name, serving: f.serving, kcal: f.kcal, protein: f.protein, carbs: f.carbs, fat: f.fat, group: 'Recent' })))
       // recent first, like most food apps, unless a search was passed in
@@ -165,7 +172,12 @@ export default function AddFoodSheet({ open, onClose, date, meal: initialMeal, q
     >
       {picked ? (
         <div>
-          <h2 className={st.pickedName}>{picked.name}</h2>
+          <div className={st.pickedHead}>
+            <h2 className={st.pickedName}>{picked.name}</h2>
+            <motion.button type="button" className={st.star} data-on={isFav(favs, picked) || undefined} aria-label={isFav(favs, picked) ? 'Remove from favorites' : 'Add to favorites'} whileTap={{ scale: 0.8 }} onClick={async () => setFavs(await toggleFav(picked))}>
+              <Star size={20} fill={isFav(favs, picked) ? 'currentColor' : 'none'} />
+            </motion.button>
+          </div>
           <p className={ui.muted}>{picked.serving} per serving</p>
           <div className={st.pickedKcal}>
             <span className="num">{Math.round(picked.kcal * servings)}</span>
@@ -293,7 +305,22 @@ export default function AddFoodSheet({ open, onClose, date, meal: initialMeal, q
             ) : (
               <p className={ui.muted} style={{ textAlign: 'center', padding: 24 }}>Meals you eat often can be saved with the bookmark next to a meal on the Food page, then added here in one tap.</p>
             ))}
-          {mode === 'recent' && (recent.length ? rows(recent) : <p className={ui.muted} style={{ textAlign: 'center', padding: 24 }}>Foods you log show up here for one-tap re-logging.</p>)}
+          {mode === 'recent' && (
+            <>
+              {favs.length > 0 && (
+                <>
+                  <div className={st.groupLabel} style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                    <Star size={12} fill="#ffc53d" color="#ffc53d" /> Favorites
+                  </div>
+                  {rows(favs)}
+                  <div className={st.groupLabel} style={{ marginTop: 14 }}>
+                    Recent
+                  </div>
+                </>
+              )}
+              {recent.length ? rows(recent.filter((r) => !isFav(favs, r))) : <p className={ui.muted} style={{ textAlign: 'center', padding: 24 }}>Foods you log show up here for one-tap re-logging. Tap the star on any food to keep it at the top.</p>}
+            </>
+          )}
           {mode === 'custom' && notFound && (
             <button type="button" className={cx(st.way, st.wayMain)} style={{ width: '100%', flexDirection: 'row', justifyContent: 'center', marginBottom: 14 }} onClick={() => { window.dispatchEvent(new CustomEvent('food-photo', { detail: meal })); onClose() }}>
               <Camera size={20} /> Snap the nutrition label

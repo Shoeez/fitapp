@@ -1,5 +1,5 @@
 import { motion, type HTMLMotionProps } from 'motion/react'
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { useSpringNumber } from '../lib/motion'
 
 export function Num({ value, format = (n) => Math.round(n).toLocaleString(), className }: { value: number; format?: (n: number) => string; className?: string }) {
@@ -7,14 +7,23 @@ export function Num({ value, format = (n) => Math.round(n).toLocaleString(), cla
   return <span className={className ?? 'num'}>{format(v)}</span>
 }
 
-// drops in from above and comes into focus as it scrolls into view
+// drops in as it nears the screen. Stagger only on first load, scrolled-to cards come in at once
 export function Reveal({ i = 0, children, ...rest }: { i?: number; children: ReactNode } & HTMLMotionProps<'div'>) {
+  const born = useRef(performance.now())
   return (
     <motion.div
-      initial={{ opacity: 0, y: -26, scale: 0.98, filter: 'blur(10px)' }}
-      whileInView={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
-      viewport={{ once: true, amount: 0.15 }}
-      transition={{ type: 'spring', stiffness: 140, damping: 17, mass: 0.9, delay: Math.min(i, 6) * 0.06 }}
+      initial="hide"
+      whileInView="show"
+      viewport={{ once: true, amount: 0, margin: '0px 0px 30% 0px' }}
+      variants={{
+        hide: { opacity: 0, y: -18, scale: 0.985 },
+        show: () => ({
+          opacity: 1,
+          y: 0,
+          scale: 1,
+          transition: { type: 'spring', stiffness: 260, damping: 26, delay: performance.now() - born.current < 600 ? Math.min(i, 6) * 0.05 : 0 },
+        }),
+      }}
       {...rest}
     >
       {children}

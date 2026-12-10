@@ -73,6 +73,34 @@
 .table:not([data-kind='reps']) {
   grid-template-columns: 30px minmax(0, 1fr) minmax(0, 88px) 44px;
 }
+.table[data-kind='time'] {
+  grid-template-columns: 30px minmax(0, 1fr) minmax(0, 72px) 40px 44px;
+}
+.playBtn {
+  width: 36px;
+  height: 36px;
+  align-self: center;
+  justify-self: center;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 122, 69, 0.15);
+  color: #ff7a45;
+}
+.playBtn[data-on] {
+  background: #ff7a45;
+  color: #1a0d07;
+}
+.playBtn:disabled {
+  opacity: 0.3;
+}
+.countdown {
+  display: grid;
+  place-items: center;
+  color: #ff7a45;
+  font-weight: 800;
+  font-size: var(--fs-lg, 20px);
+}
 .tr {
   display: contents;
 }

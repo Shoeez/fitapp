@@ -3,7 +3,9 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useNavigate } from 'react-router-dom'
 import { Check, ChevronLeft, Droplet, Dumbbell, Beef, Plus } from 'lucide-react'
 import { db, uid } from '../../db/db'
-import { replaceRoutines, routinesFor } from '../../db/seed'
+import { replaceRoutines, routinesFor, scheduleOn } from '../../db/seed'
+import { loadReminders } from '../../lib/push'
+import Commit from './Commit'
 import type { Equipment, Profile, Sex } from '../../db/types'
 import { Button, IconButton, Page, cx, ui } from '../../components/ui'
 import Body, { bodyLevel, type Region } from '../../components/Body'
@@ -69,7 +71,28 @@ interface Draft {
   habits: string[]
   protect: string[]
   equipment: Equipment | null
+  obstacles: string[]
+  days: number[]
+  time: string
 }
+
+export const OBSTACLES = [
+  { id: 'cravings', label: 'Cravings at night' },
+  { id: 'weekends', label: 'Weekends and going out' },
+  { id: 'stress', label: 'Eating when stressed or bored' },
+  { id: 'time', label: 'Not enough time' },
+  { id: 'motivation', label: 'Losing motivation after a few weeks' },
+  { id: 'portions', label: 'Big portions' },
+  { id: 'social', label: 'Family or friends eating differently' },
+  { id: 'plateaus', label: 'Scale not moving' },
+]
+const DAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
+const TIMES = [
+  { id: '07:00', label: 'Morning', sub: 'Before the day starts' },
+  { id: '12:30', label: 'Midday', sub: 'Lunch break' },
+  { id: '17:30', label: 'After work or school', sub: 'Late afternoon' },
+  { id: '20:00', label: 'Evening', sub: 'After dinner' },
+]
 
 const LBS = Array.from({ length: 431 }, (_, i) => i + 70)
 const KGS = Array.from({ length: 196 }, (_, i) => i + 32)
@@ -386,15 +409,16 @@ export default function Onboarding() {
   const nav = useNavigate()
   const [step, setStepRaw] = useState(0)
   const [built, setBuilt] = useState(false)
+  const [committed, setCommitted] = useState(false)
   const doneBuilding = useCallback(() => setBuilt(true), [])
   const [dir, setDir] = useState(1)
   const setStep = (n: number) => {
     setDir(n > step ? 1 : -1)
     setStepRaw(n)
   }
-  const [d, setD] = useState<Draft>({ name: '', sex: null, age: '28', height: '170', weight: '190', goal: '', focus: [], activity: null, pace: 1, habits: [], protect: [], equipment: null })
+  const [d, setD] = useState<Draft>({ name: '', sex: null, age: '28', height: '170', weight: '190', goal: '', focus: [], activity: null, pace: 1, habits: [], protect: [], equipment: null, obstacles: [], days: [1, 3, 5], time: '17:30' })
   const set = (patch: Partial<Draft>) => setD((x) => ({ ...x, ...patch }))
-  const toggle = (k: 'focus' | 'habits' | 'protect', id: string) => set({ [k]: d[k].includes(id) ? d[k].filter((x) => x !== id) : [...d[k], id] } as Partial<Draft>)
+  const toggle = (k: 'focus' | 'habits' | 'protect' | 'obstacles', id: string) => set({ [k]: d[k].includes(id) ? d[k].filter((x) => x !== id) : [...d[k], id] } as Partial<Draft>)
 
   const num = (v: string) => Number(v)
   const profile: Profile | null = useMemo(() => {
@@ -411,6 +435,7 @@ export default function Onboarding() {
       habits: d.habits,
       protect: d.protect,
       equipment: d.equipment,
+      obstacles: d.obstacles,
       createdAt: Date.now(),
     }
   }, [d])
@@ -606,8 +631,29 @@ export default function Onboarding() {
       ),
     },
     {
+      key: 'obstacles',
+      title: 'What usually gets in the way?',
+      sub: 'Everyone has a few. Knowing yours lets the coach and your tips plan around them.',
+      valid: true,
+      body: (
+        <div className={st.chips}>
+          {OBSTACLES.map((f) => (
+            <Chip key={f.id} on={d.obstacles.includes(f.id)} onClick={() => toggle('obstacles', f.id)}>
+              {f.label}
+            </Chip>
+          ))}
+          {customs(d.obstacles, OBSTACLES).map((c) => (
+            <Chip key={c} on onClick={() => toggle('obstacles', c)}>
+              {c}
+            </Chip>
+          ))}
+          <OwnChip placeholder="Like night shifts" onAdd={(v) => !d.obstacles.includes(v) && toggle('obstacles', v)} />
+        </div>
+      ),
+    },
+    {
       key: 'equipment',
-      title: `Last one, ${first}. Where will you train?`,
+      title: 'Where will you train?',
       sub: 'Your starter routines are built around this.',
       valid: !!d.equipment,
       body: (
@@ -618,6 +664,33 @@ export default function Onboarding() {
             </Option>
           ))}
         </div>
+      ),
+    },
+    {
+      key: 'days',
+      title: `Last one, ${first}. When can you work out?`,
+      sub: d.days.length < 2 ? 'Two or more days a week makes the biggest difference.' : `${d.days.length} days a week. Your routines go on these days and reminders come at this time.`,
+      valid: d.days.length > 0,
+      body: (
+        <>
+          <div className={st.days}>
+            {DAY_LETTERS.map((l, k) => {
+              const on = d.days.includes(k)
+              return (
+                <motion.button key={k} type="button" className={cx(st.day, on && st.dayOn)} aria-pressed={on} aria-label={['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][k]} whileTap={{ scale: 0.88 }} onClick={() => set({ days: on ? d.days.filter((x) => x !== k) : [...d.days, k].sort() })}>
+                  {l}
+                </motion.button>
+              )
+            })}
+          </div>
+          <div className={st.options} style={{ marginTop: 18 }}>
+            {TIMES.map((x) => (
+              <Option key={x.id} on={d.time === x.id} onClick={() => set({ time: x.id })} sub={x.sub}>
+                {x.label}
+              </Option>
+            ))}
+          </div>
+        </>
       ),
     },
   ]
@@ -634,18 +707,23 @@ export default function Onboarding() {
     if (!profile) return
     const t = targets(profile, profile.startWeightLbs)
     await saveProfile(profile)
-    await saveSettings({ name: d.name.trim(), heightCm: profile.heightCm, waterGoalMl: t.waterMl, weeklyGoal: 4 })
+    await saveSettings({ name: d.name.trim(), heightCm: profile.heightCm, waterGoalMl: t.waterMl, weeklyGoal: Math.max(1, d.days.length) })
     const existing = await db.weights.where('date').equals(dayKey()).first()
     await db.weights.put({ id: existing?.id ?? uid(), date: dayKey(), lbs: profile.startWeightLbs, at: Date.now() })
     const done = await db.sessions.where('status').equals('done').count()
-    if (done === 0) await replaceRoutines(profile.equipment, profile.focus)
+    if (done === 0) {
+      await replaceRoutines(profile.equipment, profile.focus)
+      await scheduleOn(d.days)
+    }
+    const rem = await loadReminders()
+    await db.kv.put({ key: 'reminders', value: { ...rem, workout: { time: d.time, days: d.days } } })
     nav('/', { replace: true })
   }
 
   const slide = {
-    initial: (dr: number) => ({ x: dr * 70, opacity: 0, filter: 'blur(6px)' }),
-    animate: { x: 0, opacity: 1, filter: 'blur(0px)' },
-    exit: (dr: number) => ({ x: dr * -70, opacity: 0, filter: 'blur(6px)', pointerEvents: 'none' as const }),
+    initial: (dr: number) => ({ x: dr * 70, opacity: 0 }),
+    animate: { x: 0, opacity: 1 },
+    exit: (dr: number) => ({ x: dr * -70, opacity: 0, pointerEvents: 'none' as const }),
   }
 
   const i = step - 1
@@ -670,6 +748,25 @@ export default function Onboarding() {
         </Reveal>
       </div>
     )
+  } else if (i >= steps.length && profile && !committed) {
+    const PROMISE: Record<string, string> = {
+      cravings: 'When a late night craving hits, log it first, then decide',
+      weekends: 'Plan one weekend meal ahead',
+      stress: 'When stressed or bored, drink water and wait ten minutes',
+      time: 'On busy days, do a short workout instead of skipping',
+      motivation: 'Keep going when motivation dips, the habit carries me',
+      portions: 'Start meals with protein and veg',
+      social: 'Stick to my plan even when others eat differently',
+      plateaus: 'Trust the trend when the scale stalls',
+    }
+    const ob = d.obstacles[0]
+    const lines = [
+      'Log what I eat, even on messy days',
+      'Weigh in most mornings',
+      `Train ${d.days.length} day${d.days.length === 1 ? '' : 's'} a week`,
+      ob ? (PROMISE[ob] ?? `Ask the coach when ${ob.toLowerCase()} gets in the way`) : 'Ask the coach when a week goes sideways',
+    ]
+    screen = <Commit name={first} lines={lines} onDone={() => setCommitted(true)} />
   } else if (i >= steps.length && profile && !built) {
     const bt = targets(profile, profile.startWeightLbs)
     const rest = Math.round(bmr(profile, profile.startWeightLbs))

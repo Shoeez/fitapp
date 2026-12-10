@@ -528,3 +528,118 @@
   background: rgba(255, 122, 69, 0.18);
   border: 1px solid rgba(255, 122, 69, 0.4);
 }
+.journal {
+  margin-top: var(--s6);
+}
+.jHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 0;
+  text-align: left;
+  color: var(--text);
+  background: none;
+}
+.jHead b {
+  font-size: 17px;
+  font-weight: 600;
+}
+.jSum {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.jRow {
+  margin-top: 16px;
+}
+.jLabel {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 8px;
+  font-size: 14px;
+  color: var(--text-2);
+}
+.jHave {
+  font-style: normal;
+  font-size: 12.5px;
+  opacity: 0.8;
+}
+.jOpts {
+  display: flex;
+  gap: 6px;
+}
+.jOpt {
+  flex: 1;
+  height: 38px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.06);
+  transition: background 0.15s, color 0.15s, transform 0.1s;
+}
+.jOpt:active {
+  transform: scale(0.94);
+}
+.jWide {
+  font-size: 13px;
+}
+.jOn {
+  color: #0b0b0c;
+  background: var(--accent);
+}
+.jSteps {
+  display: flex;
+  gap: 8px;
+}
+.jSteps input {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  padding: 0 14px;
+  border: 0;
+  outline: 0;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.06);
+}
+.jSteps button {
+  flex: none;
+  padding: 0 18px;
+  border-radius: 12px;
+  font-weight: 600;
+  color: #0b0b0c;
+  background: #fff;
+}
+.jSteps button:disabled {
+  opacity: 0.35;
+}
+.jDone {
+  width: 100%;
+  margin-top: 16px;
+  height: 44px;
+  border-radius: 999px;
+  font-weight: 600;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.08);
+}
+.freeze {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  color: #8fd8ff;
+  background: rgba(143, 216, 255, 0.12);
+}

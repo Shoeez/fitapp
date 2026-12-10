@@ -98,3 +98,20 @@ export const seedIfEmpty = async () => {
     await db.kv.put({ key: 'seeded', value: true })
   })
 }
+
+// put the routines on the days picked in onboarding, strength first then cardio
+export const scheduleOn = async (days: number[]) => {
+  if (!days.length) return
+  const all = await db.routines.orderBy('order').toArray()
+  const lift = all.filter((r) => !/cardio|mobility/i.test(r.name))
+  const cardio = all.filter((r) => /cardio/i.test(r.name))
+  const order = [...lift, ...cardio]
+  if (!order.length) return
+  // A, B, cardio, A, B, cardio... over the picked days
+  const pick = new Map(order.map((r) => [r.id, [] as number[]]))
+  const seq = days.length <= lift.length ? lift : order
+  days.forEach((day, k) => pick.get(seq[k % seq.length].id)!.push(day))
+  await db.transaction('rw', db.routines, async () => {
+    for (const r of order) await db.routines.update(r.id, { days: pick.get(r.id)!, updatedAt: Date.now() })
+  })
+}

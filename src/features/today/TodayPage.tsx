@@ -3,7 +3,8 @@ import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { motion } from 'motion/react'
-import { ChevronRight, Share, X, MessageCircle, Flame } from 'lucide-react'
+import { ChevronRight, Share, X, MessageCircle, Flame, Snowflake } from 'lucide-react'
+import { streakOf } from '../../lib/streak'
 import { db } from '../../db/db'
 import { getActiveSession, startSession } from '../../db/sessions'
 import type { FoodEntry, Routine } from '../../db/types'
@@ -14,6 +15,8 @@ import { sessionDuration, sessionsByDay, fmtNumber } from '../../lib/stats'
 import { saveSettings, useSettings } from '../../lib/settings'
 import { saveProfile, totals, useTargets } from '../../lib/profile'
 import DailyChecklist from './DailyChecklist'
+import Journal from './Journal'
+import { stepsKcal, useJournal } from '../../lib/journal'
 import { workoutKcal } from '../../lib/plan'
 import { isIOS, isStandalone } from '../../lib/platform'
 import { weightTrend } from '../../lib/trend'
@@ -127,6 +130,7 @@ export default function TodayPage() {
   }, [])
   // reminders prompt state, read before any early return
   const remState = useLiveQuery(async () => ({ on: (await loadReminders()).on, asked: !!(await db.kv.get('remAsked')) }), [])
+  const journal = useJournal()
   const checkinAt = useLiveQuery(async () => ((await db.kv.get('checkinAt'))?.value as number | undefined) ?? 0, [])
 
   const byDay = useMemo(() => sessionsByDay(sessions ?? []), [sessions])
@@ -143,7 +147,8 @@ export default function TodayPage() {
   const tot = totals(foodBy.get(sel) ?? [])
   const ml = weekWater?.find((w) => w.date === sel)?.ml ?? 0
   const done = byDay.get(sel) ?? []
-  const burned = workoutKcal(done.reduce((n, s) => n + sessionDuration(s), 0) / 60, weight)
+  const stepsToday = journal?.[sel]?.steps ?? 0
+  const burned = workoutKcal(done.reduce((n, s) => n + sessionDuration(s), 0) / 60, weight) + stepsKcal(stepsToday, weight)
   const left = Math.round(t.kcal - tot.kcal)
 
   // same smoothed trend as Report, last 60 days
@@ -156,8 +161,7 @@ export default function TodayPage() {
 
   // any log counts, today doesn't break it until the day is over
   const days = new Set((logged ?? []).map((f) => f.date))
-  let streak = 0
-  for (let i = days.has(today) ? 0 : 1; days.has(dayKey(addDays(new Date(), -i))); i++) streak++
+  const { n: streak, frozen } = streakOf(days)
 
   // weekly check-in once the plan is a week old
   const weekAgo = addDays(new Date(), -7).getTime()
@@ -214,6 +218,11 @@ export default function TodayPage() {
           {streak >= 2 && (
             <div className={st.streak}>
               <Flame size={14} /> {streak} days logged in a row
+              {frozen > 0 && (
+                <span className={st.freeze} title="A missed day was covered">
+                  <Snowflake size={12} /> {frozen} saved
+                </span>
+              )}
             </div>
           )}
         </div>
@@ -276,6 +285,8 @@ export default function TodayPage() {
           </div>
         ))}
       </Reveal>
+
+      {isToday && <Journal date={today} />}
 
       {isToday && (
         <DailyChecklist
