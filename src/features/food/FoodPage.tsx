@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { AnimatePresence, motion } from 'motion/react'
-import { CalendarDays, ScanBarcode, ChevronLeft, ChevronRight, CopyPlus, Plus, Trash2 } from 'lucide-react'
+import { Bookmark, CalendarDays, ScanBarcode, ChevronLeft, ChevronRight, CopyPlus, Plus, Trash2 } from 'lucide-react'
 import { db, uid } from '../../db/db'
 import type { FoodEntry, MealType } from '../../db/types'
 import { Button, IconButton, Page, Sheet, Stepper, cx, ui } from '../../components/ui'
@@ -14,6 +14,8 @@ import { useSettings } from '../../lib/settings'
 import AddFoodSheet, { MEALS } from './AddFoodSheet'
 import QuickLog from './QuickLog'
 import WaterSheet from './WaterSheet'
+import FastCard from './FastCard'
+import { saveMeal } from '../../lib/meals'
 import st from './Food.module.css'
 
 type DayState = 'ok' | 'over' | 'partial' | 'none' | 'future'
@@ -35,6 +37,7 @@ export default function FoodPage() {
   const [searchQ, setSearchQ] = useState('')
   const [scanTop, setScanTop] = useState(false)
   const [waterOpen, setWaterOpen] = useState(false)
+  const [savedNote, setSavedNote] = useState('')
   const { t } = useTargets()
   const settings = useSettings()
   const entries = useDayFood(date)
@@ -335,6 +338,12 @@ export default function FoodPage() {
         </div>
       </Reveal>
 
+      {isToday && (
+        <Reveal i={3}>
+          <FastCard />
+        </Reveal>
+      )}
+
       {MEALS.map((meal) => {
         const list = (entries ?? []).filter((e) => e.meal === meal.id)
         const kc = Math.round(totals(list).kcal)
@@ -345,7 +354,25 @@ export default function FoodPage() {
           <section key={meal.id} className={st.meal}>
             <div className={st.mealHead}>
               <h2>{meal.label}</h2>
-              <span className={cx(ui.muted, 'num')}>{kc ? `${fmtNumber(kc)} kcal` : ''}</span>
+              <span className={st.mealRight}>
+                <span className={cx(ui.muted, 'num')}>{kc ? `${fmtNumber(kc)} kcal` : ''}</span>
+                {list.length > 1 && (
+                  <button
+                    type="button"
+                    className={st.saveMeal}
+                    aria-label={`Save ${meal.label.toLowerCase()} as a meal`}
+                    onClick={async () => {
+                      const name = prompt('Name this meal', list.slice(0, 2).map((e) => e.name).join(' + '))
+                      if (!name?.trim()) return
+                      await saveMeal(name.trim(), list)
+                      setSavedNote(`Saved “${name.trim()}”. Find it under Meals when you add food.`)
+                      setTimeout(() => setSavedNote(''), 3500)
+                    }}
+                  >
+                    <Bookmark size={15} />
+                  </button>
+                )}
+              </span>
             </div>
             <div className={cx(ui.card, st.mealCard)}>
               <AnimatePresence initial={false}>
@@ -399,6 +426,7 @@ export default function FoodPage() {
         )
       })}
 
+      {savedNote && <div className={ui.toast} role="status">{savedNote}</div>}
       <WaterSheet open={waterOpen} onClose={() => setWaterOpen(false)} date={date} current={ml} />
       <AddFoodSheet open={adding !== false} onClose={() => { setAdding(false); setSearchQ(''); setScanTop(false) }} date={date} meal={adding || undefined} query={searchQ} scan={scanTop} />
 

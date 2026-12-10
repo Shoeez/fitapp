@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronLeft, Globe, ScanBarcode, Search } from 'lucide-react'
+import { ChevronLeft, Globe, ScanBarcode, Search, X } from 'lucide-react'
 import { FOODS, type Food } from '../../data/foods'
 import type { MealType } from '../../db/types'
 import { Button, Chips, IconButton, Sheet, Stepper, cx, ui } from '../../components/ui'
@@ -7,6 +7,7 @@ import { addFood, recentFoods } from '../../lib/profile'
 import { searchOpenFoodFacts } from '../../lib/off'
 import { lookupBarcode } from '../../lib/barcode'
 import Scanner from '../../components/Scanner'
+import { loadMeals, logMeal, mealKcal, removeMeal, type SavedMeal } from '../../lib/meals'
 import listSt from '../../components/ExerciseList.module.css'
 import st from './Food.module.css'
 
@@ -22,7 +23,7 @@ const mealForNow = (): MealType => {
   return h < 11 ? 'breakfast' : h < 16 ? 'lunch' : h < 21 ? 'dinner' : 'snack'
 }
 
-type Mode = 'search' | 'recent' | 'custom'
+type Mode = 'search' | 'recent' | 'meals' | 'custom'
 
 export default function AddFoodSheet({ open, onClose, date, meal: initialMeal, query = '', scan: scanFirst = false }: { open: boolean; onClose: () => void; date: string; meal?: MealType; query?: string; scan?: boolean }) {
   const [meal, setMeal] = useState<MealType>(initialMeal ?? mealForNow())
@@ -36,6 +37,7 @@ export default function AddFoodSheet({ open, onClose, date, meal: initialMeal, q
   const [custom, setCustom] = useState({ name: '', kcal: '', protein: '', carbs: '', fat: '' })
   const abort = useRef<AbortController | null>(null)
   const [scan, setScan] = useState(false)
+  const [meals, setMeals] = useState<SavedMeal[]>([])
   const [scanMsg, setScanMsg] = useState('')
 
   useEffect(() => {
@@ -49,6 +51,7 @@ export default function AddFoodSheet({ open, onClose, date, meal: initialMeal, q
     setCustom({ name: '', kcal: '', protein: '', carbs: '', fat: '' })
     setScanMsg('')
     setScan(scanFirst)
+    loadMeals().then(setMeals)
     recentFoods().then((r) => setRecent(r.map((f) => ({ name: f.name, serving: f.serving, kcal: f.kcal, protein: f.protein, carbs: f.carbs, fat: f.fat, group: 'Recent' }))))
   }, [open, initialMeal, query, scanFirst])
 
@@ -173,6 +176,7 @@ export default function AddFoodSheet({ open, onClose, date, meal: initialMeal, q
               items={[
                 { id: 'search', label: 'Search' },
                 { id: 'recent', label: 'Recent' },
+                { id: 'meals', label: 'Meals' },
                 { id: 'custom', label: 'Quick add' },
               ]}
               value={mode}
@@ -224,6 +228,25 @@ export default function AddFoodSheet({ open, onClose, date, meal: initialMeal, q
               )}
             </>
           )}
+          {mode === 'meals' &&
+            (meals.length ? (
+              <div className={st.foodList}>
+                {meals.map((m) => (
+                  <div key={m.id} className={st.foodRow}>
+                    <button type="button" style={{ minWidth: 0, flex: 1, textAlign: 'left', background: 'none', color: 'inherit' }} onClick={async () => { await logMeal(m, date, meal); onClose() }}>
+                      <div className={ui.rowTitle}>{m.name}</div>
+                      <div className={ui.rowSub}>{m.items.map((x) => x.name).join(', ')}</div>
+                    </button>
+                    <div className={cx(st.foodKcal, 'num')}>{mealKcal(m)}</div>
+                    <button type="button" className={st.saveMeal} aria-label={`Delete ${m.name}`} onClick={async () => { await removeMeal(m.id); setMeals(await loadMeals()) }}>
+                      <X size={14} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className={ui.muted} style={{ textAlign: 'center', padding: 24 }}>Meals you eat often can be saved with the bookmark next to a meal on the Food page, then added here in one tap.</p>
+            ))}
           {mode === 'recent' && (recent.length ? rows(recent) : <p className={ui.muted} style={{ textAlign: 'center', padding: 24 }}>Foods you log show up here for one-tap re-logging.</p>)}
           {mode === 'custom' && (
             <form

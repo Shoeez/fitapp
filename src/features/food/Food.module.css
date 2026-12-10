@@ -574,3 +574,17 @@
   color: var(--water);
   background: var(--water-soft);
 }
+.mealRight {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.saveMeal {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--text-2);
+  background: rgba(255, 255, 255, 0.06);
+}

@@ -124,6 +124,8 @@ export default function TodayPage() {
     const rows = await db.food.where('date').aboveOrEqual(from).toArray()
     return rows
   }, [])
+  // reminders prompt state, read before any early return
+  const remState = useLiveQuery(async () => ({ on: (await loadReminders()).on, asked: !!(await db.kv.get('remAsked')) }), [])
   const checkinAt = useLiveQuery(async () => ((await db.kv.get('checkinAt'))?.value as number | undefined) ?? 0, [])
 
   const byDay = useMemo(() => sessionsByDay(sessions ?? []), [sessions])
@@ -178,7 +180,6 @@ export default function TodayPage() {
             ? `The trend went up. You averaged about ${fmtNumber(avgKcal - t.kcal)} over target, so that is the first thing to tighten.`
             : 'The trend went up even though intake looks on target. Water and salt can do that, give it another week.'
   // ask once for reminders, only where the phone can show them
-  const remState = useLiveQuery(async () => ({ on: (await loadReminders()).on, asked: !!(await db.kv.get('remAsked')) }), [])
   const remAsk = !!remState && !remState.on && !remState.asked && pushSupported() && !needsInstall() && typeof Notification !== 'undefined' && Notification.permission !== 'denied'
   const doneCheckin = () => db.kv.put({ key: 'checkinAt', value: Date.now() })
 

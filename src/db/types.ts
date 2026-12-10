@@ -120,6 +120,8 @@ export interface Profile {
   equipment: Equipment
   // what they want to keep while losing, like skin or muscle, plus anything typed in
   protect?: string[]
+  // daily burn measured from logs and trend, replaces the formula once chosen
+  tdeeOverride?: number
   createdAt: number
 }
 

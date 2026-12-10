@@ -32,7 +32,7 @@ export interface Targets {
 }
 
 export const targets = (p: Profile, weightLbs: number): Targets => {
-  const tdee = bmr(p, weightLbs) * p.activity
+  const tdee = p.tdeeOverride ?? bmr(p, weightLbs) * p.activity
   const losing = weightLbs > p.goalWeightLbs
   const want = losing ? tdee - p.paceLbs * 500 : tdee
   // never plan below a safe minimum
