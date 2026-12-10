@@ -75,3 +75,22 @@ export const checkMilestones = async () => {
     running = false
   }
 }
+
+// short label for a stored milestone id, daily ones are left out
+export const trophyOf = (id: string): { title: string; icon: Moment['icon']; order: number } | null => {
+  const [k, v] = id.split(/-(.+)/)
+  const n = Number(v)
+  if (k === 'streak') return { title: `${n} day streak`, icon: 'flame', order: 100 + n }
+  if (k === 'workouts') return { title: n === 1 ? 'First workout' : `${n} workouts`, icon: 'dumbbell', order: 200 + n }
+  if (k === 'weighins') return { title: `${n} weigh-ins`, icon: 'scale', order: 300 + n }
+  if (k === 'lost') return { title: `${n} lbs down`, icon: 'trophy', order: 400 + n }
+  if (id === 'half-way') return { title: 'Halfway there', icon: 'star', order: 900 }
+  if (id === 'goal') return { title: 'Goal reached', icon: 'trophy', order: 1000 }
+  return null
+}
+
+// the next few to aim for, so the shelf never looks finished
+export const nextTrophies = (have: Set<string>) =>
+  [...STREAKS.map((n) => `streak-${n}`), ...WORKOUTS.map((n) => `workouts-${n}`), ...[5, 10, 15, 20, 30, 40, 50].map((n) => `lost-${n}`)]
+    .filter((id) => !have.has(id))
+    .reduce<string[]>((acc, id) => (acc.some((x) => x.split('-')[0] === id.split('-')[0]) ? acc : [...acc, id]), [])
