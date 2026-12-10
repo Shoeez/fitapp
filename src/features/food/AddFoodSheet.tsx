@@ -24,7 +24,7 @@ const mealForNow = (): MealType => {
 
 type Mode = 'search' | 'recent' | 'custom'
 
-export default function AddFoodSheet({ open, onClose, date, meal: initialMeal, query = '' }: { open: boolean; onClose: () => void; date: string; meal?: MealType; query?: string }) {
+export default function AddFoodSheet({ open, onClose, date, meal: initialMeal, query = '', scan: scanFirst = false }: { open: boolean; onClose: () => void; date: string; meal?: MealType; query?: string; scan?: boolean }) {
   const [meal, setMeal] = useState<MealType>(initialMeal ?? mealForNow())
   const [mode, setMode] = useState<Mode>('search')
   const [q, setQ] = useState('')
@@ -48,8 +48,9 @@ export default function AddFoodSheet({ open, onClose, date, meal: initialMeal, q
     setOnlineState('idle')
     setCustom({ name: '', kcal: '', protein: '', carbs: '', fat: '' })
     setScanMsg('')
+    setScan(scanFirst)
     recentFoods().then((r) => setRecent(r.map((f) => ({ name: f.name, serving: f.serving, kcal: f.kcal, protein: f.protein, carbs: f.carbs, fat: f.fat, group: 'Recent' }))))
-  }, [open, initialMeal, query])
+  }, [open, initialMeal, query, scanFirst])
 
   const local = useMemo(() => {
     const n = q.trim().toLowerCase()

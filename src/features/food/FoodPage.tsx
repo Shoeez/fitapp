@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { AnimatePresence, motion } from 'motion/react'
-import { CalendarDays, ChevronLeft, ChevronRight, CopyPlus, Minus, Plus, Trash2 } from 'lucide-react'
+import { CalendarDays, ScanBarcode, ChevronLeft, ChevronRight, CopyPlus, Minus, Plus, Trash2 } from 'lucide-react'
 import { db, uid } from '../../db/db'
 import type { FoodEntry, MealType } from '../../db/types'
 import { Button, IconButton, Page, Sheet, Stepper, cx, ui } from '../../components/ui'
@@ -32,6 +32,7 @@ export default function FoodPage() {
   const [editing, setEditing] = useState<FoodEntry | null>(null)
   const [editServings, setEditServings] = useState(1)
   const [searchQ, setSearchQ] = useState('')
+  const [scanTop, setScanTop] = useState(false)
   const { t } = useTargets()
   const settings = useSettings()
   const entries = useDayFood(date)
@@ -129,17 +130,32 @@ export default function FoodPage() {
         <IconButton plain aria-label="Next week" onClick={() => go(1)} disabled={weekOff === 0}>
           <ChevronRight size={22} />
         </IconButton>
-        <IconButton
-          aria-label="Today"
-          className={st.calBtn}
-          onClick={() => {
-            setDir(weekOff < 0 ? 1 : 0)
-            setWeekOff(0)
-            setDate(todayKey)
-          }}
-        >
-          <CalendarDays size={18} />
-        </IconButton>
+        <div className={st.topBtns}>
+          <button type="button" className={st.topBtn} aria-label="Scan a barcode" onClick={() => {
+            setScanTop(true)
+            setAdding(null)
+          }}>
+            <ScanBarcode size={18} />
+          </button>
+          {/* the native date picker sits on top of the icon so a tap opens it */}
+          <label className={st.topBtn} aria-label="Pick a date">
+            <CalendarDays size={18} />
+            <input
+              type="date"
+              className={st.dateInput}
+              max={todayKey}
+              value={date}
+              onChange={(e) => {
+                const v = e.target.value
+                if (!v || v > todayKey) return
+                const off = Math.round((startOfWeek(new Date(v + 'T12:00')).getTime() - startOfWeek().getTime()) / (7 * DAY))
+                setDir(off < weekOff ? -1 : 1)
+                setWeekOff(off)
+                setDate(v)
+              }}
+            />
+          </label>
+        </div>
       </div>
 
       <div className={st.daysWrap}>
@@ -217,32 +233,43 @@ export default function FoodPage() {
             </span>
           </div>
           <div className={st.chart}>
-            <div className={st.targetLine} style={{ bottom: `calc(22px + (100% - 22px) * ${target / chartMax})` }} />
+            <div className={st.targetLine} style={{ bottom: `calc(24px + (100% - 42px) * ${target / chartMax})` }}>
+              <span>goal</span>
+            </div>
             {weekVals.map((x, i) => {
               const state = stateOf(x.k)
+              const on = x.k === date
+              // the part above target sits on top in orange
+              const overPart = x.v > target ? (x.v - target) / x.v : 0
               return (
-                <button key={x.k} type="button" className={st.col} onClick={() => state !== 'future' && setDate(x.k)} disabled={state === 'future'}>
+                <button key={x.k} type="button" className={st.col} onClick={() => state !== 'future' && setDate(x.k)} disabled={state === 'future'} aria-label={`${fmtDate(x.d, { weekday: 'long' })}, ${fmtNumber(Math.round(x.v))} kcal`}>
                   <div className={st.barTrack}>
-                    <motion.div
-                      className={st.bar}
-                      data-state={state}
-                      data-on={x.k === date || undefined}
-                      initial={{ scaleY: 0 }}
-                      animate={{ scaleY: state === 'future' ? 1 : x.v / chartMax }}
-                      transition={{ type: 'spring', stiffness: 160, damping: 20, delay: 0.1 + i * 0.04 }}
-                    />
+                    {on && x.v > 0 && (
+                      <motion.span className={cx(st.barVal, 'num')} style={{ bottom: `calc(${(x.v / chartMax) * 100}% + 6px)` }} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}>
+                        {fmtNumber(Math.round(x.v))}
+                      </motion.span>
+                    )}
+                    {x.v > 0 ? (
+                      <motion.div
+                        className={st.bar}
+                        data-on={on || undefined}
+                        data-today={x.k === todayKey || undefined}
+                        initial={{ scaleY: 0 }}
+                        animate={{ scaleY: x.v / chartMax }}
+                        transition={{ type: 'spring', stiffness: 160, damping: 20, delay: 0.1 + i * 0.04 }}
+                      >
+                        {overPart > 0 && <span className={st.barOver} style={{ height: `${overPart * 100}%` }} />}
+                      </motion.div>
+                    ) : (
+                      <span className={st.barEmpty} data-future={state === 'future' || undefined} />
+                    )}
                   </div>
-                  <span className={st.colLabel} data-on={x.k === date || undefined}>
-                    {fmtDate(x.d, { weekday: 'short' })}
+                  <span className={st.colLabel} data-on={on || undefined}>
+                    {fmtDate(x.d, { weekday: 'narrow' })}
                   </span>
                 </button>
               )
             })}
-          </div>
-          <div className={st.legend}>
-            <span><i data-s="ok" /> On target</span>
-            <span><i data-s="partial" /> Under</span>
-            <span><i data-s="over" /> Over</span>
           </div>
         </div>
       </Reveal>
@@ -374,7 +401,7 @@ export default function FoodPage() {
         )
       })}
 
-      <AddFoodSheet open={adding !== false} onClose={() => { setAdding(false); setSearchQ('') }} date={date} meal={adding || undefined} query={searchQ} />
+      <AddFoodSheet open={adding !== false} onClose={() => { setAdding(false); setSearchQ(''); setScanTop(false) }} date={date} meal={adding || undefined} query={searchQ} scan={scanTop} />
 
       <Sheet open={!!editing} onClose={() => setEditing(null)} title={editing?.name}>
         {editing && (

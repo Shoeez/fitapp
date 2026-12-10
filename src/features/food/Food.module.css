@@ -12,8 +12,35 @@
   min-width: 0;
   white-space: nowrap;
 }
-.calBtn {
+.topBtns {
+  display: flex;
+  gap: 8px;
   margin-left: auto;
+}
+.topBtn {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  cursor: pointer;
+}
+.topBtn:active {
+  transform: scale(0.92);
+}
+.dateInput {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
 }
 .daysWrap {
   overflow: hidden;
@@ -153,19 +180,30 @@
   position: relative;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 8px;
-  height: 150px;
+  gap: 10px;
+  height: 170px;
   margin-top: var(--s5);
+  padding-top: 18px;
 }
 .targetLine {
   position: absolute;
   left: 0;
   right: 0;
-  border-top: 1.5px dashed rgba(255, 255, 255, 0.45);
+  border-top: 1px dashed rgba(255, 255, 255, 0.28);
   pointer-events: none;
   z-index: 1;
 }
+.targetLine span {
+  position: absolute;
+  right: 0;
+  top: -17px;
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
 .col {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -176,68 +214,62 @@
   position: relative;
   flex: 1;
   width: 100%;
-  max-width: 26px;
+  max-width: 30px;
 }
 .bar {
   position: absolute;
   inset: 0;
-  border-radius: 9px;
+  border-radius: 10px;
+  overflow: hidden;
   transform-origin: bottom;
-  background: rgba(255, 255, 255, 0.1);
+  background: linear-gradient(to top, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.22));
+  transition: background 0.2s;
 }
-.bar[data-state='ok'] {
-  background: linear-gradient(to top, color-mix(in srgb, var(--food) 50%, transparent), var(--food));
-}
-.bar[data-state='over'] {
-  background: linear-gradient(to top, color-mix(in srgb, var(--pink) 45%, transparent), var(--pink));
-}
-.bar[data-state='partial'] {
-  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--food) 55%, transparent) 0 3px, color-mix(in srgb, var(--food) 15%, transparent) 3px 7px);
-}
-.bar[data-state='future'] {
-  background: transparent;
-  border: 1.5px dashed rgba(255, 255, 255, 0.16);
+.bar[data-today] {
+  background: linear-gradient(to top, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.16));
 }
 .bar[data-on] {
-  box-shadow: 0 0 0 2px #fff;
+  background: linear-gradient(to top, rgba(255, 255, 255, 0.55), #fff);
+}
+.barOver {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  background: linear-gradient(to top, rgba(255, 122, 69, 0.75), #ff9a6b);
+}
+.barEmpty {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+}
+.barEmpty[data-future] {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.barVal {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--text);
 }
 .colLabel {
-  margin-top: 6px;
+  margin-top: 8px;
   line-height: 16px;
-  font-size: 11px;
+  font-size: 11.5px;
   color: var(--text-3);
-}
-.col {
-  position: relative;
 }
 .colLabel[data-on] {
   color: var(--text);
   font-weight: 600;
-}
-.legend {
-  display: flex;
-  gap: var(--s4);
-  margin-top: var(--s3);
-  font-size: 11px;
-  color: var(--text-3);
-}
-.legend span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.legend i {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--food);
-}
-.legend i[data-s='partial'] {
-  background: repeating-linear-gradient(135deg, var(--food) 0 2px, transparent 2px 4px);
-  border: 1px solid var(--food);
-}
-.legend i[data-s='over'] {
-  background: var(--pink);
 }
 .macroCard {
   margin-top: 12px;
