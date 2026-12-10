@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { Check, ChevronDown, Disc3, Flame, Info, Minus, MoreHorizontal, Plus, Trash2, Trophy } from 'lucide-react'
+import { Check, ChevronDown, Disc3, Flame, Info, Minus, MoreHorizontal, Play, Plus, Square, Trash2, Trophy } from 'lucide-react'
 import PlateSheet, { warmupsFor } from './PlateSheet'
 import { db } from '../../db/db'
 import { getExercise, imageUrl } from '../../db/exercises'
@@ -51,6 +51,15 @@ export default function WorkoutPage() {
   const [draft, setDraft] = useState<Record<string, string>>({})
   const now = useNow(500)
   const beeped = useRef<number | null>(null)
+  // countdown for timed sets like planks
+  const [timer, setTimer] = useState<{ ei: number; si: number; secs: number; end: number } | null>(null)
+  const timerDone = useRef<(t: { ei: number; si: number; secs: number }) => void>(() => {})
+  useEffect(() => {
+    if (!timer || now < timer.end) return
+    setTimer(null)
+    beep()
+    timerDone.current(timer)
+  }, [now, timer])
 
   useEffect(() => {
     getActiveSession().then((s) => setSession(s ?? null))
@@ -114,6 +123,12 @@ export default function WorkoutPage() {
       i !== ei ? ex : { ...ex, sets: ex.sets.map((x, j) => (j === si ? { ...x, ...patch } : x)) },
     )
     commit({ ...session, exercises })
+  }
+
+  timerDone.current = (t) => {
+    if (!session.exercises[t.ei]?.sets[t.si] || session.exercises[t.ei].sets[t.si].done) return
+    const el = document.querySelector(`[data-timer="${t.ei}-${t.si}"]`)
+    toggleDone(t.ei, t.si, { reps: t.secs }, el ?? undefined)
   }
 
   const toggleDone = (ei: number, si: number, patch: Partial<SetLog> = {}, el?: Element) => {
@@ -284,6 +299,7 @@ export default function WorkoutPage() {
                 <span className={st.th}>Last</span>
                 {kind === 'reps' && <span className={st.th}>lbs</span>}
                 <span className={st.th}>{valLabel}</span>
+                {kind === 'time' && <span className={st.th} />}
                 <span className={st.th} />
                 {ex.sets.map((set, si) => {
                   const kW = `${ei}-${si}-w`
@@ -292,6 +308,9 @@ export default function WorkoutPage() {
                   const wi = set.warmup ? -1 : ex.sets.slice(0, si).filter((x) => !x.warmup).length
                   const last = wi >= 0 ? p?.[wi] : undefined
                   const g = set.done || wi < 0 ? {} : sug(wi)
+                  const running = timer?.ei === ei && timer.si === si
+                  const left = running ? Math.max(0, Math.ceil((timer.end - now) / 1000)) : 0
+                  const secsFor = () => parseNum(draft[kR] ?? '') || set.reps || last?.reps || lo || 30
                   return (
                     <div key={si} className={st.tr} data-done={set.done || undefined} data-warm={set.warmup || undefined}>
                       <span className={st.setNum}>
@@ -323,11 +342,16 @@ export default function WorkoutPage() {
                           onFocus={(ev) => ev.target.select()}
                         />
                       )}
+                      {running ? (
+                        <motion.span className={cx(st.cell, st.countdown, 'num')} role="timer" aria-label={`${left} seconds left`} animate={left <= 3 ? { scale: [1, 1.12, 1] } : { scale: 1 }} transition={{ duration: 0.3 }} key={left <= 3 ? left : 'run'}>
+                          {left}
+                        </motion.span>
+                      ) : (
                       <input
                         className={cx(st.cell, 'num')}
                         inputMode="numeric"
                         aria-label={`Set ${si + 1} ${valLabel.toLowerCase()}`}
-                        placeholder={g.reps ? String(g.reps) : '0'}
+                        placeholder={g.reps ? String(g.reps) : kind === 'time' && lo ? String(lo) : '0'}
                         value={draft[kR] ?? (set.reps ?? '').toString()}
                         onChange={(ev) => setDraft((d) => ({ ...d, [kR]: ev.target.value }))}
                         onBlur={(ev) => {
@@ -336,7 +360,29 @@ export default function WorkoutPage() {
                         }}
                         onFocus={(ev) => ev.target.select()}
                       />
+                      )}
+                      {kind === 'time' && (
+                        <button
+                          type="button"
+                          className={st.playBtn}
+                          data-on={running || undefined}
+                          disabled={set.done}
+                          aria-label={running ? `Stop timer for set ${si + 1}` : `Start ${secsFor()} second timer for set ${si + 1}`}
+                          onPointerDown={(ev) => ev.preventDefault()}
+                          onClick={() => {
+                            unlockAudio()
+                            haptic()
+                            if (running) return setTimer(null)
+                            const secs = secsFor()
+                            setDraft(({ [kR]: _, ...rest }) => rest)
+                            setTimer({ ei, si, secs, end: Date.now() + secs * 1000 })
+                          }}
+                        >
+                          {running ? <Square size={14} fill="currentColor" /> : <Play size={15} fill="currentColor" />}
+                        </button>
+                      )}
                       <motion.button
+                        data-timer={`${ei}-${si}`}
                         type="button"
                         className={st.doneBtn}
                         whileTap={{ scale: 0.8 }}
@@ -354,6 +400,7 @@ export default function WorkoutPage() {
                           if (!set.done) {
                             if (kind === 'reps' && patch.weight === undefined && set.weight == null && g.weight) patch.weight = g.weight
                             if (patch.reps === undefined && set.reps == null && g.reps) patch.reps = g.reps
+                            if (kind === 'time' && patch.reps === undefined && set.reps == null && lo) patch.reps = lo
                           }
                           setDraft(({ [kW]: _a, [kR]: _b, ...rest }) => rest)
                           ;(document.activeElement as HTMLElement | null)?.blur?.()
