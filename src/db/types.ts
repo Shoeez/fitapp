@@ -123,6 +123,8 @@ export interface Profile {
   protect?: string[]
   // daily burn measured from logs and trend, replaces the formula once chosen
   tdeeOverride?: number
+  // what usually gets in the way, picked in onboarding
+  obstacles?: string[]
   createdAt: number
 }
 

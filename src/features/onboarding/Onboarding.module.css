@@ -807,3 +807,133 @@
     transform: rotate(360deg);
   }
 }
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+.day {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--text-2);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.dayOn {
+  color: #0b0b0c;
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 6px 20px rgba(255, 122, 69, 0.35);
+}
+.commit {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - 120px);
+  padding-top: 24px;
+}
+.commitTitle {
+  margin: 0 0 8px;
+  font-size: 32px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.commitSub {
+  margin: 0 0 24px;
+  color: var(--text-2);
+  font-size: 16px;
+}
+.commitList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.commitList li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 16px;
+  line-height: 1.35;
+}
+.commitDot {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: transparent;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+.commitDot[data-on] {
+  color: #fff;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.holdWrap {
+  margin-top: auto;
+  padding: 32px 0 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.hold {
+  position: relative;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  background: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.holdRing {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.holdTrack {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.1);
+  stroke-width: 8;
+}
+.holdFill {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+.hold[data-done] .holdFill {
+  stroke: #34d17a;
+}
+.holdCore {
+  position: absolute;
+  inset: 16px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  font-weight: 650;
+  color: #fff;
+  background: radial-gradient(circle at 35% 30%, #ffb38a, #ff7a45 60%, #c94a1c);
+  box-shadow: 0 10px 40px rgba(255, 122, 69, 0.45);
+}
+.hold[data-done] .holdCore {
+  background: radial-gradient(circle at 35% 30%, #7bf0ae, #34d17a 60%, #1f9a55);
+  box-shadow: 0 10px 40px rgba(52, 209, 122, 0.5);
+}
+.holdHint {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-2);
+}

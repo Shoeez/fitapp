@@ -92,8 +92,11 @@
   position: fixed;
   z-index: 150;
   top: calc(env(safe-area-inset-top) + 10px);
-  left: 50%;
-  translate: -50% 0;
+  left: 16px;
+  right: 16px;
+  width: fit-content;
+  max-width: 420px;
+  margin: 0 auto;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -204,4 +207,28 @@
   font-weight: 600;
   color: #fff;
   background: rgba(255, 255, 255, 0.1);
+}
+.ringBox {
+  position: relative;
+  width: 168px;
+  height: 168px;
+  margin: 0 auto 18px;
+}
+.ringBox .ring {
+  margin: 0;
+}
+.ringBox .halo {
+  top: 0;
+  left: 0;
+  margin: 0;
+}
+.ray {
+  stroke: #34d17a;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.tipGlow {
+  fill: #fff;
+  opacity: 0.35;
+  filter: blur(3px);
 }

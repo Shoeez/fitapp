@@ -512,27 +512,15 @@ export default function WorkoutPage() {
               celebrate({
                 check: true,
                 title: 'Workout complete',
-                share: {
-                  kicker: new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }),
-                  title: session.name,
-                  big: fmtNumber(sessionVolume(session)),
-                  bigUnit: 'lbs',
-                  stats: [
-                    { label: 'minutes', value: String(mins) },
-                    { label: 'sets', value: String(done) },
-                    { label: 'exercises', value: String(session.exercises.filter((x) => x.sets.some((y) => y.done)).length) },
-                    { label: prs === 1 ? 'new best' : 'new bests', value: String(prs) },
-                  ],
-                  foot: 'Lifted today',
-                },
                 sub: prs ? `${prs} new best${prs > 1 ? 's' : ''} today. You are getting stronger.` : 'That is one more in the bank. Your muscle thanks you.',
                 stats: [
                   { label: 'minutes', value: String(mins) },
                   { label: 'sets', value: String(done) },
                   { label: 'lbs lifted', value: fmtNumber(sessionVolume(session)) },
                 ],
+                // load the summary once the moment is closed, so the ring animates smoothly
+                onClose: () => nav(`/progress/session/${session.id}`, { replace: true }),
               })
-              nav(`/progress/session/${session.id}`, { replace: true })
             }}
           >
             Save workout

@@ -23,9 +23,9 @@ export function Page({ children, bare, tone }: { children: ReactNode; bare?: boo
     <motion.main
       className={cx(s.page, bare && s.pageBare)}
       style={{ position: 'relative', isolation: 'isolate' }}
-      initial={{ opacity: 0, y: 14, filter: 'blur(8px)' }}
-      animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-      transition={{ type: 'spring', stiffness: 220, damping: 28 }}
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ type: 'spring', stiffness: 300, damping: 30 }}
     >
       {tone && (
         <motion.div className={s.atmos} aria-hidden initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1.2 }}>

@@ -1,5 +1,7 @@
 import { useRegisterSW } from 'virtual:pwa-register/react'
-import { Button, ui } from '../components/ui'
+import { AnimatePresence, motion } from 'motion/react'
+import { Sparkles, X } from 'lucide-react'
+import s from './UpdateToast.module.css'
 
 export default function UpdateToast() {
   const {
@@ -15,20 +17,25 @@ export default function UpdateToast() {
       setInterval(check, 30 * 60 * 1000)
     },
   })
-  if (!needRefresh) return null
   return (
-    <div className={ui.toast} role="status">
-      <span>
-        <b>Update ready</b>
-        <br />
-        <small style={{ color: 'var(--text-2)' }}>Tap Update to get the newest version</small>
-      </span>
-      <Button small variant="primary" onClick={() => updateServiceWorker(true)}>
-        Update
-      </Button>
-      <Button small variant="ghost" onClick={() => setNeedRefresh(false)}>
-        Later
-      </Button>
-    </div>
+    <AnimatePresence>
+      {needRefresh && (
+        <motion.div className={s.wrap} role="status" initial={{ y: -90, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -90, opacity: 0 }} transition={{ type: 'spring', stiffness: 380, damping: 30 }}>
+          <span className={s.icon}>
+            <Sparkles size={18} />
+          </span>
+          <span className={s.text}>
+            <b>New version ready</b>
+            <small>Tap update to get the latest</small>
+          </span>
+          <button type="button" className={s.go} onClick={() => updateServiceWorker(true)}>
+            Update
+          </button>
+          <button type="button" className={s.x} aria-label="Later" onClick={() => setNeedRefresh(false)}>
+            <X size={16} />
+          </button>
+        </motion.div>
+      )}
+    </AnimatePresence>
   )
 }

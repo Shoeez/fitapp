@@ -106,6 +106,7 @@ export default function CoachPage() {
       avg ? `Average over the last ${byDay.size} logged days: ${avg} kcal` : 'No earlier days logged',
       change !== null ? `Trend weight change over 2 weeks: ${change} lb` : 'Not enough weigh-ins for a trend',
       `Equipment: ${profile.equipment}. Focus: ${profile.focus.join(', ') || 'none'}. Wants to protect: ${(profile.protect ?? []).join(', ') || 'nothing given'}`,
+      `Food habits: ${profile.habits.join(', ') || 'none given'}. What usually gets in the way: ${(profile.obstacles ?? []).join(', ') || 'not given'}`,
       rem ? `Reminders are ${rem.on ? 'on' : 'off'}: ${JSON.stringify({ ...rem, on: undefined })}` : '',
     ]
       .filter(Boolean)
