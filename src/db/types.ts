@@ -49,6 +49,7 @@ export interface SetLog {
   weight: number | null // lbs
   reps: number | null // reps or seconds or minutes depending on kind
   done: boolean
+  warmup?: boolean
 }
 
 export interface SessionExercise {

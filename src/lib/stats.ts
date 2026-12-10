@@ -10,13 +10,13 @@ export const sessionVolume = (s: Session) => {
   for (const ex of s.exercises) {
     const e = getExercise(ex.exerciseId)
     if (e && e.kind !== 'reps') continue
-    for (const set of ex.sets) if (set.done && set.weight && set.reps) v += set.weight * set.reps
+    for (const set of ex.sets) if (set.done && !set.warmup && set.weight && set.reps) v += set.weight * set.reps
   }
   return Math.round(v)
 }
 
 export const doneSets = (s: Session) =>
-  s.exercises.reduce((n, ex) => n + ex.sets.filter((x) => x.done).length, 0)
+  s.exercises.reduce((n, ex) => n + ex.sets.filter((x) => x.done && !x.warmup).length, 0)
 
 export const totalSets = (s: Session) => s.exercises.reduce((n, ex) => n + ex.sets.length, 0)
 

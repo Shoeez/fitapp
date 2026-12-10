@@ -216,3 +216,11 @@
   color: var(--accent);
   background: rgba(255, 122, 69, 0.1);
 }
+
+.tr[data-warm] .setNum {
+  color: #ffb020;
+  font-weight: 700;
+}
+.tr[data-warm] {
+  opacity: 0.85;
+}

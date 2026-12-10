@@ -8,6 +8,7 @@ import { categoryLabel, muscleLabel } from '../db/exercises'
 import type { Exercise } from '../db/types'
 import { relativeDay } from '../lib/date'
 import Demo from './Demo'
+import ExerciseProgress from './ExerciseProgress'
 import { ui } from './ui'
 import st from './ExerciseInfo.module.css'
 
@@ -114,6 +115,7 @@ export default function ExerciseInfo({ exercise: e, compact }: { exercise: Exerc
       {!compact && history && history.length > 0 && (
         <>
           <h3 className={st.h}>Your history</h3>
+          {e.kind === 'reps' && <ExerciseProgress id={e.id} />}
           <div className={ui.list}>
             {best && (
               <div className={ui.row}>

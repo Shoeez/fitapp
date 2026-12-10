@@ -1,7 +1,8 @@
 import { useMemo } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { motion } from 'motion/react'
-import { Beef, CalendarCheck, Droplet, Flag, Flame, Moon, TrendingDown } from 'lucide-react'
+import { Beef, CalendarCheck, Droplet, Flag, Flame, Moon, Share, TrendingDown } from 'lucide-react'
+import { shareCard } from '../../lib/share'
 import { db } from '../../db/db'
 import type { Profile, Session } from '../../db/types'
 import { getExercise } from '../../db/exercises'
@@ -181,5 +182,48 @@ export function MuscleWeek({ sessions }: { sessions: Session[] }) {
         ))}
       <p className={st.mFoot}>{missed.length ? `Nothing for ${missed.join(', ')} this week. 10 to 20 sets a week per muscle is the usual sweet spot.` : 'Every main muscle got work this week. 10 to 20 sets each is the usual sweet spot.'}</p>
     </div>
+  )
+}
+
+// this month at a glance, with a picture to share
+export function MonthRecap({ sessions, trend }: { sessions: Session[]; trend: TrendPoint[] }) {
+  const now = new Date()
+  const m0 = new Date(now.getFullYear(), now.getMonth(), 1).getTime()
+  const days = useLiveQuery(async () => {
+    const rows = await db.food.where('date').aboveOrEqual(dayKey(m0)).toArray()
+    return new Set(rows.map((r) => r.date)).size
+  }, [m0])
+  const month = sessions.filter((s) => s.startedAt >= m0)
+  const vol = month.reduce((n, s) => n + s.exercises.reduce((a, x) => a + x.sets.reduce((b, y) => b + (y.done && !y.warmup && y.weight && y.reps ? y.weight * y.reps : 0), 0), 0), 0)
+  const before = [...trend].reverse().find((p) => p.at < m0) ?? trend[0]
+  const last = trend[trend.length - 1]
+  const change = before && last ? Math.round((last.trend - before.trend) * 10) / 10 : null
+  const name = fmtDate(now, { month: 'long' })
+  const stats = [
+    { label: 'lbs this month', value: change === null ? '—' : `${change > 0 ? '+' : change < 0 ? '−' : ''}${Math.abs(change)}` },
+    { label: 'workouts', value: String(month.length) },
+    { label: 'days logged', value: String(days ?? 0) },
+    { label: 'lbs lifted', value: vol >= 10000 ? `${Math.round(vol / 1000)}k` : fmtNumber(Math.round(vol)) },
+  ]
+  return (
+    <Section title={`${name} so far`}>
+      <div className={cx(ui.card, st.recap)}>
+        <div className={st.recapGrid}>
+          {stats.map((s) => (
+            <div key={s.label}>
+              <b className="num">{s.value}</b>
+              <span>{s.label}</span>
+            </div>
+          ))}
+        </div>
+        <button
+          type="button"
+          className={st.recapShare}
+          onClick={() => shareCard({ kicker: `${name} ${now.getFullYear()}`, title: 'My month', big: stats[0].value, bigUnit: 'lbs', stats: stats.slice(1), foot: change !== null && change < 0 ? 'Trending down, one day at a time' : 'Showing up is the whole game' }, `${name}-recap`)}
+        >
+          <Share size={16} /> Share my month
+        </button>
+      </div>
+    </Section>
   )
 }

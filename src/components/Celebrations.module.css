@@ -188,3 +188,20 @@
 .dark .stats div {
   background: #1b1b1f;
 }
+.btns {
+  display: flex;
+  gap: 10px;
+}
+.btnGhost {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 52px;
+  padding: 0 20px;
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+}

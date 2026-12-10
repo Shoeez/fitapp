@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { Droplet, Dumbbell, Flame, Scale, Star, Trophy } from 'lucide-react'
+import { Droplet, Dumbbell, Flame, Scale, Share, Star, Trophy } from 'lucide-react'
+import { shareCard } from '../lib/share'
 import { chime, haptic, rain, burst, ringSound, ticks, type Moment } from '../lib/reward'
 import s from './Celebrations.module.css'
 
@@ -55,9 +56,16 @@ function Check({ m, close }: { m: Moment; close: () => void }) {
             ))}
           </div>
         )}
-        <motion.button type="button" className={s.btn} onClick={close} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: d1 + 0.8 }}>
-          Done
-        </motion.button>
+        <motion.div className={s.btns} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: d1 + 0.8 }}>
+          {m.share && (
+            <button type="button" className={s.btnGhost} onClick={() => shareCard(m.share!, 'workout')}>
+              <Share size={17} /> Share
+            </button>
+          )}
+          <button type="button" className={s.btn} onClick={close}>
+            Done
+          </button>
+        </motion.div>
       </div>
     </motion.div>
   )

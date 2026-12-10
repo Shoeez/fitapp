@@ -2,11 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Camera, Check, ChevronLeft, Globe, MessageSquareText, Plus, ScanBarcode, Search, X } from 'lucide-react'
 import { FOODS, type Food } from '../../data/foods'
 import type { MealType } from '../../db/types'
-import { Button, Chips, IconButton, Sheet, Stepper, cx, ui } from '../../components/ui'
+import { Button, Chips, IconButton, Sheet, cx, ui } from '../../components/ui'
 import { addFood, recentFoods } from '../../lib/profile'
 import { searchOpenFoodFacts } from '../../lib/off'
 import { lookupBarcode } from '../../lib/barcode'
 import Scanner from '../../components/Scanner'
+import ServingPicker from './ServingPicker'
 import { loadMeals, logMeal, mealKcal, removeMeal, type SavedMeal } from '../../lib/meals'
 import listSt from '../../components/ExerciseList.module.css'
 import st from './Food.module.css'
@@ -184,10 +185,7 @@ export default function AddFoodSheet({ open, onClose, date, meal: initialMeal, q
               Fat <b className="num">{Math.round(picked.fat * servings)}g</b>
             </div>
           </div>
-          <div className={st.servingsRow}>
-            <span>Servings</span>
-            <Stepper value={servings} min={0.25} max={10} step={0.25} onChange={setServings} format={(v) => (v % 1 ? v.toFixed(2).replace(/0$/, '') : v)} />
-          </div>
+          <ServingPicker serving={picked.serving} value={servings} onChange={setServings} />
           <div style={{ margin: '18px 0' }}>
             <Chips items={MEALS} value={meal} onChange={setMeal} />
           </div>

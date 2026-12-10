@@ -151,5 +151,5 @@ export const fromEl = (el: Element | null, n = 18, power = 0.7) => {
 }
 
 // big full screen moment, rendered by <Celebrations />
-export type Moment = { title: string; sub?: string; icon?: 'trophy' | 'flame' | 'scale' | 'dumbbell' | 'star' | 'drop'; stats?: { label: string; value: string }[]; small?: boolean; check?: boolean }
+export type Moment = { title: string; sub?: string; icon?: 'trophy' | 'flame' | 'scale' | 'dumbbell' | 'star' | 'drop'; stats?: { label: string; value: string }[]; small?: boolean; check?: boolean; share?: import('./share').Card }
 export const celebrate = (m: Moment) => window.dispatchEvent(new CustomEvent<Moment>('celebrate', { detail: m }))
