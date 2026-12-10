@@ -2,7 +2,8 @@ import { useMemo } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { motion } from 'motion/react'
 import { Beef, CalendarCheck, Droplet, Flag, Flame, Footprints, Moon, Share, TrendingDown, Zap } from 'lucide-react'
-import { loadJournal } from '../../lib/journal'
+import { MUSCLES, group } from '../../lib/muscles'
+import { loadJournal, useJournal } from '../../lib/journal'
 import { shareCard } from '../../lib/share'
 import { db } from '../../db/db'
 import type { Profile, Session } from '../../db/types'
@@ -162,10 +163,6 @@ export function Milestones({ profile, trend, current }: { profile: Profile; tren
   )
 }
 
-const MUSCLES = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'quads', 'hamstrings', 'glutes', 'calves', 'abs']
-// the exercise data uses finer names
-const GROUP: Record<string, string> = { lats: 'back', 'middle back': 'back', 'lower back': 'back', traps: 'back', quadriceps: 'quads', abdominals: 'abs', adductors: 'quads', abductors: 'glutes' }
-const group = (m: string) => GROUP[m] ?? m
 
 // working sets per muscle over the last 7 days, secondary muscles count half
 export function MuscleWeek({ sessions }: { sessions: Session[] }) {
@@ -314,6 +311,74 @@ export function LogHeatmap() {
             <i data-l="light" /> Partly logged
           </span>
         </div>
+      </div>
+    </Section>
+  )
+}
+
+const FEEL = ['Low', 'Meh', 'Okay', 'Good', 'Great']
+const FEEL_C = ['#ff6b6b', '#ff9f6b', '#e8c27a', '#9cd99b', '#5ed38b']
+
+// two weeks of sleep bars with energy and mood dots under each
+export function CheckIns() {
+  const book = useJournal()
+  if (!book) return null
+  const days = Array.from({ length: 14 }, (_, i) => {
+    const at = startOfDay().getTime() - (13 - i) * DAY
+    return { at, d: book[dayKey(at)] }
+  })
+  const got = days.filter((x) => x.d && (x.d.sleep !== undefined || x.d.mood !== undefined))
+  const avg = (k: 'sleep' | 'energy' | 'mood') => {
+    const v = days.map((x) => x.d?.[k]).filter((n): n is number => n !== undefined)
+    return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null
+  }
+  const sl = avg('sleep'), en = avg('energy'), mo = avg('mood')
+  return (
+    <Section title="Sleep and mood">
+      <div className={cx(ui.card, st.ci)}>
+        {got.length < 2 ? (
+          <p className={st.ciEmpty}>Answer “How are you today?” on Home for a few days and your sleep, energy and mood show up here.</p>
+        ) : (
+          <>
+            <div className={st.ciTop}>
+              <div>
+                <b className="num">{sl !== null ? sl.toFixed(1) : '—'}</b>
+                <span>avg hours</span>
+              </div>
+              <div>
+                <b>{en !== null ? FEEL[Math.round(en) - 1] : '—'}</b>
+                <span>energy</span>
+              </div>
+              <div>
+                <b>{mo !== null ? FEEL[Math.round(mo) - 1] : '—'}</b>
+                <span>mood</span>
+              </div>
+            </div>
+            <div className={st.ciCols}>
+              {days.map(({ at, d }, i) => (
+                <div key={at} className={st.ciCol}>
+                  <div className={st.ciTrack}>
+                    {d?.sleep !== undefined && (
+                      <motion.i
+                        data-low={d.sleep < 7 || undefined}
+                        initial={{ scaleY: 0 }}
+                        animate={{ scaleY: Math.min(1, (d.sleep - 2) / 8) }}
+                        transition={{ type: 'spring', stiffness: 200, damping: 22, delay: i * 0.02 }}
+                      />
+                    )}
+                  </div>
+                  <span className={st.ciDot} style={{ background: d?.energy ? FEEL_C[d.energy - 1] : undefined }} />
+                  <span className={st.ciDot} style={{ background: d?.mood ? FEEL_C[d.mood - 1] : undefined }} />
+                  <small>{fmtDate(at, { weekday: 'narrow' })}</small>
+                </div>
+              ))}
+            </div>
+            <div className={st.ciKey}>
+              <span>Bars: hours slept</span>
+              <span>Dots: energy, then mood</span>
+            </div>
+          </>
+        )}
       </div>
     </Section>
   )

@@ -18,14 +18,19 @@ const TONES: Record<Tone, [string, string, string]> = {
   ember: ['rgba(255, 122, 69, 0.32)', 'rgba(90, 80, 160, 0.3)', 'rgba(196, 128, 44, 0.22)'],
 }
 
-export function Page({ children, bare, tone }: { children: ReactNode; bare?: boolean; tone?: Tone }) {
+// push pages slide in from the right like an iOS stack
+export const PUSH = {
+  initial: { opacity: 0, x: 60 },
+  animate: { opacity: 1, x: 0 },
+  transition: { type: 'spring' as const, stiffness: 420, damping: 38 },
+}
+
+export function Page({ children, bare, tone, push }: { children: ReactNode; bare?: boolean; tone?: Tone; push?: boolean }) {
   return (
     <motion.main
       className={cx(s.page, bare && s.pageBare)}
       style={{ position: 'relative', isolation: 'isolate' }}
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+      {...(push ? PUSH : { initial: { opacity: 0, y: 10 }, animate: { opacity: 1, y: 0 }, transition: { type: 'spring', stiffness: 300, damping: 30 } })}
     >
       {tone && (
         <motion.div className={s.atmos} aria-hidden initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1.2 }}>

@@ -70,7 +70,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <Page tone="graphite">
+    <Page tone="graphite" push>
       <BarHeader
         left={
           <IconButton aria-label="Back" onClick={() => nav(-1)}>

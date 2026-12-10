@@ -7,7 +7,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import Markdown from 'react-markdown'
 import { ArrowDown, ArrowUp, Check, ChevronLeft, Copy, ExternalLink, MoreHorizontal, PanelLeft, Plus, RotateCcw, Search, ShoppingBag, Sparkles, Bell, Square, SquarePen, X } from 'lucide-react'
 import { db, uid, type Chat, type ChatMsg } from '../../db/db'
-import { cx } from '../../components/ui'
+import { cx, PUSH } from '../../components/ui'
 import AiConnect from '../../components/AiConnect'
 import { AiError, amazonSearch, prepImage, splitProducts, streamCoach, useAi, type Img, type ReminderPlan } from '../../lib/ai'
 import { enableReminders, loadReminders } from '../../lib/push'
@@ -222,7 +222,7 @@ export default function CoachPage() {
   const liveBody = live !== null ? splitProducts(live).body : null
 
   return (
-    <div className={st.page} style={{ paddingBottom: 150 + kb }}>
+    <motion.div className={st.page} style={{ paddingBottom: 150 + kb }} {...PUSH}>
       <div className={st.glow} aria-hidden />
       <header className={st.head}>
         <button type="button" className={st.hBtn} onClick={() => nav(-1)} aria-label="Back">
@@ -436,7 +436,7 @@ export default function CoachPage() {
       )}
 
       <AiConnect open={connect} onClose={() => setConnect(false)} why="The coach runs on an AI you connect. Your key stays on this phone and is only sent to the company you pick, with your targets and recent logs when you ask something." />
-    </div>
+    </motion.div>
   )
 }
 

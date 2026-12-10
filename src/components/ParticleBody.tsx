@@ -95,9 +95,12 @@ export default function ParticleBody({
       s.from = s.cur ? s.cur.slice() : null
       s.to = c
       s.morph = s.from ? 0 : 1
+      // own buffer while morphing so the cached cloud is never written to
+      if (s.from) s.cur = new Float32Array(c.n * 3)
       if (!s.cur) {
         s.cur = new Float32Array(c.n * 3)
-        s.born = performance.now()
+        // wait out the page slide so both don't fight for frames
+        s.born = performance.now() + 250
       }
     })
     return () => {
@@ -118,12 +121,30 @@ export default function ParticleBody({
     let yawCur = 0
     const t0 = performance.now()
     let last = t0
+    let drawn = 0
+    // stop drawing when scrolled away or the app is in the background
+    let seen = true
+    const io = new IntersectionObserver(([en]) => {
+      seen = en.isIntersecting
+      if (seen && !raf) raf = requestAnimationFrame(frame)
+    })
+    io.observe(cv)
+    // region flags only change when the regions or body change
+    let hotOf: Uint8Array | null = null
+    let hotKey = ''
     const frame = (now: number) => {
+      if (!seen || document.hidden) {
+        raf = 0
+        return
+      }
       raf = requestAnimationFrame(frame)
       const s = state.current
       const c = s.to
       if (!c || !s.cur) return
-      const dpr = Math.min(interactive ? 1.5 : 2, devicePixelRatio || 1)
+      // 30 fps is plenty for a slow spin, interactive gets every frame
+      if (!interactive && now - drawn < 31) return
+      drawn = now
+      const dpr = Math.min(1.5, devicePixelRatio || 1)
       const W = cv.clientWidth, H = cv.clientHeight
       if (cv.width !== Math.round(W * dpr)) {
         cv.width = Math.round(W * dpr)
@@ -133,17 +154,21 @@ export default function ParticleBody({
       ctx.clearRect(0, 0, W, H)
       ctx.globalCompositeOperation = 'lighter'
 
-      if (s.morph < 1) s.morph = Math.min(1, s.morph + 0.035)
-      const e = s.morph < 1 ? 1 - Math.pow(1 - s.morph, 3) : 1
-      for (let i = 0; i < c.n * 3; i++) s.cur[i] = s.from && e < 1 ? s.from[i] + (c.p[i] - s.from[i]) * e : c.p[i]
+      if (s.morph < 1) {
+        s.morph = Math.min(1, s.morph + (interactive ? 0.035 : 0.07))
+        const e = 1 - Math.pow(1 - s.morph, 3)
+        for (let i = 0; i < c.n * 3; i++) s.cur[i] = s.from ? s.from[i] + (c.p[i] - s.from[i]) * e : c.p[i]
+      } else if (s.cur !== c.p) s.cur = c.p
 
       if (!scatter) {
         scatter = new Float32Array(c.n * 3)
+        // a soft round cloud around the chest, never a box
         for (let i = 0; i < c.n; i++) {
-          const a = Math.random() * Math.PI * 2, r = 0.35 + Math.random() * 0.5
-          scatter[i * 3] = Math.cos(a) * r
-          scatter[i * 3 + 1] = 0.5 + (Math.random() - 0.5) * 1.1
-          scatter[i * 3 + 2] = Math.sin(a) * r
+          const u = Math.random() * Math.PI * 2, v = Math.acos(2 * Math.random() - 1)
+          const r = 0.12 + Math.cbrt(Math.random()) * 0.42
+          scatter[i * 3] = Math.sin(v) * Math.cos(u) * r
+          scatter[i * 3 + 1] = 0.62 + Math.cos(v) * r
+          scatter[i * 3 + 2] = Math.sin(v) * Math.sin(u) * r
         }
       }
       const age = assemble && !reduce ? (now - s.born) / 1600 : 2
@@ -163,6 +188,12 @@ export default function ParticleBody({
       const size = Math.max(1.1, FH / 330)
       const paths: Path2D[] = Array.from({ length: BINS * 2 }, () => new Path2D())
       const reg = s.regions
+      const key = reg.join() + c.n
+      if (!hotOf || key !== hotKey) {
+        hotKey = key
+        hotOf = new Uint8Array(c.n)
+        if (reg.length) for (let i = 0; i < c.n; i++) hotOf[i] = reg.some((r) => inRegion(r, c.p[i * 3], c.p[i * 3 + 1])) ? 1 : 0
+      }
       if (interactive && (!off || off.length !== c.n * 4)) off = new Float32Array(c.n * 4)
       const R = Math.max(60, W * 0.22)
       const R2 = R * R
@@ -186,7 +217,7 @@ export default function ParticleBody({
         const rim = 1 - Math.abs(nzr)
         let a = 0.16 + rim * 0.84
         if (nzr < -0.2 && rz < 0) a *= 0.45
-        const h = reg.length && reg.some((r) => inRegion(r, s.cur![i * 3], s.cur![i * 3 + 1])) ? 1 : 0
+        const h = hotOf[i]
         let px = ox + rx * scale, py = oy - y * scale
         let glow = 0
         if (off) {
@@ -269,9 +300,14 @@ export default function ParticleBody({
         ctx.restore()
         ctx.globalCompositeOperation = 'source-over'
       }
-      if (reduce && s.morph >= 1 && !interactive) cancelAnimationFrame(raf)
+      if (reduce && s.morph >= 1 && !interactive) {
+        cancelAnimationFrame(raf)
+        raf = 0
+      }
     }
     raf = requestAnimationFrame(frame)
+    const vis = () => !document.hidden && seen && !raf && (raf = requestAnimationFrame(frame))
+    document.addEventListener('visibilitychange', vis)
     const at = (e: PointerEvent) => {
       const r = cv.getBoundingClientRect()
       touch.current.x = e.clientX - r.left
@@ -298,6 +334,8 @@ export default function ParticleBody({
     }
     return () => {
       cancelAnimationFrame(raf)
+      io.disconnect()
+      document.removeEventListener('visibilitychange', vis)
       cv.removeEventListener('pointerdown', down)
       cv.removeEventListener('pointermove', move)
       cv.removeEventListener('pointerup', up)

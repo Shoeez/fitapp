@@ -861,3 +861,165 @@
 .heatKey i {
   width: 10px;
 }
+
+/* sleep and mood */
+.ci {
+  padding: 16px;
+}
+.ciEmpty {
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  line-height: 1.5;
+}
+.ciTop {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-bottom: 14px;
+}
+.ciTop b {
+  display: block;
+  font-size: var(--fs-xl);
+  font-weight: 650;
+}
+.ciTop span {
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+}
+.ciCols {
+  display: grid;
+  grid-template-columns: repeat(14, 1fr);
+  gap: 4px;
+}
+.ciCol {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.ciTrack {
+  width: 100%;
+  height: 72px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.ciTrack i {
+  width: 70%;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--sleep);
+  transform-origin: bottom;
+}
+.ciTrack i[data-low] {
+  opacity: 0.55;
+}
+.ciDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+}
+.ciCol small {
+  font-size: 10px;
+  color: var(--text-3);
+}
+.ciKey {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+/* report sections */
+.tabs {
+  position: sticky;
+  top: calc(var(--sat) + 8px);
+  z-index: 5;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 4px;
+  margin: 4px 0 20px;
+  border-radius: var(--r-pill);
+  background: rgba(24, 24, 27, 0.92);
+  border: 1px solid var(--glass-line);
+}
+.tabs button {
+  position: relative;
+  height: 34px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-2);
+}
+.tabs button[aria-selected='true'] {
+  color: #0b0b0c;
+}
+.tabs button span:last-child {
+  position: relative;
+}
+.tabOn {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-pill);
+  background: #fff;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: var(--s6);
+}
+.tile {
+  padding: 14px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid var(--glass-line);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.tileLabel {
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+  font-weight: 600;
+}
+.tileVal {
+  font-size: 26px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.tileVal small {
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+  font-weight: 500;
+  margin-left: 3px;
+}
+.logPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 16px;
+  margin-top: 12px;
+  border-radius: var(--r-pill);
+  background: #fff;
+  color: #0b0b0c;
+  font-size: var(--fs-sm);
+  font-weight: 650;
+}
+.logPill[data-done] {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+}
+.more {
+  width: 100%;
+  height: 44px;
+  margin-top: 8px;
+  border-radius: 14px;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.04);
+}
