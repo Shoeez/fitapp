@@ -562,3 +562,15 @@
   font-size: 14px;
   color: var(--text-2);
 }
+.waterAdd {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--water);
+  background: var(--water-soft);
+}

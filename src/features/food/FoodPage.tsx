@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { AnimatePresence, motion } from 'motion/react'
-import { CalendarDays, ScanBarcode, ChevronLeft, ChevronRight, CopyPlus, Minus, Plus, Trash2 } from 'lucide-react'
+import { CalendarDays, ScanBarcode, ChevronLeft, ChevronRight, CopyPlus, Plus, Trash2 } from 'lucide-react'
 import { db, uid } from '../../db/db'
 import type { FoodEntry, MealType } from '../../db/types'
 import { Button, IconButton, Page, Sheet, Stepper, cx, ui } from '../../components/ui'
@@ -13,6 +13,7 @@ import { totals, useDayFood, useTargets } from '../../lib/profile'
 import { useSettings } from '../../lib/settings'
 import AddFoodSheet, { MEALS } from './AddFoodSheet'
 import QuickLog from './QuickLog'
+import WaterSheet from './WaterSheet'
 import st from './Food.module.css'
 
 type DayState = 'ok' | 'over' | 'partial' | 'none' | 'future'
@@ -33,6 +34,7 @@ export default function FoodPage() {
   const [editServings, setEditServings] = useState(1)
   const [searchQ, setSearchQ] = useState('')
   const [scanTop, setScanTop] = useState(false)
+  const [waterOpen, setWaterOpen] = useState(false)
   const { t } = useTargets()
   const settings = useSettings()
   const entries = useDayFood(date)
@@ -83,7 +85,6 @@ export default function FoodPage() {
 
   const ml = water?.ml ?? 0
   const waterGoal = t?.waterMl ?? settings.waterGoalMl
-  const addWater = (n: number) => db.water.put({ date, ml: Math.max(0, ml + n * settings.glassMl) })
 
   const macros = [
     { key: 'protein', label: 'Protein', val: tot.protein, goal: t?.protein ?? 140, color: 'var(--protein)', note: 'Keeps you full and protects muscle' },
@@ -316,12 +317,9 @@ export default function FoodPage() {
               </div>
             </div>
             <div className={st.waterBtns}>
-              <IconButton aria-label="Remove a glass" onClick={() => addWater(-1)} disabled={ml === 0}>
-                <Minus size={18} />
-              </IconButton>
-              <IconButton aria-label="Add a glass" onClick={() => addWater(1)} style={{ background: 'var(--water-soft)', color: 'var(--water)' }}>
-                <Plus size={18} />
-              </IconButton>
+              <button type="button" className={st.waterAdd} onClick={() => setWaterOpen(true)}>
+                <Plus size={17} /> Add
+              </button>
             </div>
           </div>
           <div className={st.glasses}>
@@ -401,6 +399,7 @@ export default function FoodPage() {
         )
       })}
 
+      <WaterSheet open={waterOpen} onClose={() => setWaterOpen(false)} date={date} current={ml} />
       <AddFoodSheet open={adding !== false} onClose={() => { setAdding(false); setSearchQ(''); setScanTop(false) }} date={date} meal={adding || undefined} query={searchQ} scan={scanTop} />
 
       <Sheet open={!!editing} onClose={() => setEditing(null)} title={editing?.name}>
