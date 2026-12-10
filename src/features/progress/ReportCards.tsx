@@ -1,7 +1,8 @@
 import { useMemo } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { motion } from 'motion/react'
-import { Beef, CalendarCheck, Droplet, Flag, Flame, Moon, Share, TrendingDown } from 'lucide-react'
+import { Beef, CalendarCheck, Droplet, Flag, Flame, Footprints, Moon, Share, TrendingDown, Zap } from 'lucide-react'
+import { loadJournal } from '../../lib/journal'
 import { shareCard } from '../../lib/share'
 import { db } from '../../db/db'
 import type { Profile, Session } from '../../db/types'
@@ -23,12 +24,13 @@ export function Insights({ sessions }: { sessions: Session[] }) {
     const days = Array.from({ length: 28 }, (_, i) => dayKey(today - (27 - i) * DAY))
     const food = await db.food.where('date').anyOf(days).toArray()
     const water = await db.water.where('date').anyOf(days).toArray()
-    return { days, food, water }
+    const journal = await loadJournal()
+    return { days, food, water, journal }
   }, [])
 
   const list = useMemo(() => {
     if (!data || !t) return null
-    const { days, food, water } = data
+    const { days, food, water, journal } = data
     const per = days.map((d) => {
       const f = food.filter((x) => x.date === d)
       const tot = totals(f)
@@ -78,6 +80,27 @@ export function Insights({ sessions }: { sessions: Session[] }) {
     if (w7.length >= 3) {
       const avg = w7.reduce((n, p) => n + p.ml, 0) / w7.length
       if (avg < t.waterMl * 0.75) out.push({ icon: Droplet, tone: 'watch', text: `Water averages ${(avg / 1000).toFixed(1)} L, under your ${(t.waterMl / 1000).toFixed(1)} L goal. Low water can hide fat loss on the scale.`, score: 3 })
+    }
+    // sleep against what got eaten that day
+    const slept = logged.filter((p) => journal[p.d]?.sleep !== undefined)
+    const short = slept.filter((p) => journal[p.d].sleep! <= 6)
+    const rested = slept.filter((p) => journal[p.d].sleep! >= 7)
+    if (short.length >= 2 && rested.length >= 2) {
+      const a = short.reduce((n, p) => n + p.kcal, 0) / short.length
+      const b = rested.reduce((n, p) => n + p.kcal, 0) / rested.length
+      const gap = Math.round((a - b) / 10) * 10
+      if (gap >= 150) out.push({ icon: Moon, tone: 'watch', text: `On days after 6 hours of sleep or less you eat about ${fmtNumber(gap)} more. Short sleep raises hunger, so an earlier night is a real diet tool.`, score: 5.5 + gap / 400 })
+    }
+    const lowEnergy = days.slice(-14).filter((d) => journal[d]?.energy !== undefined && journal[d].energy! <= 2).length
+    if (lowEnergy >= 4) out.push({ icon: Zap, tone: 'watch', text: `Energy was low on ${lowEnergy} of the last 14 days. If that's new since starting, try eating a bit more on training days or ask the coach.`, score: 4.2 })
+    const st7 = days.slice(-7).map((d) => journal[d]?.steps).filter((x): x is number => !!x)
+    if (st7.length >= 3) {
+      const avg = Math.round(st7.reduce((a, b) => a + b, 0) / st7.length / 100) * 100
+      out.push(
+        avg >= 8000
+          ? { icon: Footprints, tone: 'good', text: `About ${fmtNumber(avg)} steps a day this week. Walking is the easiest burn there is.`, score: 1.6 }
+          : { icon: Footprints, tone: 'watch', text: `About ${fmtNumber(avg)} steps a day. A 20 minute walk adds roughly 2,000 and helps hunger too.`, score: 3.2 },
+      )
     }
     return out.sort((a, b) => b.score - a.score).slice(0, 3)
   }, [data, t, sessions])
@@ -223,6 +246,74 @@ export function MonthRecap({ sessions, trend }: { sessions: Session[]; trend: Tr
         >
           <Share size={16} /> Share my month
         </button>
+      </div>
+    </Section>
+  )
+}
+
+// 12 weeks of logging, colored by how the day went against your calories
+export function LogHeatmap() {
+  const { t } = useTargets()
+  const weeks = 12
+  const data = useLiveQuery(async () => {
+    const start = startOfDay().getTime() - (weeks * 7 - 1) * DAY
+    const rows = await db.food.where('date').aboveOrEqual(dayKey(start)).toArray()
+    const m = new Map<string, number>()
+    for (const r of rows) m.set(r.date, (m.get(r.date) ?? 0) + r.kcal * r.servings)
+    return m
+  }, [])
+  if (!data || !t) return null
+  // columns are weeks ending this week, rows Monday to Sunday
+  const today = startOfDay()
+  const dow = (today.getDay() + 6) % 7
+  const first = today.getTime() - ((weeks - 1) * 7 + dow) * DAY
+  const cells = Array.from({ length: weeks * 7 }, (_, k) => {
+    const at = first + k * DAY
+    const key = dayKey(at)
+    const kcal = data.get(key)
+    const future = at > today.getTime()
+    const lvl = future ? 'future' : kcal === undefined ? 'none' : kcal > t.kcal * 1.1 ? 'over' : kcal < t.kcal * 0.5 ? 'light' : 'on'
+    return { key, lvl, at }
+  })
+  const logged = cells.filter((c) => c.lvl !== 'none' && c.lvl !== 'future').length
+  const on = cells.filter((c) => c.lvl === 'on').length
+  return (
+    <Section title="Logging">
+      <div className={cx(ui.card, st.heat)}>
+        <div className={st.heatTop}>
+          <div>
+            <b className="num">{logged}</b>
+            <span>days logged</span>
+          </div>
+          <div>
+            <b className="num">{on}</b>
+            <span>on target</span>
+          </div>
+          <div>
+            <b className="num">{logged ? Math.round((on / logged) * 100) : 0}%</b>
+            <span>hit rate</span>
+          </div>
+        </div>
+        <div className={st.heatGrid} style={{ gridTemplateColumns: `repeat(${weeks}, 1fr)` }}>
+          {Array.from({ length: weeks }, (_, w) => (
+            <div key={w} className={st.heatCol}>
+              {cells.slice(w * 7, w * 7 + 7).map((c) => (
+                <motion.i key={c.key} data-l={c.lvl} title={`${fmtDate(c.at, { month: 'short', day: 'numeric' })}`} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: w * 0.025, type: 'spring', stiffness: 500, damping: 26 }} />
+              ))}
+            </div>
+          ))}
+        </div>
+        <div className={st.heatKey}>
+          <span>
+            <i data-l="on" /> On target
+          </span>
+          <span>
+            <i data-l="over" /> Over
+          </span>
+          <span>
+            <i data-l="light" /> Partly logged
+          </span>
+        </div>
       </div>
     </Section>
   )

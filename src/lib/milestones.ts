@@ -3,6 +3,7 @@ import type { Profile } from '../db/types'
 import { addDays, dayKey } from './date'
 import { targets } from './plan'
 import { weightTrend } from './trend'
+import { streakOf } from './streak'
 import { celebrate, type Moment } from './reward'
 
 const STREAKS = [3, 7, 14, 30, 60, 100, 200, 365]
@@ -12,9 +13,7 @@ const WEIGH = [7, 30, 100]
 const streakNow = async () => {
   const from = dayKey(addDays(new Date(), -400))
   const days = new Set((await db.food.where('date').aboveOrEqual(from).toArray()).map((f) => f.date))
-  let n = 0
-  for (let i = days.has(dayKey()) ? 0 : 1; days.has(dayKey(addDays(new Date(), -i))); i++) n++
-  return n
+  return streakOf(days).n
 }
 
 // everything earned so far, as id and the moment to show

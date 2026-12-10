@@ -20,7 +20,7 @@ import { useSettings } from '../../lib/settings'
 import { BurnCard, MeasureCard, PhotoCard } from './BodyCards'
 import st from './Progress.module.css'
 import { nextTrophies, trophyOf } from '../../lib/milestones'
-import { Insights, Milestones, MonthRecap, MuscleWeek } from './ReportCards'
+import { Insights, LogHeatmap, Milestones, MonthRecap, MuscleWeek } from './ReportCards'
 
 type Metric = 'count' | 'seconds' | 'volume'
 const METRICS: { id: Metric; label: string }[] = [
@@ -256,6 +256,10 @@ export default function ProgressPage() {
             })}
           </div>
         </Section>
+      </Reveal>
+
+      <Reveal i={3}>
+        <LogHeatmap />
       </Reveal>
 
       {weights && weights.length > 0 && profile && (
