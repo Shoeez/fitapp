@@ -1,3 +1,4 @@
+import { TOOLS_PROMPT, pullTags, type Lookup, type RoutineAction } from './coachTools'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/db'
 import type { MealType } from '../db/types'
@@ -228,7 +229,8 @@ Products: only when the person asks what to buy or gear would clearly help. For 
 [[buy: product type | why it helps | short shopping search]]
 Reminders: when the person asks for reminders or describes their schedule (work, school, gym days, when they wake or get home), plan a reminder schedule that fits it. Never put a reminder inside hours they say they are busy, at school, at work or asleep. Spread water reminders through free time. Put workout reminders on the days they want to train, a little after they get home. Say the plan in a short list, then end with exactly one line in this form, 24 hour times, null to turn one off, days as numbers with 0 for Sunday:
 <<reminders {"breakfast":"07:30","lunch":"12:30","dinner":"18:30","snack":null,"weigh":"07:00","water":{"every":2,"from":"13:00","to":"20:00"},"workout":{"time":"17:30","days":[1,2,3,4,5]}}>>
-Only include that line when setting reminders. The app shows a button for the person to apply it.`
+Only include that line when setting reminders. The app shows a button for the person to apply it.
+${TOOLS_PROMPT}`
 
 // product lines come at the end of the reply, pull them out into cards
 export type ReminderPlan = {
@@ -241,7 +243,8 @@ export type ReminderPlan = {
   workout?: { time: string; days: number[] } | null
 }
 
-export const splitProducts = (text: string): { body: string; products: Product[]; reminders: ReminderPlan | null } => {
+export const splitProducts = (raw: string): { body: string; products: Product[]; reminders: ReminderPlan | null; routines: RoutineAction[]; lookups: Lookup[] } => {
+  const { body: text, routines, lookups } = pullTags(raw)
   const products: Product[] = []
   let reminders: ReminderPlan | null = null
   const body = text
@@ -263,7 +266,7 @@ export const splitProducts = (text: string): { body: string; products: Product[]
     // hide a product line that is still arriving
     .replace(/\[\[[^\]]*$/, '')
     .trim()
-  return { body, products, reminders }
+  return { body, products, reminders, routines, lookups }
 }
 
 const sse = async (r: Response, pick: (j: any) => string | undefined, onText: (t: string) => void) => {

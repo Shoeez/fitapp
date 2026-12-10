@@ -5,10 +5,11 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useJournal } from '../../lib/journal'
 import { AnimatePresence, motion } from 'motion/react'
 import Markdown from 'react-markdown'
-import { ArrowDown, ArrowUp, Check, ChevronLeft, Copy, ExternalLink, MoreHorizontal, PanelLeft, Plus, RotateCcw, Search, ShoppingBag, Sparkles, Bell, Square, SquarePen, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, ChevronLeft, Copy, ExternalLink, MoreHorizontal, PanelLeft, Plus, RotateCcw, Search, ShoppingBag, Sparkles, Bell, Dumbbell, Square, SquarePen, X } from 'lucide-react'
 import { db, uid, type Chat, type ChatMsg } from '../../db/db'
 import { cx, PUSH } from '../../components/ui'
 import AiConnect from '../../components/AiConnect'
+import { applyRoutine, describeAction, runLookup, toolContext, type RoutineAction } from '../../lib/coachTools'
 import { AiError, amazonSearch, prepImage, splitProducts, streamCoach, useAi, type Img, type ReminderPlan } from '../../lib/ai'
 import { enableReminders, loadReminders } from '../../lib/push'
 import { totals, useTargets } from '../../lib/profile'
@@ -49,6 +50,7 @@ export default function CoachPage() {
   })
   const [imgs, setImgs] = useState<Img[]>([])
   const [live, setLive] = useState<string | null>(null)
+  const [looking, setLooking] = useState(false)
   const [err, setErr] = useState('')
   const [connect, setConnect] = useState(false)
   const [drawer, setDrawer] = useState(false)
@@ -107,6 +109,7 @@ export default function CoachPage() {
       `Today so far: ${Math.round(today.kcal)} kcal, ${Math.round(today.protein)} g protein`,
       avg ? `Average over the last ${byDay.size} logged days: ${avg} kcal` : 'No earlier days logged',
       change !== null ? `Trend weight change over 2 weeks: ${change} lb` : 'Not enough weigh-ins for a trend',
+      `Training: ${profile.level ?? 'some'} experience, ${profile.sessionLength ?? 'medium'} sessions, go easy on: ${(profile.avoid ?? []).join(', ') || 'nothing'}`,
       `Equipment: ${profile.equipment}. Focus: ${profile.focus.join(', ') || 'none'}. Wants to protect: ${(profile.protect ?? []).join(', ') || 'nothing given'}`,
       `Food habits: ${profile.habits.join(', ') || 'none given'}. What usually gets in the way: ${(profile.obstacles ?? []).join(', ') || 'not given'}`,
       journal
@@ -134,27 +137,36 @@ export default function CoachPage() {
       const kcalLeft = Math.round(t.kcal - today.kcal)
       if (kcalLeft > 300) out.push(`Ideas for dinner under ${fmtNumber(Math.round(kcalLeft / 50) * 50)} kcal`)
     }
-    out.push('Set up my reminders around my schedule', 'Why isn’t the scale moving?', 'What dumbbells should I buy for home?')
+    out.push('How long have I trained in total?', 'Make my routines better for my equipment', 'Set up my reminders around my schedule', 'Why isn’t the scale moving?')
     return out.slice(0, 4)
   }, [t, today])
 
-  const run = async (history: ChatMsg[], id: string) => {
+  const run = async (history: ChatMsg[], id: string, depth = 0): Promise<void> => {
     if (!ai) return setConnect(true)
     const ctrl = new AbortController()
     abort.current = ctrl
     setErr('')
     setLive('')
     let acc = ''
+    let next: ChatMsg[] | null = null
     try {
+      const extra = await toolContext()
       await streamCoach(
         history.map((m) => ({ role: m.role, text: m.text, images: m.images })),
-        context(),
+        context() + '\n' + extra,
         (d) => {
           acc += d
           setLive(acc)
         },
         ctrl.signal,
       )
+      // the coach asked for data, answer it and let it reply again
+      const { lookups } = splitProducts(acc)
+      if (lookups.length && depth < 3 && !ctrl.signal.aborted) {
+        setLooking(true)
+        const out = await Promise.all(lookups.slice(0, 4).map((q) => runLookup(q).catch(() => `${q.type}: lookup failed`)))
+        next = [...history, { role: 'coach', text: acc, at: Date.now(), hidden: true }, { role: 'user', text: 'Results from the app, answer my last question with these:\n' + out.join('\n\n').slice(0, 12000), at: Date.now() + 1, hidden: true }]
+      }
     } catch (e) {
       if (!ctrl.signal.aborted) {
         setErr(e instanceof AiError ? e.message : 'Something went wrong. Try again.')
@@ -162,9 +174,12 @@ export default function CoachPage() {
       }
     } finally {
       abort.current = null
-      if (acc.trim()) await db.chats.update(id, { messages: [...history, { role: 'coach', text: acc, at: Date.now() }], updatedAt: Date.now() })
+      if (next) await db.chats.update(id, { messages: next, updatedAt: Date.now() })
+      else if (acc.trim()) await db.chats.update(id, { messages: [...history, { role: 'coach', text: acc, at: Date.now() }], updatedAt: Date.now() })
+      setLooking(false)
       setLive(null)
     }
+    if (next) return run(next, id, depth + 1)
   }
 
   const send = async (q = text) => {
@@ -192,7 +207,7 @@ export default function CoachPage() {
 
   const retry = async () => {
     if (!chat || live !== null) return
-    const lastUser = msgs.map((m) => m.role).lastIndexOf('user')
+    const lastUser = msgs.map((m) => m.role === 'user' && !m.hidden).lastIndexOf(true)
     const history = msgs.slice(0, lastUser + 1)
     await db.chats.update(chat.id, { messages: history })
     run(history, chat.id)
@@ -218,7 +233,7 @@ export default function CoachPage() {
     setErr('')
   }
 
-  const lastCoach = msgs.map((m) => m.role).lastIndexOf('coach')
+  const lastCoach = msgs.map((m) => m.role === 'coach' && !m.hidden).lastIndexOf(true)
   const liveBody = live !== null ? splitProducts(live).body : null
 
   return (
@@ -272,7 +287,7 @@ export default function CoachPage() {
 
       <div className={st.thread}>
         {msgs.map((m, i) =>
-          m.role === 'user' ? (
+          m.hidden ? null : m.role === 'user' ? (
             <motion.div key={m.at} className={st.me} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
               {m.images && (
                 <div className={st.meImgs}>
@@ -305,6 +320,11 @@ export default function CoachPage() {
               </div>
             </CoachMsg>
           ),
+        )}
+        {looking && (
+          <div className={st.looking}>
+            <Search size={14} /> Checking your data…
+          </div>
         )}
         {liveBody !== null &&
           (liveBody ? (
@@ -496,8 +516,48 @@ function ReminderCard({ plan }: { plan: ReminderPlan }) {
   )
 }
 
+// routine changes the coach suggested, applied with one tap
+function RoutineCard({ actions }: { actions: RoutineAction[] }) {
+  const [state, setState] = useState<'idle' | 'busy' | string[]>('idle')
+  const nav = useNavigate()
+  return (
+    <div className={st.remCard}>
+      <div className={st.remHead}>
+        <Dumbbell size={16} /> Routine changes
+      </div>
+      {actions.map((a, i) => (
+        <div key={i} className={st.remRow} style={{ display: 'block' }}>
+          <b style={{ fontWeight: 500 }}>{describeAction(a)}</b>
+        </div>
+      ))}
+      {Array.isArray(state) ? (
+        <>
+          <p className={st.remErr} style={{ color: 'var(--text-2)' }}>{state.join('. ')}</p>
+          <button type="button" className={st.remBtn} onClick={() => nav('/train')}>
+            <Check size={16} /> Done, open Train
+          </button>
+        </>
+      ) : (
+        <button
+          type="button"
+          className={st.remBtn}
+          disabled={state === 'busy'}
+          onClick={async () => {
+            setState('busy')
+            const out: string[] = []
+            for (const a of actions) out.push(await applyRoutine(a).catch(() => `Couldn’t change ${a.name}`))
+            setState(out)
+          }}
+        >
+          {state === 'busy' ? 'Updating…' : 'Apply to my routines'}
+        </button>
+      )}
+    </div>
+  )
+}
+
 function CoachMsg({ text, streaming, children }: { text: string; streaming?: boolean; children?: ReactNode }) {
-  const { body, products, reminders } = splitProducts(text)
+  const { body, products, reminders, routines } = splitProducts(text)
   return (
     <div className={st.coach}>
       <div className={cx(st.md, streaming && st.caret)}>
@@ -518,6 +578,7 @@ function CoachMsg({ text, streaming, children }: { text: string; streaming?: boo
         ))}
       {!streaming && products.length > 0 && <div className={st.adNote}>Plain Amazon searches, not ads</div>}
       {!streaming && reminders && <ReminderCard plan={reminders} />}
+      {!streaming && routines.length > 0 && <RoutineCard actions={routines} />}
       {children}
     </div>
   )

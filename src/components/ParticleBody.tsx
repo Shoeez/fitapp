@@ -162,10 +162,11 @@ export default function ParticleBody({
 
       if (!scatter) {
         scatter = new Float32Array(c.n * 3)
-        // a soft round cloud around the chest, never a box
+        // a soft round cloud around the chest that fits inside the canvas, so its edges never clip into a box
+        const fit = Math.min(0.42, ((W / 2) / (H * (1 - inset * 2) * 0.94)) * 0.8)
         for (let i = 0; i < c.n; i++) {
           const u = Math.random() * Math.PI * 2, v = Math.acos(2 * Math.random() - 1)
-          const r = 0.12 + Math.cbrt(Math.random()) * 0.42
+          const r = fit * (0.15 + Math.cbrt(Math.random()) * 0.85)
           scatter[i * 3] = Math.sin(v) * Math.cos(u) * r
           scatter[i * 3 + 1] = 0.62 + Math.cos(v) * r
           scatter[i * 3 + 2] = Math.sin(v) * Math.sin(u) * r
