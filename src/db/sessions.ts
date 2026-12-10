@@ -12,7 +12,7 @@ export const lastSetsFor = async (exerciseId: string): Promise<SetLog[] | null> 
   const recent = await db.sessions.where('status').equals('done').reverse().sortBy('startedAt')
   for (const s of recent) {
     const ex = s.exercises.find((x) => x.exerciseId === exerciseId)
-    if (ex && ex.sets.some((x) => x.done)) return ex.sets.filter((x) => x.done)
+    if (ex && ex.sets.some((x) => x.done && !x.warmup)) return ex.sets.filter((x) => x.done && !x.warmup)
   }
   return null
 }

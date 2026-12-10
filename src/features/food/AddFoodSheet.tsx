@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronLeft, Globe, ScanBarcode, Search, X } from 'lucide-react'
+import { Camera, Check, ChevronLeft, Globe, MessageSquareText, Plus, ScanBarcode, Search, X } from 'lucide-react'
 import { FOODS, type Food } from '../../data/foods'
 import type { MealType } from '../../db/types'
-import { Button, Chips, IconButton, Sheet, Stepper, cx, ui } from '../../components/ui'
+import { Button, Chips, IconButton, Sheet, cx, ui } from '../../components/ui'
 import { addFood, recentFoods } from '../../lib/profile'
 import { searchOpenFoodFacts } from '../../lib/off'
 import { lookupBarcode } from '../../lib/barcode'
 import Scanner from '../../components/Scanner'
+import ServingPicker from './ServingPicker'
 import { loadMeals, logMeal, mealKcal, removeMeal, type SavedMeal } from '../../lib/meals'
 import listSt from '../../components/ExerciseList.module.css'
 import st from './Food.module.css'
@@ -39,6 +40,8 @@ export default function AddFoodSheet({ open, onClose, date, meal: initialMeal, q
   const [scan, setScan] = useState(false)
   const [meals, setMeals] = useState<SavedMeal[]>([])
   const [scanMsg, setScanMsg] = useState('')
+  const [notFound, setNotFound] = useState(false)
+  const [added, setAdded] = useState<Record<string, boolean>>({})
 
   useEffect(() => {
     if (!open) return
@@ -51,8 +54,13 @@ export default function AddFoodSheet({ open, onClose, date, meal: initialMeal, q
     setCustom({ name: '', kcal: '', protein: '', carbs: '', fat: '' })
     setScanMsg('')
     setScan(scanFirst)
+    setAdded({})
     loadMeals().then(setMeals)
-    recentFoods().then((r) => setRecent(r.map((f) => ({ name: f.name, serving: f.serving, kcal: f.kcal, protein: f.protein, carbs: f.carbs, fat: f.fat, group: 'Recent' }))))
+    recentFoods().then((r) => {
+      setRecent(r.map((f) => ({ name: f.name, serving: f.serving, kcal: f.kcal, protein: f.protein, carbs: f.carbs, fat: f.fat, group: 'Recent' })))
+      // recent first, like most food apps, unless a search was passed in
+      if (r.length && !query) setMode('recent')
+    })
   }, [open, initialMeal, query, scanFirst])
 
   const local = useMemo(() => {
@@ -79,6 +87,7 @@ export default function AddFoodSheet({ open, onClose, date, meal: initialMeal, q
 
   const onCode = useCallback(async (code: string) => {
     setScan(false)
+    setNotFound(false)
     setScanMsg('Looking up ' + code + '…')
     try {
       const f = await lookupBarcode(code, AbortSignal.timeout(12000))
@@ -87,7 +96,8 @@ export default function AddFoodSheet({ open, onClose, date, meal: initialMeal, q
         setPicked(f)
         setServings(1)
       } else {
-        setScanMsg(`No nutrition info for ${code} yet. Add it with Quick add.`)
+        setScanMsg(`No nutrition info for ${code} yet. Snap the nutrition label and the AI will read it, or type it in below.`)
+        setNotFound(true)
         setMode('custom')
       }
     } catch {
@@ -105,21 +115,38 @@ export default function AddFoodSheet({ open, onClose, date, meal: initialMeal, q
     onClose()
   }
 
+  // one tap logs a single serving and the sheet stays open for more
+  const quick = async (f: Food, k: string) => {
+    if (added[k]) return
+    setAdded((a) => ({ ...a, [k]: true }))
+    await addFood({ date, meal, name: f.name, serving: f.serving, servings: 1, kcal: f.kcal, protein: f.protein, carbs: f.carbs, fat: f.fat })
+  }
+
   const rows = (list: Food[]) => (
     <div className={st.foodList}>
-      {list.map((f, i) => (
-        <button key={`${f.name}-${i}`} type="button" className={st.foodRow} onClick={() => pick(f)}>
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <div className={ui.rowTitle}>{f.name}</div>
-            <div className={ui.rowSub}>
-              {f.serving} · P {Math.round(f.protein)} · C {Math.round(f.carbs)} · F {Math.round(f.fat)}
-            </div>
+      {list.map((f, i) => {
+        const k = `${f.name}-${i}`
+        return (
+          <div key={k} className={st.rowWrap}>
+            <button type="button" className={st.foodRow} onClick={() => pick(f)}>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div className={ui.rowTitle}>{f.name}</div>
+                <div className={ui.rowSub}>
+                  {f.serving} · P {Math.round(f.protein)} · C {Math.round(f.carbs)} · F {Math.round(f.fat)}
+                </div>
+              </div>
+              <div className={cx(st.foodKcal, 'num')}>{f.kcal}</div>
+            </button>
+            <button type="button" className={st.plusOne} data-done={added[k] || undefined} aria-label={`Add ${f.name}`} onClick={() => quick(f, k)}>
+              {added[k] ? <Check size={17} strokeWidth={3} /> : <Plus size={18} />}
+            </button>
           </div>
-          <div className={cx(st.foodKcal, 'num')}>{f.kcal}</div>
-        </button>
-      ))}
+        )
+      })}
     </div>
   )
+  const nAdded = Object.keys(added).length
+  const mealName = MEALS.find((m) => m.id === meal)?.label.toLowerCase()
 
   const n = (v: string) => Math.max(0, Number(v) || 0)
 
@@ -158,10 +185,7 @@ export default function AddFoodSheet({ open, onClose, date, meal: initialMeal, q
               Fat <b className="num">{Math.round(picked.fat * servings)}g</b>
             </div>
           </div>
-          <div className={st.servingsRow}>
-            <span>Servings</span>
-            <Stepper value={servings} min={0.25} max={10} step={0.25} onChange={setServings} format={(v) => (v % 1 ? v.toFixed(2).replace(/0$/, '') : v)} />
-          </div>
+          <ServingPicker serving={picked.serving} value={servings} onChange={setServings} />
           <div style={{ margin: '18px 0' }}>
             <Chips items={MEALS} value={meal} onChange={setMeal} />
           </div>
@@ -171,6 +195,28 @@ export default function AddFoodSheet({ open, onClose, date, meal: initialMeal, q
         </div>
       ) : (
         <>
+          <div style={{ marginBottom: 12 }}>
+            <Chips items={MEALS} value={meal} onChange={setMeal} />
+          </div>
+          <div className={st.ways}>
+            <button type="button" className={cx(st.way, st.wayMain)} onClick={() => setScan(true)}>
+              <ScanBarcode size={24} />
+              Scan barcode
+            </button>
+            <button type="button" className={st.way} onClick={() => { window.dispatchEvent(new CustomEvent('food-photo', { detail: meal })); onClose() }}>
+              <Camera size={24} />
+              Snap a photo
+            </button>
+            <button type="button" className={st.way} onClick={() => { onClose(); setTimeout(() => window.dispatchEvent(new CustomEvent('food-describe', { detail: meal })), 320) }}>
+              <MessageSquareText size={24} />
+              Describe it
+            </button>
+          </div>
+          {nAdded > 0 && (
+            <button type="button" className={st.addedBar} onClick={onClose}>
+              <Check size={16} strokeWidth={3} /> {nAdded} added to {mealName} · Done
+            </button>
+          )}
           <div style={{ marginBottom: 12 }}>
             <Chips
               items={[
@@ -248,6 +294,11 @@ export default function AddFoodSheet({ open, onClose, date, meal: initialMeal, q
               <p className={ui.muted} style={{ textAlign: 'center', padding: 24 }}>Meals you eat often can be saved with the bookmark next to a meal on the Food page, then added here in one tap.</p>
             ))}
           {mode === 'recent' && (recent.length ? rows(recent) : <p className={ui.muted} style={{ textAlign: 'center', padding: 24 }}>Foods you log show up here for one-tap re-logging.</p>)}
+          {mode === 'custom' && notFound && (
+            <button type="button" className={cx(st.way, st.wayMain)} style={{ width: '100%', flexDirection: 'row', justifyContent: 'center', marginBottom: 14 }} onClick={() => { window.dispatchEvent(new CustomEvent('food-photo', { detail: meal })); onClose() }}>
+              <Camera size={20} /> Snap the nutrition label
+            </button>
+          )}
           {mode === 'custom' && (
             <form
               onSubmit={(e) => {
@@ -268,11 +319,8 @@ export default function AddFoodSheet({ open, onClose, date, meal: initialMeal, q
                   </label>
                 ))}
               </div>
-              <div style={{ marginBottom: 16 }}>
-                <Chips items={MEALS} value={meal} onChange={setMeal} />
-              </div>
               <Button type="submit" variant="accent" block disabled={!custom.name.trim() || !custom.kcal}>
-                Add
+                Add to {mealName}
               </Button>
             </form>
           )}

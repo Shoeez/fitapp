@@ -12,7 +12,8 @@ import { Num, Reveal } from '../../components/motion'
 import { addDays, dayKey, fmtDate, startOfWeek } from '../../lib/date'
 import { sessionDuration, sessionsByDay, fmtNumber } from '../../lib/stats'
 import { saveSettings, useSettings } from '../../lib/settings'
-import { totals, useTargets } from '../../lib/profile'
+import { saveProfile, totals, useTargets } from '../../lib/profile'
+import DailyChecklist from './DailyChecklist'
 import { workoutKcal } from '../../lib/plan'
 import { isIOS, isStandalone } from '../../lib/platform'
 import { weightTrend } from '../../lib/trend'
@@ -179,6 +180,13 @@ export default function TodayPage() {
           : avgKcal && avgKcal > t.kcal + 150
             ? `The trend went up. You averaged about ${fmtNumber(avgKcal - t.kcal)} over target, so that is the first thing to tighten.`
             : 'The trend went up even though intake looks on target. Water and salt can do that, give it another week.'
+  // suggest a small target change only when intake was on target and the trend still missed
+  const onTarget = avgKcal !== null && perDay.size >= 5 && Math.abs(avgKcal - t.kcal) <= 150
+  const adjust = weekChange === null || !onTarget ? 0 : weekChange > -profile.paceLbs * 0.4 ? -100 : -weekChange > profile.paceLbs * 1.6 ? 100 : 0
+  const applyAdjust = async () => {
+    await saveProfile({ ...profile, tdeeOverride: t.tdee + adjust })
+    doneCheckin()
+  }
   // ask once for reminders, only where the phone can show them
   const remAsk = !!remState && !remState.on && !remState.asked && pushSupported() && !needsInstall() && typeof Notification !== 'undefined' && Notification.permission !== 'denied'
   const doneCheckin = () => db.kv.put({ key: 'checkinAt', value: Date.now() })
@@ -269,6 +277,19 @@ export default function TodayPage() {
         ))}
       </Reveal>
 
+      {isToday && (
+        <DailyChecklist
+          weighed={!!weights?.some((w) => w.date === today)}
+          meals={new Set((foodBy.get(today) ?? []).map((f) => f.meal)).size}
+          protein={tot.protein}
+          proteinGoal={t.protein}
+          water={ml}
+          waterGoal={t.waterMl}
+          workoutDay={!!todayRoutine}
+          workedOut={todays.length > 0}
+        />
+      )}
+
       {remAsk && isToday && (
         <Reveal i={3} className={cx(ui.card, st.checkin)}>
           <div className={st.ciHead}>
@@ -331,6 +352,11 @@ export default function TodayPage() {
             </div>
           </div>
           <p>{verdict}</p>
+          {adjust !== 0 && (
+            <button type="button" className={st.adjust} onClick={applyAdjust}>
+              {adjust < 0 ? `Lower my target to ${fmtNumber(t.kcal - 100)} kcal` : `Raise my target to ${fmtNumber(t.kcal + 100)} kcal, I'm losing faster than planned`}
+            </button>
+          )}
           <div className={st.ciBtns}>
             <button
               type="button"

@@ -588,3 +588,178 @@
   color: var(--text-2);
   background: rgba(255, 255, 255, 0.06);
 }
+
+.addBar {
+  display: flex;
+  align-items: center;
+  padding-right: 10px;
+}
+.addBar .addRow {
+  flex: 1;
+}
+.addIcon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  color: var(--text-2);
+  background: rgba(255, 255, 255, 0.05);
+  margin-left: 6px;
+}
+.addIcon:active {
+  transform: scale(0.92);
+  background: rgba(255, 122, 69, 0.18);
+  color: var(--accent);
+}
+.ways {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.way {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 6px 12px;
+  border-radius: 18px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+.way svg {
+  color: var(--accent);
+}
+.way:active {
+  transform: scale(0.96);
+}
+.wayMain {
+  background: linear-gradient(160deg, rgba(255, 122, 69, 0.28), rgba(255, 122, 69, 0.08));
+  border-color: rgba(255, 122, 69, 0.35);
+}
+.plusOne {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  margin-left: 4px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  background: rgba(255, 122, 69, 0.14);
+}
+.plusOne[data-done] {
+  color: #fff;
+  background: #34d17a;
+}
+.rowWrap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.rowWrap .foodRow {
+  flex: 1;
+  min-width: 0;
+}
+
+.addedBar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  margin-bottom: 12px;
+  padding: 11px;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  background: rgba(52, 209, 122, 0.22);
+  border: 1px solid rgba(52, 209, 122, 0.4);
+}
+.serving {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.quickRow {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+.quickChip {
+  height: 38px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.06);
+}
+.quickOn {
+  color: #0b0b0c;
+  background: #fff;
+}
+.amtRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14.5px;
+  color: var(--text-2);
+}
+.amtBox {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  height: 40px;
+  border-radius: 12px;
+  color: var(--text-2);
+  background: rgba(255, 255, 255, 0.06);
+}
+.amtBox input {
+  width: 64px;
+  border: 0;
+  outline: 0;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: right;
+  color: var(--text);
+  background: none;
+}
+.mealMenu {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.menuLabel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 2px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.moveRow {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.pickDay {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 52px;
+  border-radius: 999px;
+  font-weight: 600;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.08);
+}

@@ -633,3 +633,167 @@
   color: var(--text-2);
   background: rgba(255, 255, 255, 0.06);
 }
+
+.insights {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.insight {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.insight p {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--text);
+}
+.insIcon {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  color: #34d17a;
+  background: rgba(52, 209, 122, 0.14);
+}
+.insIcon[data-tone='watch'] {
+  color: #ffb020;
+  background: rgba(255, 176, 32, 0.14);
+}
+.miles {
+  position: relative;
+  padding-top: 8px;
+}
+.mile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 0;
+}
+.mile + .mile::before {
+  content: '';
+  position: absolute;
+  left: 10px;
+  top: -12px;
+  height: 24px;
+  border-left: 2px dashed rgba(255, 255, 255, 0.14);
+}
+.mileDot {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--teal);
+  color: #0b0b0c;
+}
+.mile[data-goal] .mileDot {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.mileMain {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.mileMain b {
+  font-size: 17px;
+  font-weight: 600;
+}
+.mileMain small {
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+.mileDate {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--teal);
+}
+.mile[data-goal] .mileDate {
+  color: var(--accent);
+}
+.mileFoot,
+.mFoot {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+.muscles {
+  margin-top: 12px;
+}
+.mRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+.mName {
+  width: 84px;
+  font-size: 13.5px;
+  text-transform: capitalize;
+  color: var(--text-2);
+}
+.mBar {
+  flex: 1;
+  height: 10px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+}
+.mBar i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: rgba(95, 212, 230, 0.55);
+}
+.mBar i[data-sweet] {
+  background: var(--teal);
+}
+.mRow b {
+  width: 22px;
+  text-align: right;
+  font-size: 14px;
+}
+
+.recapGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.recapGrid div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.05);
+}
+.recapGrid b {
+  font-size: 26px;
+  font-weight: 650;
+}
+.recapGrid span {
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+.recapShare {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 48px;
+  margin-top: 12px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #0b0b0c;
+  background: #fff;
+}

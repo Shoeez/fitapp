@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { Check, ChevronDown, Info, Minus, MoreHorizontal, Plus, Trash2, Trophy } from 'lucide-react'
+import { Check, ChevronDown, Disc3, Flame, Info, Minus, MoreHorizontal, Plus, Trash2, Trophy } from 'lucide-react'
+import PlateSheet, { warmupsFor } from './PlateSheet'
 import { db } from '../../db/db'
 import { getExercise, imageUrl } from '../../db/exercises'
 import { buildSessionExercise, discardSession, finishSession, getActiveSession, lastSetsFor } from '../../db/sessions'
@@ -45,6 +46,7 @@ export default function WorkoutPage() {
   const [picker, setPicker] = useState(false)
   const [info, setInfo] = useState<string | null>(null)
   const [menu, setMenu] = useState<number | null>(null)
+  const [plates, setPlates] = useState<number | null>(null)
   const [finishing, setFinishing] = useState(false)
   const [draft, setDraft] = useState<Record<string, string>>({})
   const now = useNow(500)
@@ -157,6 +159,18 @@ export default function WorkoutPage() {
     const ex = session.exercises[ei]
     if (ex.sets.length <= 1) return
     commit({ ...session, exercises: session.exercises.map((x, i) => (i === ei ? { ...x, sets: x.sets.slice(0, -1) } : x)) })
+  }
+  // working weight for an exercise, from what's typed, last time, or nothing
+  const workWeight = (ei: number) => {
+    const ex = session.exercises[ei]
+    const typed = ex.sets.find((x) => !x.warmup && x.weight)?.weight
+    const last = prev[ex.exerciseId]?.reduce((m, x) => Math.max(m, x.weight ?? 0), 0)
+    return typed || last || 0
+  }
+  const addWarmups = (ei: number) => {
+    const w = workWeight(ei)
+    const ws = warmupsFor(w)
+    commit({ ...session, exercises: session.exercises.map((x, i) => (i === ei ? { ...x, sets: [...ws, ...x.sets.filter((y) => !y.warmup)] } : x)) })
   }
   const removeExercise = (ei: number) => commit({ ...session, exercises: session.exercises.filter((_, i) => i !== ei) })
   const addExercises = async (ids: string[]) => {
@@ -274,17 +288,21 @@ export default function WorkoutPage() {
                 {ex.sets.map((set, si) => {
                   const kW = `${ei}-${si}-w`
                   const kR = `${ei}-${si}-r`
-                  const last = p?.[si]
-                  const g = set.done ? {} : sug(si)
+                  // warm-ups don't shift the working set numbers
+                  const wi = set.warmup ? -1 : ex.sets.slice(0, si).filter((x) => !x.warmup).length
+                  const last = wi >= 0 ? p?.[wi] : undefined
+                  const g = set.done || wi < 0 ? {} : sug(wi)
                   return (
-                    <div key={si} className={st.tr} data-done={set.done || undefined}>
+                    <div key={si} className={st.tr} data-done={set.done || undefined} data-warm={set.warmup || undefined}>
                       <span className={st.setNum}>
                         {set.done && kind === 'reps' && set.weight && best[ex.exerciseId] !== undefined && set.weight > best[ex.exerciseId] ? (
                           <motion.span className={st.pr} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 15 }} aria-label="New best weight">
                             <Trophy size={13} />
                           </motion.span>
+                        ) : set.warmup ? (
+                          'W'
                         ) : (
-                          si + 1
+                          wi + 1
                         )}
                       </span>
                       <span className={cx(st.prev, 'num')}>
@@ -420,6 +438,31 @@ export default function WorkoutPage() {
           >
             <Info size={17} /> How to do it
           </Button>
+          {menu !== null && getExercise(session.exercises[menu]?.exerciseId)?.kind === 'reps' && (
+            <>
+              <Button
+                variant="secondary"
+                block
+                disabled={!workWeight(menu)}
+                onClick={() => {
+                  addWarmups(menu!)
+                  setMenu(null)
+                }}
+              >
+                <Flame size={17} /> {workWeight(menu) ? `Add warm-up sets for ${workWeight(menu)} lbs` : 'Type a weight first to add warm-ups'}
+              </Button>
+              <Button
+                variant="secondary"
+                block
+                onClick={() => {
+                  setPlates(workWeight(menu!) || 135)
+                  setMenu(null)
+                }}
+              >
+                <Disc3 size={17} /> Plate math
+              </Button>
+            </>
+          )}
           <Button
             variant="danger"
             block
@@ -432,6 +475,8 @@ export default function WorkoutPage() {
           </Button>
         </div>
       </Sheet>
+
+      <PlateSheet open={plates !== null} weight={plates ?? 135} onClose={() => setPlates(null)} />
 
       <Sheet open={finishing} onClose={() => setFinishing(false)} title="Finish workout">
         <div className={st.summary}>
@@ -459,12 +504,27 @@ export default function WorkoutPage() {
             block
             disabled={done === 0}
             onClick={async () => {
+              // iOS only buzzes inside the tap itself, so fire it before any await
+              haptic()
               const mins = Math.max(1, Math.round((Date.now() - session.startedAt) / 60000))
               const prs = session.exercises.filter((x) => best[x.exerciseId] !== undefined && x.sets.some((y) => y.done && (y.weight ?? 0) > best[x.exerciseId])).length
               await finishSession(session.id)
               celebrate({
-                icon: 'trophy',
-                title: 'Workout done',
+                check: true,
+                title: 'Workout complete',
+                share: {
+                  kicker: new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }),
+                  title: session.name,
+                  big: fmtNumber(sessionVolume(session)),
+                  bigUnit: 'lbs',
+                  stats: [
+                    { label: 'minutes', value: String(mins) },
+                    { label: 'sets', value: String(done) },
+                    { label: 'exercises', value: String(session.exercises.filter((x) => x.sets.some((y) => y.done)).length) },
+                    { label: prs === 1 ? 'new best' : 'new bests', value: String(prs) },
+                  ],
+                  foot: 'Lifted today',
+                },
                 sub: prs ? `${prs} new best${prs > 1 ? 's' : ''} today. You are getting stronger.` : 'That is one more in the bank. Your muscle thanks you.',
                 stats: [
                   { label: 'minutes', value: String(mins) },

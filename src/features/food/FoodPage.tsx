@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { AnimatePresence, motion } from 'motion/react'
-import { Bookmark, CalendarDays, ScanBarcode, ChevronLeft, ChevronRight, CopyPlus, Plus, Trash2 } from 'lucide-react'
+import { Bookmark, CalendarDays, MoreHorizontal, ArrowRightLeft, Camera, ScanBarcode, ChevronLeft, ChevronRight, CopyPlus, Plus, Trash2 } from 'lucide-react'
 import { db, uid } from '../../db/db'
 import type { FoodEntry, MealType } from '../../db/types'
-import { Button, IconButton, Page, Sheet, Stepper, cx, ui } from '../../components/ui'
+import { Button, Chips, IconButton, Page, Sheet, cx, ui } from '../../components/ui'
+import ServingPicker from './ServingPicker'
 import { RangeBar } from '../../components/gauges'
 import { Num, Reveal } from '../../components/motion'
 import { DAY, addDays, dayKey, fmtDate, startOfWeek } from '../../lib/date'
@@ -34,10 +35,16 @@ export default function FoodPage() {
   const [adding, setAdding] = useState<MealType | null | false>(false)
   const [editing, setEditing] = useState<FoodEntry | null>(null)
   const [editServings, setEditServings] = useState(1)
+  const [editMeal, setEditMeal] = useState<MealType>('breakfast')
   const [searchQ, setSearchQ] = useState('')
   const [scanTop, setScanTop] = useState(false)
   const [waterOpen, setWaterOpen] = useState(false)
   const [savedNote, setSavedNote] = useState('')
+  const [mealMenu, setMealMenu] = useState<MealType | null>(null)
+  const note = (s: string) => {
+    setSavedNote(s)
+    setTimeout(() => setSavedNote(''), 3200)
+  }
   const { t } = useTargets()
   const settings = useSettings()
   const entries = useDayFood(date)
@@ -356,20 +363,9 @@ export default function FoodPage() {
               <h2>{meal.label}</h2>
               <span className={st.mealRight}>
                 <span className={cx(ui.muted, 'num')}>{kc ? `${fmtNumber(kc)} kcal` : ''}</span>
-                {list.length > 1 && (
-                  <button
-                    type="button"
-                    className={st.saveMeal}
-                    aria-label={`Save ${meal.label.toLowerCase()} as a meal`}
-                    onClick={async () => {
-                      const name = prompt('Name this meal', list.slice(0, 2).map((e) => e.name).join(' + '))
-                      if (!name?.trim()) return
-                      await saveMeal(name.trim(), list)
-                      setSavedNote(`Saved “${name.trim()}”. Find it under Meals when you add food.`)
-                      setTimeout(() => setSavedNote(''), 3500)
-                    }}
-                  >
-                    <Bookmark size={15} />
+                {list.length > 0 && (
+                  <button type="button" className={st.saveMeal} aria-label={`${meal.label} options`} onClick={() => setMealMenu(meal.id)}>
+                    <MoreHorizontal size={16} />
                   </button>
                 )}
               </span>
@@ -390,6 +386,7 @@ export default function FoodPage() {
                   onClick={() => {
                     setEditing(e)
                     setEditServings(e.servings)
+                    setEditMeal(e.meal)
                   }}
                 >
                   <div style={{ minWidth: 0, flex: 1 }}>
@@ -418,9 +415,17 @@ export default function FoodPage() {
                   </span>
                 </button>
               )}
-              <button type="button" className={st.addRow} onClick={() => setAdding(meal.id)}>
-                <Plus size={17} /> Add {meal.label.toLowerCase()}
-              </button>
+              <div className={st.addBar}>
+                <button type="button" className={st.addRow} onClick={() => setAdding(meal.id)}>
+                  <Plus size={17} /> Add {meal.label.toLowerCase()}
+                </button>
+                <button type="button" className={st.addIcon} aria-label={`Scan a barcode for ${meal.label.toLowerCase()}`} onClick={() => { setScanTop(true); setAdding(meal.id) }}>
+                  <ScanBarcode size={19} />
+                </button>
+                <button type="button" className={st.addIcon} aria-label={`Photo of your ${meal.label.toLowerCase()}`} onClick={() => window.dispatchEvent(new CustomEvent('food-photo', { detail: meal.id }))}>
+                  <Camera size={19} />
+                </button>
+              </div>
             </div>
           </section>
         )
@@ -430,6 +435,79 @@ export default function FoodPage() {
       <WaterSheet open={waterOpen} onClose={() => setWaterOpen(false)} date={date} current={ml} />
       <AddFoodSheet open={adding !== false} onClose={() => { setAdding(false); setSearchQ(''); setScanTop(false) }} date={date} meal={adding || undefined} query={searchQ} scan={scanTop} />
 
+      <Sheet open={!!mealMenu} onClose={() => setMealMenu(null)} title={MEALS.find((m) => m.id === mealMenu)?.label}>
+        {mealMenu && (() => {
+          const list = (entries ?? []).filter((e) => e.meal === mealMenu)
+          const label = MEALS.find((m) => m.id === mealMenu)!.label.toLowerCase()
+          const copyTo = async (d: string) => {
+            await db.food.bulkAdd(list.map((e, i) => ({ ...e, id: uid(), date: d, at: Date.now() + i })))
+            setMealMenu(null)
+            note(`Copied ${label} to ${d === todayKey ? 'today' : fmtDate(new Date(d + 'T12:00'), { weekday: 'long', month: 'short', day: 'numeric' })}`)
+          }
+          return (
+            <div className={st.mealMenu}>
+              {list.length > 1 && (
+                <Button
+                  variant="secondary"
+                  block
+                  onClick={async () => {
+                    const name = prompt('Name this meal', list.slice(0, 2).map((e) => e.name).join(' + '))
+                    if (!name?.trim()) return
+                    await saveMeal(name.trim(), list)
+                    setMealMenu(null)
+                    note(`Saved “${name.trim()}”. Find it under Meals when you add food.`)
+                  }}
+                >
+                  <Bookmark size={17} /> Save as a meal
+                </Button>
+              )}
+              {date !== todayKey && (
+                <Button variant="secondary" block onClick={() => copyTo(todayKey)}>
+                  <CopyPlus size={17} /> Copy to today
+                </Button>
+              )}
+              <Button variant="secondary" block onClick={() => copyTo(dayKey(new Date(date + 'T12:00').getTime() + DAY))}>
+                <CopyPlus size={17} /> Copy to the next day
+              </Button>
+              <label className={cx(st.pickDay)}>
+                <CalendarDays size={17} /> Copy to another day
+                <input type="date" className={st.dateInput} onChange={(e) => e.target.value && copyTo(e.target.value)} />
+              </label>
+              <div className={st.menuLabel}>
+                <ArrowRightLeft size={13} /> Move everything to
+              </div>
+              <div className={st.moveRow}>
+                {MEALS.filter((m) => m.id !== mealMenu).map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    className={st.quickChip}
+                    onClick={async () => {
+                      await Promise.all(list.map((e) => db.food.update(e.id, { meal: m.id })))
+                      setMealMenu(null)
+                      note(`Moved to ${m.label.toLowerCase()}`)
+                    }}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+              <Button
+                variant="danger"
+                block
+                onClick={async () => {
+                  if (!confirm(`Remove all ${list.length} items from ${label}?`)) return
+                  await db.food.bulkDelete(list.map((e) => e.id))
+                  setMealMenu(null)
+                }}
+              >
+                <Trash2 size={17} /> Clear {label}
+              </Button>
+            </div>
+          )
+        })()}
+      </Sheet>
+
       <Sheet open={!!editing} onClose={() => setEditing(null)} title={editing?.name}>
         {editing && (
           <>
@@ -437,16 +515,15 @@ export default function FoodPage() {
               <span className="num">{Math.round(editing.kcal * editServings)}</span>
               <small>kcal</small>
             </div>
-            <div className={st.servingsRow}>
-              <span>Servings of {editing.serving}</span>
-              <Stepper value={editServings} min={0.25} max={10} step={0.25} onChange={setEditServings} format={(v) => (v % 1 ? v.toFixed(2).replace(/0$/, '') : v)} />
-            </div>
+            <ServingPicker serving={editing.serving} value={editServings} onChange={setEditServings} />
+            <div className={st.menuLabel}>Meal</div>
+            <Chips items={MEALS} value={editMeal} onChange={setEditMeal} />
             <div className={ui.stack} style={{ marginTop: 20 }}>
               <Button
                 variant="primary"
                 block
                 onClick={async () => {
-                  await db.food.update(editing.id, { servings: editServings })
+                  await db.food.update(editing.id, { servings: editServings, meal: editMeal })
                   setEditing(null)
                 }}
               >
