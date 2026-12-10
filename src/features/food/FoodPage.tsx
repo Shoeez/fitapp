@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { AnimatePresence, motion } from 'motion/react'
-import { Bookmark, CalendarDays, ScanBarcode, ChevronLeft, ChevronRight, CopyPlus, Plus, Trash2 } from 'lucide-react'
+import { Bookmark, CalendarDays, Camera, ScanBarcode, ChevronLeft, ChevronRight, CopyPlus, Plus, Trash2 } from 'lucide-react'
 import { db, uid } from '../../db/db'
 import type { FoodEntry, MealType } from '../../db/types'
 import { Button, IconButton, Page, Sheet, Stepper, cx, ui } from '../../components/ui'
@@ -418,9 +418,17 @@ export default function FoodPage() {
                   </span>
                 </button>
               )}
-              <button type="button" className={st.addRow} onClick={() => setAdding(meal.id)}>
-                <Plus size={17} /> Add {meal.label.toLowerCase()}
-              </button>
+              <div className={st.addBar}>
+                <button type="button" className={st.addRow} onClick={() => setAdding(meal.id)}>
+                  <Plus size={17} /> Add {meal.label.toLowerCase()}
+                </button>
+                <button type="button" className={st.addIcon} aria-label={`Scan a barcode for ${meal.label.toLowerCase()}`} onClick={() => { setScanTop(true); setAdding(meal.id) }}>
+                  <ScanBarcode size={19} />
+                </button>
+                <button type="button" className={st.addIcon} aria-label={`Photo of your ${meal.label.toLowerCase()}`} onClick={() => window.dispatchEvent(new CustomEvent('food-photo', { detail: meal.id }))}>
+                  <Camera size={19} />
+                </button>
+              </div>
             </div>
           </section>
         )

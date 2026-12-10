@@ -57,6 +57,31 @@ export default function QuickLog({ date, onSearch }: { date: string; onSearch: (
   const lastImg = useRef<{ data: string; mime: string } | undefined>(undefined)
   const lastText = useRef('')
   const camRef = useRef<HTMLInputElement>(null)
+  const forced = useRef<MealType | null>(null)
+  const textRef = useRef<HTMLInputElement>(null)
+
+  // meal cards and the add sheet ask for a photo of a set meal
+  useEffect(() => {
+    const on = (e: Event) => {
+      const m = (e as CustomEvent<MealType>).detail
+      if (!ai) return setConnect(true)
+      forced.current = m
+      setMeal(m)
+      camRef.current?.click()
+    }
+    const say = (e: Event) => {
+      forced.current = (e as CustomEvent<MealType>).detail
+      setMeal(forced.current)
+      textRef.current?.scrollIntoView({ block: 'center' })
+      textRef.current?.focus()
+    }
+    window.addEventListener('food-photo', on)
+    window.addEventListener('food-describe', say)
+    return () => {
+      window.removeEventListener('food-photo', on)
+      window.removeEventListener('food-describe', say)
+    }
+  }, [ai])
 
   const fromAi = (m: AiMeal) => {
     setItems(
@@ -68,7 +93,8 @@ export default function QuickLog({ date, onSearch }: { date: string; onSearch: (
       })),
     )
     setWater(Math.max(0, Math.round(m.water_ml || 0)))
-    if (m.meal !== 'unknown') setMeal(m.meal)
+    if (forced.current) setMeal(forced.current)
+    else if (m.meal !== 'unknown') setMeal(m.meal)
     setNote(m.note)
   }
 
@@ -268,7 +294,7 @@ export default function QuickLog({ date, onSearch }: { date: string; onSearch: (
         }}
       >
         <div className={st.field}>
-          <input value={text} onChange={(e) => setText(e.target.value)} aria-label="What did you eat" enterKeyHint="go" />
+          <input ref={textRef} value={text} onChange={(e) => setText(e.target.value)} aria-label="What did you eat" enterKeyHint="go" />
           <AnimatePresence mode="wait">
             {!text && (
               <motion.span
