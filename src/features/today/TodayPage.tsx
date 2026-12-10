@@ -1,3 +1,4 @@
+import { enableReminders, loadReminders, needsInstall, pushSupported } from '../../lib/push'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -176,6 +177,9 @@ export default function TodayPage() {
           : avgKcal && avgKcal > t.kcal + 150
             ? `The trend went up. You averaged about ${fmtNumber(avgKcal - t.kcal)} over target, so that is the first thing to tighten.`
             : 'The trend went up even though intake looks on target. Water and salt can do that, give it another week.'
+  // ask once for reminders, only where the phone can show them
+  const remState = useLiveQuery(async () => ({ on: (await loadReminders()).on, asked: !!(await db.kv.get('remAsked')) }), [])
+  const remAsk = !!remState && !remState.on && !remState.asked && pushSupported() && !needsInstall() && typeof Notification !== 'undefined' && Notification.permission !== 'denied'
   const doneCheckin = () => db.kv.put({ key: 'checkinAt', value: Date.now() })
 
   const todayRoutine = routines?.find((r) => r.days.includes(new Date().getDay()))
@@ -263,6 +267,43 @@ export default function TodayPage() {
           </div>
         ))}
       </Reveal>
+
+      {remAsk && isToday && (
+        <Reveal i={3} className={cx(ui.card, st.checkin)}>
+          <div className={st.ciHead}>
+            <b>Turn on reminders</b>
+            <button type="button" aria-label="Not now" onClick={() => db.kv.put({ key: 'remAsked', value: Date.now() })}>
+              <X size={16} />
+            </button>
+          </div>
+          <p style={{ marginTop: 8 }}>A nudge for meals, water, weigh-ins and workouts, at sensible times. Or tell the coach your schedule and it will plan them around it.</p>
+          <div className={st.ciBtns}>
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  await enableReminders(await loadReminders(), settings.waterGoalMl)
+                } catch {
+                  // permission refused, the card goes away either way
+                }
+                db.kv.put({ key: 'remAsked', value: Date.now() })
+              }}
+            >
+              Turn on
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                sessionStorage.setItem('coachDraft', 'Set up my reminders. My schedule: ')
+                sessionStorage.removeItem('coachChat')
+                nav('/coach')
+              }}
+            >
+              Plan with the coach
+            </button>
+          </div>
+        </Reveal>
+      )}
 
       {showCheckin && isToday && (
         <Reveal i={3} className={cx(ui.card, st.checkin)}>
