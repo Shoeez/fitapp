@@ -32,6 +32,9 @@ export const haptic = () => {
   }
 }
 
+// a run of taps, each at its own delay in ms
+export const ticks = (at: number[]) => at.forEach((ms) => setTimeout(haptic, ms))
+
 const tone = (c: AudioContext, f: number, at: number, len: number, vol: number, type: OscillatorType = 'sine') => {
   const o = c.createOscillator()
   const g = c.createGain()
@@ -43,6 +46,18 @@ const tone = (c: AudioContext, f: number, at: number, len: number, vol: number, 
   o.connect(g).connect(c.destination)
   o.start(at)
   o.stop(at + len + 0.05)
+}
+
+// rising ticks while the ring draws, then a warm landing chord
+export const ringSound = (drawMs: number) => {
+  if (!sounds()) return
+  const c = audio()
+  if (!c) return
+  const t = c.currentTime + 0.01
+  for (let i = 0; i < 8; i++) tone(c, 420 + i * 70, t + (i * drawMs) / 8000, 0.06, 0.05, 'sine')
+  const land = t + drawMs / 1000 + 0.05
+  tone(c, 110, land, 0.35, 0.22, 'sine')
+  ;[523, 659, 784, 1047].forEach((f, i) => tone(c, f, land + 0.02 + i * 0.05, 0.7, 0.1, 'triangle'))
 }
 
 export const sounds = () => localStorage.getItem('sounds') !== 'off'
@@ -136,5 +151,5 @@ export const fromEl = (el: Element | null, n = 18, power = 0.7) => {
 }
 
 // big full screen moment, rendered by <Celebrations />
-export type Moment = { title: string; sub?: string; icon?: 'trophy' | 'flame' | 'scale' | 'dumbbell' | 'star' | 'drop'; stats?: { label: string; value: string }[]; small?: boolean }
+export type Moment = { title: string; sub?: string; icon?: 'trophy' | 'flame' | 'scale' | 'dumbbell' | 'star' | 'drop'; stats?: { label: string; value: string }[]; small?: boolean; check?: boolean }
 export const celebrate = (m: Moment) => window.dispatchEvent(new CustomEvent<Moment>('celebrate', { detail: m }))

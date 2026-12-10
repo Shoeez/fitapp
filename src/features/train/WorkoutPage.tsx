@@ -459,12 +459,14 @@ export default function WorkoutPage() {
             block
             disabled={done === 0}
             onClick={async () => {
+              // iOS only buzzes inside the tap itself, so fire it before any await
+              haptic()
               const mins = Math.max(1, Math.round((Date.now() - session.startedAt) / 60000))
               const prs = session.exercises.filter((x) => best[x.exerciseId] !== undefined && x.sets.some((y) => y.done && (y.weight ?? 0) > best[x.exerciseId])).length
               await finishSession(session.id)
               celebrate({
-                icon: 'trophy',
-                title: 'Workout done',
+                check: true,
+                title: 'Workout complete',
                 sub: prs ? `${prs} new best${prs > 1 ? 's' : ''} today. You are getting stronger.` : 'That is one more in the bank. Your muscle thanks you.',
                 stats: [
                   { label: 'minutes', value: String(mins) },

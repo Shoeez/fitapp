@@ -124,3 +124,67 @@
   color: #fff;
   background: var(--accent);
 }
+
+.checkWrap {
+  position: relative;
+  width: 100%;
+  max-width: 360px;
+  text-align: center;
+}
+.checkWrap h2 {
+  margin: 6px 0 8px;
+  font-size: 30px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.checkWrap p {
+  margin: 0 0 22px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+.ring {
+  display: block;
+  width: 168px;
+  height: 168px;
+  margin: 0 auto 18px;
+  overflow: visible;
+}
+.track {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.1);
+  stroke-width: 9;
+}
+.stroke {
+  fill: none;
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+.fill {
+  fill: #34d17a;
+  filter: drop-shadow(0 0 24px rgba(52, 209, 122, 0.55));
+}
+.tick {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 10;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.halo {
+  position: absolute;
+  left: 50%;
+  top: 84px;
+  width: 168px;
+  height: 168px;
+  margin: -84px 0 0 -84px;
+  border-radius: 50%;
+  border: 3px solid #34d17a;
+  pointer-events: none;
+}
+.dark {
+  background: rgba(5, 5, 7, 0.94);
+}
+.dark .stats div {
+  background: #1b1b1f;
+}
