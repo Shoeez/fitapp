@@ -20,6 +20,7 @@ import { useSettings } from '../../lib/settings'
 import { BurnCard, MeasureCard, PhotoCard } from './BodyCards'
 import st from './Progress.module.css'
 import { nextTrophies, trophyOf } from '../../lib/milestones'
+import { Insights, Milestones, MuscleWeek } from './ReportCards'
 
 type Metric = 'count' | 'seconds' | 'volume'
 const METRICS: { id: Metric; label: string }[] = [
@@ -223,6 +224,7 @@ export default function ProgressPage() {
       </Reveal>
 
       <Reveal i={2}>
+        <Insights sessions={list} />
         <Section title="Last 7 days">
           <div className={cx(ui.card, st.drive)}>
             {rows.map((r, i) => {
@@ -291,6 +293,7 @@ export default function ProgressPage() {
               </span>
             </div>
           </div>
+          {trend.length > 0 && <Milestones profile={profile} trend={trend} current={current} />}
           <BurnCard profile={profile} trend={trend} current={current} />
         </Reveal>
       )}
@@ -325,6 +328,7 @@ export default function ProgressPage() {
             </div>
             <Bars data={weeks} color="var(--teal)" />
           </div>
+          <MuscleWeek sessions={list} />
           <div className={ui.card} style={{ marginTop: 12 }}>
             <DotCalendar active={activeDays} />
           </div>
