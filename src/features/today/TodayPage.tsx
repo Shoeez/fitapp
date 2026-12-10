@@ -45,36 +45,57 @@ function DayRing({ frac, over }: { frac: number; over: boolean }) {
   )
 }
 
-function Spark({ pts, goal }: { pts: number[]; goal: number }) {
+// smooth line through points, so the trend reads like a curve not a zigzag
+const smooth = (p: [number, number][]) =>
+  p
+    .map(([x, y], i) => {
+      if (!i) return `M${x.toFixed(1)} ${y.toFixed(1)}`
+      const [x0, y0] = p[i - 1]
+      const cx = (x0 + x) / 2
+      return `C${cx.toFixed(1)} ${y0.toFixed(1)} ${cx.toFixed(1)} ${y.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`
+    })
+    .join(' ')
+
+function Spark({ pts, goal }: { pts: { at: number; lbs: number; trend: number }[]; goal: number }) {
   if (pts.length < 2) return <div className={st.sparkEmpty}>Weigh in a few mornings to see your trend</div>
-  // fit to the data so small drops are visible, goal line only when in range
-  const lo = Math.min(...pts) - 0.6
-  const hi = Math.max(...pts) + 0.6
-  const showGoal = goal >= lo
-  const W = 300
-  const H = 84
-  const x = (i: number) => (i / (pts.length - 1)) * W
-  const y = (v: number) => 6 + (1 - (v - lo) / (hi - lo)) * (H - 12)
-  const d = pts.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(' ')
+  const vals = pts.flatMap((p) => [p.lbs, p.trend])
+  const lo = Math.min(...vals) - 0.8
+  const hi = Math.max(...vals) + 0.8
+  const showGoal = goal >= lo && goal <= hi
+  const W = 320
+  const H = 110
+  const t0 = pts[0].at
+  const t1 = pts[pts.length - 1].at
+  const x = (t: number) => 6 + ((t - t0) / Math.max(1, t1 - t0)) * (W - 18)
+  const y = (v: number) => 8 + (1 - (v - lo) / (hi - lo)) * (H - 16)
+  const line = smooth(pts.map((p) => [x(p.at), y(p.trend)]))
+  const last = pts[pts.length - 1]
   return (
-    <svg className={st.spark} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
+    <svg className={st.spark} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Weight trend">
       <defs>
         <linearGradient id="sparkFill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#ff7a45" stopOpacity="0.35" />
+          <stop offset="0" stopColor="#ff7a45" stopOpacity="0.28" />
           <stop offset="1" stopColor="#ff7a45" stopOpacity="0" />
         </linearGradient>
       </defs>
-      {showGoal && <line x1="0" x2={W} y1={y(goal)} y2={y(goal)} className={st.goalLine} />}
-      <path d={`${d} L${W} ${H} L0 ${H}Z`} fill="url(#sparkFill)" />
-      <motion.path
-        d={d}
-        className={st.sparkLine}
-        initial={{ pathLength: 0 }}
-        whileInView={{ pathLength: 1 }}
-        viewport={{ once: true }}
-        transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
-      />
-      <circle cx={W} cy={y(pts[pts.length - 1])} r="4.5" className={st.sparkDot} />
+      {[0.25, 0.5, 0.75].map((f) => (
+        <line key={f} x1="0" x2={W} y1={H * f} y2={H * f} className={st.grid} />
+      ))}
+      {showGoal && (
+        <>
+          <line x1="0" x2={W} y1={y(goal)} y2={y(goal)} className={st.goalLine} />
+          <text x={W - 4} y={y(goal) - 5} textAnchor="end" className={st.goalText}>
+            goal
+          </text>
+        </>
+      )}
+      <path d={`${line} L${x(last.at)} ${H} L${x(t0)} ${H}Z`} fill="url(#sparkFill)" />
+      {pts.map((p) => (
+        <circle key={p.at} cx={x(p.at)} cy={y(p.lbs)} r="2.4" className={st.raw} />
+      ))}
+      <motion.path d={line} className={st.sparkLine} initial={{ pathLength: 0 }} whileInView={{ pathLength: 1 }} viewport={{ once: true }} transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }} />
+      <circle cx={x(last.at)} cy={y(last.trend)} r="9" className={st.sparkHalo} />
+      <circle cx={x(last.at)} cy={y(last.trend)} r="4.5" className={st.sparkDot} />
     </svg>
   )
 }
@@ -123,9 +144,9 @@ export default function TodayPage() {
 
   // same smoothed trend as Report, last 60 days
   const trend = weightTrend(weights ?? []).filter((p) => p.at >= addDays(new Date(), -60).getTime())
-  const pts = trend.map((p) => p.trend)
-  const shown = pts.length ? Math.round(pts[pts.length - 1] * 10) / 10 : weight
+  const shown = trend.length ? Math.round(trend[trend.length - 1].trend * 10) / 10 : weight
   const lost = Math.round((profile.startWeightLbs - shown) * 10) / 10
+  const goalPct = Math.max(0, Math.min(1, (profile.startWeightLbs - shown) / Math.max(0.1, profile.startWeightLbs - profile.goalWeightLbs)))
   const toGo = Math.max(0, Math.round((shown - profile.goalWeightLbs) * 10) / 10)
   const eta = toGo > 0 ? addDays(new Date(), Math.ceil((toGo / profile.paceLbs) * 7)) : null
 
@@ -331,13 +352,18 @@ export default function TodayPage() {
               </div>
             </div>
             <div className={st.trendSide}>
-              <div className={lost > 0 ? st.down : undefined}>{lost > 0 ? `−${lost} lbs` : 'No change yet'}</div>
+              <div className={lost > 0 ? st.downPill : st.flatPill}>{lost > 0 ? `↓ ${lost} lbs` : 'No change yet'}</div>
               <div className={st.muted}>since you started</div>
             </div>
           </div>
-          <Spark pts={pts} goal={profile.goalWeightLbs} />
+          <Spark pts={trend} goal={profile.goalWeightLbs} />
+          <div className={st.goalBar}>
+            <motion.i initial={{ width: 0 }} whileInView={{ width: `${Math.round(goalPct * 100)}%` }} viewport={{ once: true }} transition={{ type: 'spring', stiffness: 60, damping: 16 }} />
+          </div>
           <div className={st.trendFoot}>
-            <span>Goal {profile.goalWeightLbs} lbs</span>
+            <span>
+              <b>{Math.round(goalPct * 100)}%</b> of the way to {profile.goalWeightLbs} lbs
+            </span>
             <span>{eta ? `around ${fmtDate(eta, { month: 'short', day: 'numeric' })}` : 'reached'}</span>
           </div>
         </PressCard>

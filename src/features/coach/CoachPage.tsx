@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { AnimatePresence, motion } from 'motion/react'
 import Markdown from 'react-markdown'
-import { ArrowDown, ArrowUp, Check, ChevronLeft, Copy, ExternalLink, MoreHorizontal, PanelLeft, Plus, RotateCcw, Search, ShoppingBag, Square, SquarePen, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, ChevronLeft, Copy, ExternalLink, MoreHorizontal, PanelLeft, Plus, RotateCcw, Search, ShoppingBag, Sparkles, Square, SquarePen, X } from 'lucide-react'
 import { db, uid, type Chat, type ChatMsg } from '../../db/db'
 import { cx } from '../../components/ui'
 import AiConnect from '../../components/AiConnect'
@@ -205,6 +205,7 @@ export default function CoachPage() {
 
   return (
     <div className={st.page} style={{ paddingBottom: 150 + kb }}>
+      <div className={st.glow} aria-hidden />
       <header className={st.head}>
         <button type="button" className={st.hBtn} onClick={() => nav(-1)} aria-label="Back">
           <ChevronLeft size={21} />
@@ -220,6 +221,9 @@ export default function CoachPage() {
 
       {!msgs.length && live === null && (
         <div className={st.empty}>
+          <div className={st.orb} aria-hidden>
+            <Sparkles size={26} />
+          </div>
           <h1>How can I help?</h1>
           {t && (
             <div className={st.today}>
