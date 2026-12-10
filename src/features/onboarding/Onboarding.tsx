@@ -72,15 +72,12 @@ interface Draft {
 }
 
 const LBS = Array.from({ length: 431 }, (_, i) => i + 70)
-const TENTHS = Array.from({ length: 10 }, (_, i) => i)
 const KGS = Array.from({ length: 196 }, (_, i) => i + 32)
 
 // whole and tenth wheels for weight, kept in lbs, kg is only for display
-function WeightPick({ value, onChange, tenths, children }: { value: string; onChange: (v: string) => void; tenths?: boolean; children?: ReactNode }) {
+function WeightPick({ value, onChange, children }: { value: string; onChange: (v: string) => void; children?: ReactNode }) {
   const [unit, setUnit] = useState<'lb' | 'kg'>(() => (navigator.language === 'en-US' ? 'lb' : 'kg'))
   const lbs = Math.min(500, Math.max(70, Number(value) || 180))
-  const whole = Math.floor(lbs)
-  const tenth = Math.round((lbs - whole) * 10) % 10
   const kg = Math.round(lbs / 2.20462)
   const emit = (n: number) => onChange(String(Math.round(n * 10) / 10))
   useEffect(() => {
@@ -97,15 +94,10 @@ function WeightPick({ value, onChange, tenths, children }: { value: string; onCh
         ))}
       </div>
       {children}
+      <p className={st.tapHint}>Scroll, or tap the number to type it</p>
       {unit === 'lb' ? (
         <div className={st.pick}>
-          <Wheel key="lb" values={LBS} value={whole} onChange={(n) => emit(n + (tenths ? tenth / 10 : 0))} label="pounds" width={110} decimal rows={5} />
-          {tenths && (
-            <>
-              <span className={st.pickDot}>.</span>
-              <Wheel key="t" values={TENTHS} value={tenth} onChange={(t) => emit(whole + t / 10)} label="tenths of a pound" width={56} rows={5} />
-            </>
-          )}
+          <Wheel key="lb" values={LBS} value={Math.round(lbs)} onChange={emit} label="pounds" width={130} rows={5} />
           <span className={st.pickUnit}>lbs</span>
         </div>
       ) : (
@@ -283,17 +275,38 @@ function IntroFigure() {
 }
 
 // a short pause that shows real work: the body slims toward the goal while each number lands
-function Building({ sex, now, goal, name, rows, onDone }: { sex: Sex; now: number; goal: number; name: string; rows: { label: string; sub: string; value: number; unit: string; fmt?: (n: number) => string; text?: string }[]; onDone: () => void }) {
+type BuildRow = { label: string; sub: string; value: number; unit: string; fmt?: (n: number) => string; text?: string; think: string[] }
+function Building({ sex, now, goal, name, rows, onDone }: { sex: Sex; now: number; goal: number; name: string; rows: BuildRow[]; onDone: () => void }) {
   const [k, setK] = useState(0)
+  // which line of working the current row is showing
+  const [w, setW] = useState(0)
   useEffect(() => {
     if (k > rows.length) {
-      const t = setTimeout(onDone, 900)
+      const t = setTimeout(onDone, 1100)
       return () => clearTimeout(t)
     }
-    const t = setTimeout(() => setK(k + 1), k === 0 ? 700 : 950)
+    if (k === 0) {
+      const t = setTimeout(() => setK(1), 600)
+      return () => clearTimeout(t)
+    }
+    const lines = rows[k - 1]?.think ?? []
+    if (w < lines.length) {
+      // longer lines take a bit longer, so it does not feel like a metronome
+      const t = setTimeout(() => setW(w + 1), 260 + (lines[w]?.length ?? 20) * 9 + ((k * 7 + w * 13) % 5) * 60)
+      return () => clearTimeout(t)
+    }
+    const t = setTimeout(() => {
+      setW(0)
+      setK(k + 1)
+    }, 220)
     return () => clearTimeout(t)
-  }, [k, onDone, rows.length])
-  const pct = Math.min(1, k / rows.length)
+  }, [k, w, onDone, rows])
+  // row k-1 is being worked out, rows before it are done
+  const doneN = Math.max(0, k - 1) + (k > rows.length ? 1 : 0)
+  const active = k >= 1 && k <= rows.length ? k - 1 : -1
+  const lines = active >= 0 ? rows[active].think : []
+  const part = active >= 0 && lines.length ? Math.min(1, w / lines.length) : 0
+  const pct = Math.min(1, (doneN + part) / rows.length)
   const lvl = Math.round(now + (goal - now) * pct)
   return (
     <div className={st.build}>
@@ -309,21 +322,29 @@ function Building({ sex, now, goal, name, rows, onDone }: { sex: Sex; now: numbe
       <motion.h2 className={st.buildTitle} initial={{ opacity: 0, y: -12, filter: 'blur(8px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ type: 'spring', stiffness: 160, damping: 18 }}>
         {k > rows.length ? `Ready, ${name}` : `Building your plan, ${name}`}
       </motion.h2>
+      <p className={st.buildPct}>
+        <span className="num">{Math.round(pct * 100)}%</span>
+        <AnimatePresence mode="wait">
+          <motion.span key={`${active}-${w}`} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }}>
+            {k > rows.length ? 'Done' : active >= 0 ? lines[Math.min(w, lines.length - 1)] : 'Reading your answers'}
+          </motion.span>
+        </AnimatePresence>
+      </p>
       <div className={st.buildRows}>
         {rows.map((r, j) => (
           <motion.div
             key={r.label}
             className={st.buildRow}
-            data-done={j < k || undefined}
+            data-done={j < doneN || undefined}
             initial={{ opacity: 0, y: -14, filter: 'blur(6px)' }}
-            animate={j < k ? { opacity: 1, y: 0, filter: 'blur(0px)' } : { opacity: 0.28, y: 0, filter: 'blur(0px)' }}
+            animate={j < doneN ? { opacity: 1, y: 0, filter: 'blur(0px)' } : j === active ? { opacity: 0.75, y: 0, filter: 'blur(0px)' } : { opacity: 0.28, y: 0, filter: 'blur(0px)' }}
             transition={{ type: 'spring', stiffness: 220, damping: 20 }}
           >
             <span className={st.buildLabel}>
               {r.label}
-              <small>{j < k ? r.sub : 'Working it out'}</small>
+              <small>{j < doneN ? r.sub : j === active ? 'Working it out…' : 'Waiting'}</small>
             </span>
-            <b className="num">{j < k ? r.text ?? <Num value={r.value} format={r.fmt} /> : '—'}</b>
+            <b className="num">{j < doneN ? r.text ?? <Num value={r.value} format={r.fmt} /> : j === active ? <span className={st.spin} /> : '—'}</b>
             <i>{r.unit}</i>
           </motion.div>
         ))}
@@ -448,7 +469,7 @@ export default function Onboarding() {
       valid: num(d.weight) >= 70 && num(d.weight) <= 700,
       body: (
         <>
-          <WeightPick value={d.weight} onChange={(v) => set({ weight: v })} tenths>
+          <WeightPick value={d.weight} onChange={(v) => set({ weight: v })}>
             <div className={st.pickNote}>Morning, before eating, is most accurate</div>
           </WeightPick>
         </>
@@ -659,13 +680,65 @@ export default function Onboarding() {
     const wks = weeksToGoal(profile, profile.startWeightLbs, bt.deficit)
     const guard = profile.protect?.some((x) => x === 'skin' || x === 'muscle')
     const eq = EQUIPMENT.find((e) => e.id === profile.equipment)?.label.toLowerCase() ?? 'your equipment'
-    const rows = [
-      { label: 'Resting burn', sub: 'From age, height and weight', value: rest, unit: 'kcal' },
-      { label: 'Daily burn', sub: `× ${profile.activity}, ${act?.label.toLowerCase() ?? 'your activity'}`, value: bt.tdee, unit: 'kcal' },
-      { label: 'Eat', sub: `${fmtNumber(bt.deficit)} under, for ${profile.paceLbs} lb a week`, value: bt.kcal, unit: 'kcal' },
-      { label: 'Protein', sub: `${guard ? '1' : '0.8'} g per lb of goal weight`, value: bt.protein, unit: 'g' },
-      { label: 'Workouts', sub: `${moves} moves, ${eq}`, value: sessions, unit: 'a week' },
-      { label: 'Goal', sub: wks ? `${wks} weeks at this pace` : 'You are already there', value: 0, unit: '', text: wks ? fmtDate(addDays(new Date(), wks * 7), { month: 'short', day: 'numeric' }) : 'Now' },
+    const ftIn = `${Math.floor(profile.heightCm / 30.48)}'${Math.round((profile.heightCm / 2.54) % 12)}"`
+    const lbl = (list: { id: string; label: string }[], ids: string[] | undefined) => (ids ?? []).map((x) => list.find((f) => f.id === x)?.label.toLowerCase() ?? x)
+    const focusL = lbl(FOCUS, profile.focus)
+    const habitL = lbl(HABITS, profile.habits)
+    const protectL = lbl(PROTECT, profile.protect)
+    const toLose = Math.round(profile.startWeightLbs - profile.goalWeightLbs)
+    const hab = (id: string, line: string) => (profile.habits.includes(id) ? [line] : [])
+    const names = [...new Set(plan.flatMap((r) => r.items.map((x) => getExercise(x.exerciseId)?.name).filter(Boolean)))] as string[]
+    const rows: BuildRow[] = [
+      {
+        label: 'Resting burn',
+        sub: 'From age, height and weight',
+        value: rest,
+        unit: 'kcal',
+        think: [`${profile.sex === 'female' ? 'Woman' : 'Man'}, ${profile.age}, ${ftIn}, ${Math.round(profile.startWeightLbs)} lbs`, 'Running the Mifflin St Jeor equation', `${fmtNumber(rest)} kcal just to keep you running`],
+      },
+      {
+        label: 'Daily burn',
+        sub: `× ${profile.activity}, ${act?.label.toLowerCase() ?? 'your activity'}`,
+        value: bt.tdee,
+        unit: 'kcal',
+        think: [`You said ${act?.label.toLowerCase() ?? 'some activity'}`, `Adding movement on top, × ${profile.activity}`],
+      },
+      {
+        label: 'Eat',
+        sub: `${fmtNumber(bt.deficit)} under, for ${profile.paceLbs} lb a week`,
+        value: bt.kcal,
+        unit: 'kcal',
+        think: [
+          `${toLose} lbs to go at ${profile.paceLbs} lb a week`,
+          ...hab('sugary-drinks', 'Swapping sweet drinks alone can cover a big part of this'),
+          ...hab('late-snacks', 'Leaving room for an evening snack so nights are easier'),
+          ...hab('delivery', 'Keeping takeout possible, just smaller'),
+          ...hab('skip-breakfast', 'Fitting it into fewer meals since you skip breakfast'),
+          `Checking it stays above the ${profile.sex === 'female' ? '1,200' : '1,500'} kcal safety floor`,
+        ].slice(0, 4),
+      },
+      {
+        label: 'Protein',
+        sub: `${guard ? '1' : '0.8'} g per lb of goal weight`,
+        value: bt.protein,
+        unit: 'g',
+        think: [protectL.length ? `Protecting ${protectL.slice(0, 2).join(' and ')}` : 'Keeping your muscle while you lose', ...hab('eggs', 'Your eggs at breakfast already help here'), `${guard ? 'Higher' : 'Standard'} protein for your goal`].slice(0, 3),
+      },
+      {
+        label: 'Workouts',
+        sub: `${moves} moves, ${eq}`,
+        value: sessions,
+        unit: 'a week',
+        think: [`Working with ${eq}`, focusL.length ? `Extra work for ${focusL.slice(0, 2).join(' and ')}` : 'Balanced full body', ...names.slice(0, 3).map((n) => `Adding ${n}`)],
+      },
+      {
+        label: 'Goal',
+        sub: wks ? `${wks} weeks at this pace` : 'You are already there',
+        value: 0,
+        unit: '',
+        text: wks ? fmtDate(addDays(new Date(), wks * 7), { month: 'short', day: 'numeric' }) : 'Now',
+        think: [`${Math.round(profile.startWeightLbs)} to ${Math.round(profile.goalWeightLbs)} lbs`, 'Counting the weeks from today', ...(habitL.length ? [`Fitting around ${habitL[0]}`] : [])],
+      },
     ]
     screen = <Building sex={profile.sex} now={lvlNow} goal={lvlGoal} name={first} rows={rows} onDone={doneBuilding} />
   } else if (i >= steps.length && profile) {

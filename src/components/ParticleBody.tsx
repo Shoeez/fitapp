@@ -123,7 +123,7 @@ export default function ParticleBody({
       const s = state.current
       const c = s.to
       if (!c || !s.cur) return
-      const dpr = Math.min(2, devicePixelRatio || 1)
+      const dpr = Math.min(interactive ? 1.5 : 2, devicePixelRatio || 1)
       const W = cv.clientWidth, H = cv.clientHeight
       if (cv.width !== Math.round(W * dpr)) {
         cv.width = Math.round(W * dpr)
@@ -165,6 +165,9 @@ export default function ParticleBody({
       const reg = s.regions
       if (interactive && (!off || off.length !== c.n * 4)) off = new Float32Array(c.n * 4)
       const R = Math.max(60, W * 0.22)
+      const R2 = R * R
+      const damp = Math.pow(0.02, dt)
+      const ripples = tc.ripples
       tc.ripples = tc.ripples.filter((r) => now - r.t < 900)
       for (let i = 0; i < c.n; i++) {
         let x = s.cur[i * 3], y = s.cur[i * 3 + 1], z = s.cur[i * 3 + 2]
@@ -191,14 +194,19 @@ export default function ParticleBody({
           let fx = 0, fy = 0
           if (tc.on) {
             const dx = px + off[j] - tc.x, dy = py + off[j + 1] - tc.y
-            const d = Math.hypot(dx, dy) || 1
+            const d2 = dx * dx + dy * dy
+            const d = d2 < R2 ? Math.sqrt(d2) || 1 : R
             if (d < R) {
               const f = (1 - d / R) ** 2 * 2600
               fx += (dx / d) * f
               fy += (dy / d) * f
             }
           }
-          for (const r of tc.ripples) {
+          // resting dots with no force skip the spring math
+          if (!fx && !fy && !ripples.length && off[j] * off[j] + off[j + 1] * off[j + 1] < 0.01 && off[j + 2] * off[j + 2] + off[j + 3] * off[j + 3] < 0.01) {
+            off[j] = off[j + 1] = off[j + 2] = off[j + 3] = 0
+          } else {
+          for (const r of ripples) {
             // ring moving outward from the tap
             const age = (now - r.t) / 1000
             const dx = px - r.x, dy = py - r.y
@@ -209,10 +217,11 @@ export default function ParticleBody({
             fy += (dy / d) * w * 9000
           }
           // spring back home
-          off[j + 2] = (off[j + 2] + (fx - off[j] * 60) * dt) * Math.pow(0.02, dt)
-          off[j + 3] = (off[j + 3] + (fy - off[j + 1] * 60) * dt) * Math.pow(0.02, dt)
+          off[j + 2] = (off[j + 2] + (fx - off[j] * 60) * dt) * damp
+          off[j + 3] = (off[j + 3] + (fy - off[j + 1] * 60) * dt) * damp
           off[j] += off[j + 2] * dt
           off[j + 1] += off[j + 3] * dt
+          }
           px += off[j]
           py += off[j + 1]
           glow = Math.min(1, Math.hypot(off[j], off[j + 1]) / 26)
@@ -245,6 +254,20 @@ export default function ParticleBody({
         g.addColorStop(1, 'rgba(255,190,150,0)')
         ctx.fillStyle = g
         ctx.fillRect(tc.x - R, tc.y - R, R * 2, R * 2)
+      }
+      // fade every edge to nothing so pushed dots never show a box
+      if (inset > 0) {
+        ctx.globalCompositeOperation = 'destination-in'
+        ctx.save()
+        ctx.translate(W / 2, H / 2)
+        ctx.scale(W / 2, H / 2)
+        const m = ctx.createRadialGradient(0, 0, 0.78, 0, 0, 1)
+        m.addColorStop(0, '#000')
+        m.addColorStop(1, 'rgba(0,0,0,0)')
+        ctx.fillStyle = m
+        ctx.fillRect(-1, -1, 2, 2)
+        ctx.restore()
+        ctx.globalCompositeOperation = 'source-over'
       }
       if (reduce && s.morph >= 1 && !interactive) cancelAnimationFrame(raf)
     }
@@ -281,7 +304,7 @@ export default function ParticleBody({
       cv.removeEventListener('pointercancel', up)
       cv.removeEventListener('pointerleave', up)
     }
-  }, [top, bottom, hot, spin, assemble, interactive])
+  }, [top, bottom, hot, spin, assemble, interactive, inset])
 
   return (
     <canvas

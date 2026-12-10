@@ -1,3 +1,4 @@
+import { chime, haptic } from './reward'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, uid } from '../db/db'
 import type { FoodEntry, Profile } from '../db/types'
@@ -43,7 +44,12 @@ export const totals = (list: FoodEntry[]): Totals =>
 
 export const useDayFood = (date = dayKey()) => useLiveQuery(() => db.food.where('date').equals(date).sortBy('at'), [date])
 
-export const addFood = (e: Omit<FoodEntry, 'id' | 'at'>) => db.food.add({ ...e, id: uid(), at: Date.now() })
+export const addFood = (e: Omit<FoodEntry, 'id' | 'at'>) => {
+  // small tap and pop so logging feels done
+  haptic()
+  chime('set')
+  return db.food.add({ ...e, id: uid(), at: Date.now() })
+}
 
 // recent distinct foods for quick re-logging
 export const recentFoods = async (limit = 12) => {

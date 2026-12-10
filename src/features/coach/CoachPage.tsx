@@ -4,11 +4,12 @@ import { useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { AnimatePresence, motion } from 'motion/react'
 import Markdown from 'react-markdown'
-import { ArrowDown, ArrowUp, Check, ChevronLeft, Copy, ExternalLink, MoreHorizontal, PanelLeft, Plus, RotateCcw, Search, ShoppingBag, Square, SquarePen, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, ChevronLeft, Copy, ExternalLink, MoreHorizontal, PanelLeft, Plus, RotateCcw, Search, ShoppingBag, Sparkles, Bell, Square, SquarePen, X } from 'lucide-react'
 import { db, uid, type Chat, type ChatMsg } from '../../db/db'
 import { cx } from '../../components/ui'
 import AiConnect from '../../components/AiConnect'
-import { AiError, amazonSearch, prepImage, splitProducts, streamCoach, useAi, type Img } from '../../lib/ai'
+import { AiError, amazonSearch, prepImage, splitProducts, streamCoach, useAi, type Img, type ReminderPlan } from '../../lib/ai'
+import { enableReminders, loadReminders } from '../../lib/push'
 import { totals, useTargets } from '../../lib/profile'
 import { addDays, dayKey, fmtDate, startOfDay } from '../../lib/date'
 import { weightTrend } from '../../lib/trend'
@@ -90,6 +91,7 @@ export default function CoachPage() {
   const today = useMemo(() => totals((food ?? []).filter((f) => f.date === dayKey())), [food])
   const trend = useMemo(() => weightTrend(weights ?? []), [weights])
 
+  const rem = useLiveQuery(() => loadReminders(), [])
   const context = () => {
     if (!profile || !t) return 'No profile yet.'
     const byDay = new Map<string, number>()
@@ -104,7 +106,10 @@ export default function CoachPage() {
       avg ? `Average over the last ${byDay.size} logged days: ${avg} kcal` : 'No earlier days logged',
       change !== null ? `Trend weight change over 2 weeks: ${change} lb` : 'Not enough weigh-ins for a trend',
       `Equipment: ${profile.equipment}. Focus: ${profile.focus.join(', ') || 'none'}. Wants to protect: ${(profile.protect ?? []).join(', ') || 'nothing given'}`,
-    ].join('\n')
+      rem ? `Reminders are ${rem.on ? 'on' : 'off'}: ${JSON.stringify({ ...rem, on: undefined })}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n')
   }
 
   // prompts built from today's numbers
@@ -116,7 +121,7 @@ export default function CoachPage() {
       const kcalLeft = Math.round(t.kcal - today.kcal)
       if (kcalLeft > 300) out.push(`Ideas for dinner under ${fmtNumber(Math.round(kcalLeft / 50) * 50)} kcal`)
     }
-    out.push('Why isn’t the scale moving?', 'What dumbbells should I buy for home?', 'My lower back hurts during crunches')
+    out.push('Set up my reminders around my schedule', 'Why isn’t the scale moving?', 'What dumbbells should I buy for home?')
     return out.slice(0, 4)
   }, [t, today])
 
@@ -205,6 +210,7 @@ export default function CoachPage() {
 
   return (
     <div className={st.page} style={{ paddingBottom: 150 + kb }}>
+      <div className={st.glow} aria-hidden />
       <header className={st.head}>
         <button type="button" className={st.hBtn} onClick={() => nav(-1)} aria-label="Back">
           <ChevronLeft size={21} />
@@ -220,6 +226,9 @@ export default function CoachPage() {
 
       {!msgs.length && live === null && (
         <div className={st.empty}>
+          <div className={st.orb} aria-hidden>
+            <Sparkles size={26} />
+          </div>
           <h1>How can I help?</h1>
           {t && (
             <div className={st.today}>
@@ -418,8 +427,64 @@ export default function CoachPage() {
   )
 }
 
+const t12 = (t: string) => {
+  const [h, m] = t.split(':').map(Number)
+  return `${((h + 11) % 12) + 1}${m ? ':' + String(m).padStart(2, '0') : ''}${h < 12 ? 'am' : 'pm'}`
+}
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+
+// the coach's suggested schedule, applied with one tap
+function ReminderCard({ plan }: { plan: ReminderPlan }) {
+  const [state, setState] = useState<'idle' | 'busy' | 'done' | string>('idle')
+  const rows: [string, string][] = []
+  for (const k of ['weigh', 'breakfast', 'lunch', 'snack', 'dinner'] as const) if (plan[k]) rows.push([k === 'weigh' ? 'Weigh in' : k[0].toUpperCase() + k.slice(1), t12(plan[k]!)])
+  if (plan.water) rows.push(['Water', `every ${plan.water.every}h, ${t12(plan.water.from)} to ${t12(plan.water.to)}`])
+  if (plan.workout) rows.push(['Workout', `${t12(plan.workout.time)}, ${plan.workout.days.map((d) => DAYS[d]).join(' ')}`])
+  return (
+    <div className={st.remCard}>
+      <div className={st.remHead}>
+        <Bell size={16} /> Reminder plan
+      </div>
+      {rows.map(([k, v]) => (
+        <div key={k} className={st.remRow}>
+          <span>{k}</span>
+          <b>{v}</b>
+        </div>
+      ))}
+      <button
+        type="button"
+        className={st.remBtn}
+        disabled={state === 'busy' || state === 'done'}
+        onClick={async () => {
+          setState('busy')
+          try {
+            const cur = await loadReminders()
+            const next = { ...cur, breakfast: null, lunch: null, dinner: null, snack: null, weigh: null, water: null, workout: null, ...plan, on: true }
+            const settings = (await db.kv.get('settings'))?.value as { waterGoalMl?: number } | undefined
+            const where = await enableReminders(next, settings?.waterGoalMl ?? 2500)
+            setState(where === 'server' ? 'done' : 'Saved. Scheduled notifications start once the reminder server is set up in Settings.')
+          } catch (e) {
+            setState(e instanceof Error ? e.message : 'Couldn’t turn reminders on')
+          }
+        }}
+      >
+        {state === 'done' ? (
+          <>
+            <Check size={16} /> Reminders set
+          </>
+        ) : state === 'busy' ? (
+          'Setting up…'
+        ) : (
+          'Use this schedule'
+        )}
+      </button>
+      {state !== 'idle' && state !== 'busy' && state !== 'done' && <p className={st.remErr}>{state}</p>}
+    </div>
+  )
+}
+
 function CoachMsg({ text, streaming, children }: { text: string; streaming?: boolean; children?: ReactNode }) {
-  const { body, products } = splitProducts(text)
+  const { body, products, reminders } = splitProducts(text)
   return (
     <div className={st.coach}>
       <div className={cx(st.md, streaming && st.caret)}>
@@ -439,6 +504,7 @@ function CoachMsg({ text, streaming, children }: { text: string; streaming?: boo
           </a>
         ))}
       {!streaming && products.length > 0 && <div className={st.adNote}>Plain Amazon searches, not ads</div>}
+      {!streaming && reminders && <ReminderCard plan={reminders} />}
       {children}
     </div>
   )

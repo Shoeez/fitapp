@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { X } from 'lucide-react'
+import { Flashlight, X } from 'lucide-react'
 import { makeDetector } from '../lib/barcode'
+import { chime, haptic } from '../lib/reward'
 import s from './Scanner.module.css'
 
 // full screen camera that hands back the first barcode it reads
@@ -9,6 +10,9 @@ export default function Scanner({ onCode, onClose }: { onCode: (code: string) =>
   const video = useRef<HTMLVideoElement>(null)
   const [err, setErr] = useState('')
   const [typed, setTyped] = useState('')
+  const [hit, setHit] = useState(false)
+  const [torch, setTorch] = useState<null | boolean>(null)
+  const track = useRef<MediaStreamTrack | null>(null)
 
   useEffect(() => {
     let stream: MediaStream | null = null
@@ -20,6 +24,9 @@ export default function Scanner({ onCode, onClose }: { onCode: (code: string) =>
       try {
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false })
         if (stop) return stream.getTracks().forEach((t) => t.stop())
+        track.current = stream.getVideoTracks()[0] ?? null
+        const caps = (track.current?.getCapabilities?.() ?? {}) as { torch?: boolean }
+        if (caps.torch) setTorch(false)
         const v = video.current!
         v.srcObject = stream
         await v.play()
@@ -36,7 +43,10 @@ export default function Scanner({ onCode, onClose }: { onCode: (code: string) =>
             const code = await detect(ctx.getImageData(0, 0, w, h)).catch(() => null)
             if (code && !stop) {
               stop = true
-              return onCode(code)
+              setHit(true)
+              haptic()
+              chime('set')
+              return void setTimeout(() => onCode(code), 380)
             }
           }
           timer = window.setTimeout(tick, 180)
@@ -58,14 +68,38 @@ export default function Scanner({ onCode, onClose }: { onCode: (code: string) =>
     <div className={s.wrap} role="dialog" aria-label="Scan a barcode">
       <video ref={video} className={s.video} playsInline muted />
       <div className={s.shade} />
-      <div className={s.box}>
-        <span />
+      <div className={s.box} data-hit={hit || undefined}>
+        <i />
+        <i />
+        <i />
+        <i />
+        {!hit && <span />}
       </div>
-      <button type="button" className={s.close} aria-label="Close scanner" onClick={onClose}>
-        <X size={20} />
-      </button>
+      <div className={s.top}>
+        <button type="button" className={s.close} aria-label="Close scanner" onClick={onClose}>
+          <X size={20} />
+        </button>
+        <b>Scan barcode</b>
+        {torch !== null ? (
+          <button
+            type="button"
+            className={s.close}
+            aria-label={torch ? 'Light off' : 'Light on'}
+            aria-pressed={torch}
+            data-on={torch || undefined}
+            onClick={() => {
+              const next = !torch
+              track.current?.applyConstraints({ advanced: [{ torch: next } as MediaTrackConstraintSet] }).then(() => setTorch(next)).catch(() => {})
+            }}
+          >
+            <Flashlight size={18} />
+          </button>
+        ) : (
+          <span style={{ width: 40 }} />
+        )}
+      </div>
       <div className={s.bottom}>
-        <p>{err || 'Point at the barcode on the package'}</p>
+        <p>{err || (hit ? 'Got it' : 'Line up the barcode inside the frame')}</p>
         <form
           onSubmit={(e) => {
             e.preventDefault()

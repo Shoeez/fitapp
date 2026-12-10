@@ -42,3 +42,19 @@ export const lookupBarcode = async (code: string, signal?: AbortSignal): Promise
   const g = (key: string) => Math.round(((hasServing ? n[`${key}_serving`] : n[`${key}_100g`]) ?? 0) * 10) / 10
   return { name, serving: hasServing ? String(p.serving_size) : '100 g', kcal: Math.round(k), protein: g('proteins'), carbs: g('carbohydrates'), fat: g('fat'), group: 'Packaged' }
 }
+
+// bottle size from Open Food Facts, in ml
+export const lookupVolume = async (code: string, signal?: AbortSignal): Promise<{ name: string; ml: number } | null> => {
+  const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}?fields=product_name,brands,quantity,product_quantity,product_quantity_unit`, { signal })
+  if (!res.ok) return null
+  const p = (await res.json()).product
+  if (!p) return null
+  const name = p.product_name || p.brands || 'Bottle'
+  const unit = String(p.product_quantity_unit ?? '').toLowerCase()
+  if (p.product_quantity && (unit === 'ml' || unit === '')) return { name, ml: Math.round(Number(p.product_quantity)) }
+  const m = String(p.quantity ?? '').toLowerCase().replace(',', '.').match(/(\d+(?:\.\d+)?)\s*(ml|cl|l|fl\.?\s*oz)/)
+  if (!m) return null
+  const n = Number(m[1])
+  const ml = m[2] === 'l' ? n * 1000 : m[2] === 'cl' ? n * 10 : m[2].startsWith('fl') ? n * 29.57 : n
+  return { name, ml: Math.round(ml) }
+}

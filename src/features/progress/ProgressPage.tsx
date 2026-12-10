@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { motion } from 'motion/react'
-import { ArrowDown, ArrowUp, Beef, ChevronRight, Droplet, Dumbbell, Flame, MoreHorizontal, Scale } from 'lucide-react'
+import { ArrowDown, ArrowUp, Beef, ChevronRight, Droplet, Dumbbell, Flame, MoreHorizontal, Scale, Star, Trophy } from 'lucide-react'
 import { db } from '../../db/db'
 import { BarHeader, Chips, Empty, IconButton, Page, PressCard, Section, ui, cx } from '../../components/ui'
 import { Bars, DotCalendar } from '../../components/charts'
@@ -19,6 +19,7 @@ import { fmtCompact, fmtNumber, sessionDuration, sessionVolume, sessionsByDay, w
 import { useSettings } from '../../lib/settings'
 import { BurnCard, MeasureCard, PhotoCard } from './BodyCards'
 import st from './Progress.module.css'
+import { nextTrophies, trophyOf } from '../../lib/milestones'
 
 type Metric = 'count' | 'seconds' | 'volume'
 const METRICS: { id: Metric; label: string }[] = [
@@ -61,6 +62,45 @@ function Delta({ value, unit, goodWhenDown, digits = 0 }: { value: number | null
       <Icon size={12} strokeWidth={2.4} />
       {Math.abs(value).toFixed(digits)} {unit}
     </span>
+  )
+}
+
+const TROPHY_ICONS = { trophy: Trophy, flame: Flame, scale: Scale, dumbbell: Dumbbell, star: Star, drop: Droplet }
+
+function Trophies() {
+  const ids = useLiveQuery(async () => ((await db.kv.get('milestones'))?.value as string[] | undefined) ?? [], [])
+  if (!ids) return null
+  const have = new Set(ids)
+  const earned = ids.map((id) => trophyOf(id)).filter((x): x is NonNullable<ReturnType<typeof trophyOf>> => !!x).sort((a, b) => b.order - a.order)
+  const next = nextTrophies(have).map((id) => trophyOf(id)!)
+  return (
+    <Section title="Trophies">
+      <div className={st.shelf}>
+        {earned.map((t) => {
+          const I = TROPHY_ICONS[t.icon ?? 'trophy']
+          return (
+            <div key={t.title} className={st.trophy}>
+              <span>
+                <I size={22} />
+              </span>
+              <b>{t.title}</b>
+            </div>
+          )
+        })}
+        {next.map((t) => {
+          const I = TROPHY_ICONS[t.icon ?? 'trophy']
+          return (
+            <div key={t.title} className={st.trophy} data-locked>
+              <span>
+                <I size={22} />
+              </span>
+              <b>{t.title}</b>
+              <small>Next up</small>
+            </div>
+          )
+        })}
+      </div>
+    </Section>
   )
 }
 
@@ -174,7 +214,7 @@ export default function ProgressPage() {
           </div>
           <div style={{ minWidth: 0, flex: 1 }}>
             <div className={st.nextTitle}>Weigh-in</div>
-            <div className={ui.rowSub}>{loggedToday ? 'Next one tomorrow morning' : 'Best right after waking'}</div>
+            <div className={ui.rowSub} style={{ whiteSpace: 'normal' }}>{loggedToday ? 'Done today, next one tomorrow' : 'Best right after waking'}</div>
           </div>
           <motion.button type="button" className={st.whitePill} whileTap={{ scale: 0.92 }} onClick={() => setWeightOpen(true)}>
             {loggedToday ? 'Update' : 'Log'}
@@ -263,7 +303,19 @@ export default function ProgressPage() {
       )}
 
       <Reveal i={5}>
+        <Trophies />
         <Section title="Training">
+          {list.length === 0 ? (
+            <div className={cx(ui.card, st.trainEmpty)}>
+              <Dumbbell size={26} />
+              <b>No workouts yet</b>
+              <p>Your weekly chart and streak calendar fill in after your first workout.</p>
+              <motion.button type="button" className={st.whitePill} whileTap={{ scale: 0.94 }} onClick={() => nav('/train')}>
+                Start one
+              </motion.button>
+            </div>
+          ) : (
+          <>
           <div className={ui.card}>
             <div className={st.kicker}>Last 8 weeks</div>
             <div className={cx(st.chartNum, 'num')}>{metricFmt(thisWeekVal)}</div>
@@ -276,6 +328,8 @@ export default function ProgressPage() {
           <div className={ui.card} style={{ marginTop: 12 }}>
             <DotCalendar active={activeDays} />
           </div>
+          </>
+          )}
         </Section>
       </Reveal>
 

@@ -7,6 +7,7 @@ import { db, uid } from '../../db/db'
 import type { Photo, Profile } from '../../db/types'
 import { MEASURES, adaptiveBurn, measureSummary, navyBodyFat, shrinkPhoto } from '../../lib/body'
 import { targets } from '../../lib/plan'
+import { saveProfile } from '../../lib/profile'
 import type { TrendPoint } from '../../lib/trend'
 import { dayKey, fmtDate } from '../../lib/date'
 import { fmtNumber } from '../../lib/stats'
@@ -103,7 +104,8 @@ export function BurnCard({ profile, trend, current }: { profile: Profile; trend:
   const food = useLiveQuery(() => db.food.where('at').above(Date.now() - 23 * 864e5).toArray(), [])
   const est = useMemo(() => (food ? adaptiveBurn(food, trend) : null), [food, trend])
   if (!est) return null
-  const formula = Math.round(targets(profile, current).tdee / 10) * 10
+  const formula = Math.round(targets({ ...profile, tdeeOverride: undefined }, current).tdee / 10) * 10
+  const using = profile.tdeeOverride != null
   const gap = est.kcal !== null ? est.kcal - formula : 0
   return (
     <div className={cx(ui.card, st.burn)}>
@@ -155,6 +157,16 @@ export function BurnCard({ profile, trend, current }: { profile: Profile; trend:
             ))}
           </div>
           <p className={st.measureNote}>Based on {est.logged} logged days in the last 3 weeks.</p>
+          {(using || Math.abs(gap) >= 120) && (
+            <button
+              type="button"
+              className={st.burnUse}
+              data-on={using || undefined}
+              onClick={() => saveProfile({ ...profile, tdeeOverride: using ? undefined : Math.round(est.kcal! / 10) * 10 })}
+            >
+              {using ? `Using your real burn, ${fmtNumber(profile.tdeeOverride!)}. Switch back to the formula` : `Set my targets from my real burn`}
+            </button>
+          )}
         </>
       )}
     </div>

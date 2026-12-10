@@ -7,14 +7,22 @@ export default function UpdateToast() {
     updateServiceWorker,
   } = useRegisterSW({
     onRegisteredSW(_url, reg) {
-      // check for a new version every hour while open
-      if (reg) setInterval(() => reg.update().catch(() => {}), 60 * 60 * 1000)
+      if (!reg) return
+      // a home screen app resumes instead of reloading, so check each time it comes back
+      const check = () => navigator.onLine && reg.update().catch(() => {})
+      check()
+      document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && check())
+      setInterval(check, 30 * 60 * 1000)
     },
   })
   if (!needRefresh) return null
   return (
     <div className={ui.toast} role="status">
-      <span>A new version is ready</span>
+      <span>
+        <b>Update ready</b>
+        <br />
+        <small style={{ color: 'var(--text-2)' }}>Tap Update to get the newest version</small>
+      </span>
       <Button small variant="primary" onClick={() => updateServiceWorker(true)}>
         Update
       </Button>

@@ -225,12 +225,36 @@ Keep replies short: a few sentences, or a short list when steps or options help.
 Use the person's own numbers from the context when they help. Never invent numbers you weren't given. If they send a photo of food, estimate it and say how sure you are.
 Safety: never suggest eating below 1,200 kcal a day for women or 1,500 for men, or losing more than 1% of body weight a week. If someone mentions purging, skipping food to compensate, or feeling out of control around food, respond with care, suggest talking to a doctor, and mention they can reach a helpline. For pain, injury, medication or medical conditions, give general guidance and say to check with a doctor or physio. Don't claim to be a doctor or dietitian.
 Products: only when the person asks what to buy or gear would clearly help. For pain questions give form fixes and easier variations first. Suggest product types with the spec that matters, never brand model numbers or prices. Put each product on its own line at the very end in exactly this form:
-[[buy: product type | why it helps | short shopping search]]`
+[[buy: product type | why it helps | short shopping search]]
+Reminders: when the person asks for reminders or describes their schedule (work, school, gym days, when they wake or get home), plan a reminder schedule that fits it. Never put a reminder inside hours they say they are busy, at school, at work or asleep. Spread water reminders through free time. Put workout reminders on the days they want to train, a little after they get home. Say the plan in a short list, then end with exactly one line in this form, 24 hour times, null to turn one off, days as numbers with 0 for Sunday:
+<<reminders {"breakfast":"07:30","lunch":"12:30","dinner":"18:30","snack":null,"weigh":"07:00","water":{"every":2,"from":"13:00","to":"20:00"},"workout":{"time":"17:30","days":[1,2,3,4,5]}}>>
+Only include that line when setting reminders. The app shows a button for the person to apply it.`
 
 // product lines come at the end of the reply, pull them out into cards
-export const splitProducts = (text: string): { body: string; products: Product[] } => {
+export type ReminderPlan = {
+  breakfast?: string | null
+  lunch?: string | null
+  dinner?: string | null
+  snack?: string | null
+  weigh?: string | null
+  water?: { every: number; from: string; to: string } | null
+  workout?: { time: string; days: number[] } | null
+}
+
+export const splitProducts = (text: string): { body: string; products: Product[]; reminders: ReminderPlan | null } => {
   const products: Product[] = []
+  let reminders: ReminderPlan | null = null
   const body = text
+    .replace(/<<reminders\s*([\s\S]*?)>>/g, (_, json: string) => {
+      try {
+        reminders = JSON.parse(json)
+      } catch {
+        // a broken plan is just dropped
+      }
+      return ''
+    })
+    // hide a plan that is still arriving
+    .replace(/<<[^>]*$/, '')
     .replace(/\[\[buy:([^\]]*)\]\]/g, (_, inner: string) => {
       const [name, why, search] = inner.split('|').map((x) => x.trim())
       if (name) products.push({ name, why: why ?? '', search: search || name })
@@ -239,7 +263,7 @@ export const splitProducts = (text: string): { body: string; products: Product[]
     // hide a product line that is still arriving
     .replace(/\[\[[^\]]*$/, '')
     .trim()
-  return { body, products }
+  return { body, products, reminders }
 }
 
 const sse = async (r: Response, pick: (j: any) => string | undefined, onText: (t: string) => void) => {
