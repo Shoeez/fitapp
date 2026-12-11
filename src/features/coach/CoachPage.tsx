@@ -10,6 +10,7 @@ import { db, uid, type Chat, type ChatMsg } from '../../db/db'
 import { cx, PUSH } from '../../components/ui'
 import AiConnect from '../../components/AiConnect'
 import { applyRoutine, describeAction, runLookup, toolContext, type RoutineAction } from '../../lib/coachTools'
+import { calendarContext } from '../../lib/google'
 import { AiError, amazonSearch, prepImage, splitProducts, streamCoach, useAi, type Img, type ReminderPlan } from '../../lib/ai'
 import { enableReminders, loadReminders } from '../../lib/push'
 import { totals, useTargets } from '../../lib/profile'
@@ -150,7 +151,8 @@ export default function CoachPage() {
     let acc = ''
     let next: ChatMsg[] | null = null
     try {
-      const extra = await toolContext()
+      const [tools, cal] = await Promise.all([toolContext(), calendarContext()])
+      const extra = cal ? `${tools}\n${cal}` : tools
       await streamCoach(
         history.map((m) => ({ role: m.role, text: m.text, images: m.images })),
         context() + '\n' + extra,
