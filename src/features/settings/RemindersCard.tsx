@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Bell, Send } from 'lucide-react'
+import { Bell, CalendarPlus, Send, Share } from 'lucide-react'
 import { Button, ui, cx } from '../../components/ui'
 import { DEFAULT_REMINDERS, disableReminders, enableReminders, loadReminders, localTest, needsInstall, pushSupported, serverReady, serverTest, type Reminders } from '../../lib/push'
 import { db } from '../../db/db'
+import { openIcs, reminderEvents, shareIcs } from '../../lib/ics'
 import st from './Reminders.module.css'
 
 const DAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
@@ -79,13 +80,12 @@ export default function RemindersCard({ waterGoalMl, flash }: { waterGoalMl: num
         </span>
         <div className={st.rowText}>
           <div className={ui.rowTitle}>Reminders</div>
-          <div className={ui.rowSub}>{rem.on ? 'Skipped when you’ve already logged it' : 'Meals, water, weigh ins and workouts'}</div>
+          <div className={ui.rowSub}>{rem.on && serverReady() ? 'Skipped when you’ve already logged it' : 'Meals, water, weigh ins and workouts'}</div>
         </div>
         <Toggle on={rem.on} label="Reminders" onChange={(v) => !busy && setOn(v)} />
       </div>
 
       {needsInstall() && <p className={st.warn}>On iPhone, notifications only work after you add FitApp to your Home Screen: tap Share, then Add to Home Screen, then open it from there.</p>}
-      {!serverReady() && <p className={st.warn}>The reminder server isn’t connected yet, so only the test below works for now. Scheduled reminders start once it is.</p>}
 
       <AnimatePresence initial={false}>
         {rem.on && (
@@ -143,6 +143,33 @@ export default function RemindersCard({ waterGoalMl, flash }: { waterGoalMl: num
           </motion.div>
         )}
       </AnimatePresence>
+
+      {!serverReady() && (
+        <div className={st.cal}>
+          <div className={st.calHead}>
+            <CalendarPlus size={18} />
+            <div>
+              <div className={ui.rowTitle}>Ring on iPhone and Apple Watch</div>
+              <div className={ui.rowSub}>
+                {reminderEvents(rem).length} alerts a day go into Apple Calendar. They work with the app closed, no server needed.
+              </div>
+            </div>
+          </div>
+          <div className={st.calBtns}>
+            <Button block onClick={() => openIcs(rem)}>
+              <CalendarPlus size={16} /> Add to Calendar
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => shareIcs(rem).catch(() => {})}
+              aria-label="Save the calendar file"
+            >
+              <Share size={16} />
+            </Button>
+          </div>
+          <p className={st.calNote}>Tap Add All when Calendar opens. If nothing opens, use the share button, save to Files and tap the file there. Changed a time later? Delete the old FitApp events first (tap one, Delete Event, Delete All Future Events), then add again.</p>
+        </div>
+      )}
 
       <div className={st.tests}>
         <Button

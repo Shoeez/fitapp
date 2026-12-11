@@ -8,11 +8,10 @@ import s from './UpdateToast.module.css'
 
 // what this build adds, shown once after updating
 const NEW = [
-  'Report has Overview, Calendar, Body and Training. Tap any day in Calendar to see what you ate, trained and how you slept',
-  'Train shows your next workout, weekly goal, which muscles are ready and your recent bests',
-  'Ask the coach about your history, like total training time or when you ate something, and have it change your routines',
-  'Trophies are now medals that show how close you are to the next one',
-  'No more sounds on rewards, just taps',
+  'Reminders can now ring on your iPhone and Apple Watch through Apple Calendar, no server needed. Settings, Reminders, Add to Calendar',
+  'Connect Gmail to turn takeout and delivery receipts into logged meals with one tap',
+  'With Google connected, the coach sees today and tomorrow on your calendar and plans food and workouts around them',
+  'Run the Apple Health shortcut straight from Settings',
 ]
 
 export default function UpdateToast() {

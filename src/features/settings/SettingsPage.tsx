@@ -11,6 +11,7 @@ import { fmtNumber } from '../../lib/stats'
 import { isStandalone } from '../../lib/platform'
 import { saveProfile, useTargets } from '../../lib/profile'
 import RemindersCard from './RemindersCard'
+import GoogleCard from '../connect/GoogleCard'
 import AiConnect from '../../components/AiConnect'
 import { PROVIDERS, saveAi, useAi } from '../../lib/ai'
 import { pasteHealth } from '../../lib/health'
@@ -181,8 +182,10 @@ export default function SettingsPage() {
         <AiConnect open={aiOpen} onClose={() => setAiOpen(false)} />
       </Section>
 
-      <Section title="Apple Health and Watch">
+      <Section title="Connections">
         <HealthCard flash={flash} />
+        <div className={st.gap} />
+        <GoogleCard Row={Row} flash={flash} />
       </Section>
 
       <Section title="Reminders">
@@ -436,7 +439,7 @@ function HealthCard({ flash }: { flash: (m: string) => void }) {
   return (
     <>
       <div className={st.group}>
-        <Row label="Import from Apple Health" sub={last ? `Last import ${relativeDay(last).toLowerCase()}` : 'Steps, active calories, sleep, weight and resting heart rate'}>
+        <Row label="Apple Health and Watch" sub={last ? `Last import ${relativeDay(last).toLowerCase()}` : 'Steps, active calories, sleep, weight and resting heart rate'}>
           <Button
             small
             onClick={async () => {
@@ -451,6 +454,15 @@ function HealthCard({ flash }: { flash: (m: string) => void }) {
             Paste
           </Button>
         </Row>
+        {last && (
+          <Row
+            label="Run the shortcut"
+            sub="Opens Shortcuts, come back and tap Paste"
+            onClick={() => {
+              location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent('FitApp Health')
+            }}
+          />
+        )}
         <Row label={how ? 'Hide setup' : 'Set up the shortcut'} sub="One time, about 3 minutes" onClick={() => setHow(!how)} />
       </div>
       {how && (

@@ -43,7 +43,7 @@ export class AiError extends Error {
 export type Img = { data: string; mime: string }
 
 // one request, JSON back, same shape for every provider
-async function askJson<T>(cfg: AiConfig, system: string, text: string, schema: object, img?: Img): Promise<T> {
+export async function askJson<T>(cfg: AiConfig, system: string, text: string, schema: object, img?: Img): Promise<T> {
   if (cfg.provider === 'anthropic') {
     const { default: Anthropic } = await import('@anthropic-ai/sdk')
     const client = new Anthropic({ apiKey: cfg.key, dangerouslyAllowBrowser: true })

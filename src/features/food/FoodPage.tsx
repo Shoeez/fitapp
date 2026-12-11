@@ -2,7 +2,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useEffect, useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { AnimatePresence, motion } from 'motion/react'
-import { Bookmark, CalendarDays, MoreHorizontal, ArrowRightLeft, Camera, ScanBarcode, ChevronLeft, ChevronRight, CopyPlus, Plus, Trash2 } from 'lucide-react'
+import { Bookmark, CalendarDays, Mail, MoreHorizontal, ArrowRightLeft, Camera, ScanBarcode, ChevronLeft, ChevronRight, CopyPlus, Plus, Trash2 } from 'lucide-react'
 import { db, uid } from '../../db/db'
 import type { FoodEntry, MealType } from '../../db/types'
 import { Button, Chips, IconButton, Page, Sheet, cx, ui } from '../../components/ui'
@@ -18,6 +18,8 @@ import QuickLog from './QuickLog'
 import WaterSheet from './WaterSheet'
 import FastCard from './FastCard'
 import { saveMeal } from '../../lib/meals'
+import OrdersSheet from '../connect/OrdersSheet'
+import { getGoogle, type OrderStore } from '../../lib/google'
 import st from './Food.module.css'
 
 type DayState = 'ok' | 'over' | 'partial' | 'none' | 'future'
@@ -28,7 +30,13 @@ const weekNo = (d: Date) => {
 }
 
 export default function FoodPage() {
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
+  const [orders, setOrders] = useState(params.get('orders') === '1')
+  const google = !!getGoogle()?.email
+  const newOrders = useLiveQuery(async () => {
+    const o = (await db.kv.get('gmailOrders'))?.value as OrderStore | undefined
+    return o ? o.orders.filter((x) => !o.logged.includes(x.id)).length : 0
+  }, [])
   // the Report calendar opens a past day here
   const asked = params.get('date')
   const [date, setDate] = useState(() => (asked && asked <= dayKey() ? asked : dayKey()))
@@ -140,6 +148,12 @@ export default function FoodPage() {
           <ChevronRight size={22} />
         </IconButton>
         <div className={st.topBtns}>
+          {google && (
+            <button type="button" className={st.topBtn} aria-label="Food orders from Gmail" onClick={() => setOrders(true)}>
+              <Mail size={18} />
+              {!!newOrders && <span className={st.topBadge}>{newOrders}</span>}
+            </button>
+          )}
           <button type="button" className={st.topBtn} aria-label="Scan a barcode" onClick={() => {
             setScanTop(true)
             setAdding(null)
@@ -268,6 +282,19 @@ export default function FoodPage() {
           </div>
         </div>
       </Reveal>
+
+      <OrdersSheet
+        open={orders}
+        onClose={() => {
+          setOrders(false)
+          if (params.has('orders')) {
+            params.delete('orders')
+            setParams(params, { replace: true })
+          }
+        }}
+        back="/food?orders=1"
+        autoScan={params.get('orders') === '1'}
+      />
 
       {isToday && (
         <Reveal i={3}>
