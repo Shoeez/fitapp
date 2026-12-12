@@ -7,6 +7,7 @@ import { replaceRoutines, routinesFor, scheduleOn, type Length, type Level } fro
 import { saveDay } from '../../lib/journal'
 import { loadReminders } from '../../lib/push'
 import Commit from './Commit'
+import bs from './Build.module.css'
 import type { Equipment, Profile, Sex } from '../../db/types'
 import { Button, IconButton, Page, cx, ui } from '../../components/ui'
 import Body, { bodyLevel, type Region } from '../../components/Body'
@@ -354,46 +355,70 @@ function Building({ sex, now, goal, name, rows, onDone }: { sex: Sex; now: numbe
   const part = active >= 0 && lines.length ? Math.min(1, w / lines.length) : 0
   const pct = Math.min(1, (doneN + part) / rows.length)
   const lvl = Math.round(now + (goal - now) * pct)
+  const finished = k > rows.length
+  const line = finished ? 'All set' : active >= 0 ? lines[Math.min(w, lines.length - 1)] : 'Reading your answers'
   return (
-    <div className={st.build}>
-      <div className={st.buildStage}>
-        <svg viewBox="0 0 200 200" className={st.buildRing} aria-hidden>
-          <circle cx="100" cy="100" r="96" />
-          <motion.circle cx="100" cy="100" r="96" pathLength={1} initial={{ pathLength: 0 }} animate={{ pathLength: pct }} transition={{ type: 'spring', stiffness: 50, damping: 16 }} />
+    <div className={bs.wrap}>
+      <div className={bs.stage}>
+        <svg viewBox="0 0 200 200" className={bs.ring} aria-hidden>
+          <defs>
+            <linearGradient id="bring" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor="#ffb27a" />
+              <stop offset="1" stopColor="var(--accent)" />
+            </linearGradient>
+          </defs>
+          <circle cx="100" cy="100" r="94" className={bs.track} />
+          {Array.from({ length: 60 }, (_, i) => (
+            <line key={i} x1="100" y1="2" x2="100" y2={i % 5 ? 6 : 9} className={bs.tickMark} data-on={i / 60 < pct || undefined} transform={`rotate(${i * 6 + 90} 100 100)`} />
+          ))}
+          <motion.circle cx="100" cy="100" r="94" className={bs.arc} pathLength={1} initial={{ pathLength: 0 }} animate={{ pathLength: pct }} transition={{ type: 'spring', stiffness: 50, damping: 16 }} />
         </svg>
-        <div className={st.buildFig}>
+        <div className={bs.fig}>
           <ParticleBody sex={sex} level={lvl} />
         </div>
+        <div className={bs.pct} data-done={finished || undefined}>
+          <span className="num">{Math.round(pct * 100)}</span>%
+        </div>
       </div>
-      <motion.h2 className={st.buildTitle} initial={{ opacity: 0, y: -12, filter: 'blur(8px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ type: 'spring', stiffness: 160, damping: 18 }}>
-        {k > rows.length ? `Ready, ${name}` : `Building your plan, ${name}`}
+
+      <motion.h2 key={String(finished)} className={bs.title} initial={{ opacity: 0, y: 8, filter: 'blur(6px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ type: 'spring', stiffness: 180, damping: 20 }}>
+        {finished ? `Your plan is ready, ${name}` : `Building your plan, ${name}`}
       </motion.h2>
-      <p className={st.buildPct}>
-        <span className="num">{Math.round(pct * 100)}%</span>
+      <div className={bs.line}>
         <AnimatePresence mode="wait">
-          <motion.span key={`${active}-${w}`} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }}>
-            {k > rows.length ? 'Done' : active >= 0 ? lines[Math.min(w, lines.length - 1)] : 'Reading your answers'}
+          <motion.span key={line} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }}>
+            {!finished && <i className={bs.pulse} />}
+            {line}
           </motion.span>
         </AnimatePresence>
-      </p>
-      <div className={st.buildRows}>
-        {rows.map((r, j) => (
-          <motion.div
-            key={r.label}
-            className={st.buildRow}
-            data-done={j < doneN || undefined}
-            initial={{ opacity: 0, y: -14, filter: 'blur(6px)' }}
-            animate={j < doneN ? { opacity: 1, y: 0, filter: 'blur(0px)' } : j === active ? { opacity: 0.75, y: 0, filter: 'blur(0px)' } : { opacity: 0.28, y: 0, filter: 'blur(0px)' }}
-            transition={{ type: 'spring', stiffness: 220, damping: 20 }}
-          >
-            <span className={st.buildLabel}>
-              {r.label}
-              <small>{j < doneN ? r.sub : j === active ? 'Working it out…' : 'Waiting'}</small>
-            </span>
-            <b className="num">{j < doneN ? r.text ?? <Num value={r.value} format={r.fmt} /> : j === active ? <span className={st.spin} /> : '—'}</b>
-            <i>{r.unit}</i>
-          </motion.div>
-        ))}
+      </div>
+
+      <div className={bs.grid}>
+        {rows.map((r, j) => {
+          const state = j < doneN ? 'done' : j === active ? 'active' : 'wait'
+          return (
+            <motion.div key={r.label} className={bs.tile} data-s={state} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 + j * 0.05, type: 'spring', stiffness: 260, damping: 24 }}>
+              <div className={bs.label}>{r.label}</div>
+              <div className={bs.value}>
+                {state === 'done' ? (
+                  <motion.span initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 16 }}>
+                    <b className="num">{r.text ?? <Num value={r.value} format={r.fmt} />}</b>
+                    <small>{r.unit}</small>
+                  </motion.span>
+                ) : state === 'active' ? (
+                  <span className={bs.dots}>
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                ) : (
+                  <span className={bs.dash} />
+                )}
+              </div>
+              <div className={bs.sub}>{state === 'done' ? r.sub : state === 'active' ? 'Working it out' : ' '}</div>
+            </motion.div>
+          )
+        })}
       </div>
     </div>
   )

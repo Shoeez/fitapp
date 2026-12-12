@@ -8,10 +8,10 @@ import s from './UpdateToast.module.css'
 
 // what this build adds, shown once after updating
 const NEW = [
-  'Reminders can now ring on your iPhone and Apple Watch through Apple Calendar, no server needed. Settings, Reminders, Add to Calendar',
-  'Connect Gmail to turn takeout and delivery receipts into logged meals with one tap',
-  'With Google connected, the coach sees today and tomorrow on your calendar and plans food and workouts around them',
-  'Run the Apple Health shortcut straight from Settings',
+  'New daily check-in on Home: a sleep slider, battery levels for energy and a face for mood, one question at a time',
+  'Reminders can ring on your iPhone and Apple Watch through Apple Calendar. Settings, Reminders, Add to Calendar',
+  'Connect Gmail to turn takeout receipts into logged meals with one tap',
+  'With Google connected, the coach sees your calendar and plans around it',
 ]
 
 export default function UpdateToast() {
