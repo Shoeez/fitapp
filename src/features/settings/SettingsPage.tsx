@@ -16,6 +16,7 @@ import AiConnect from '../../components/AiConnect'
 import { PROVIDERS, saveAi, useAi } from '../../lib/ai'
 import { healthLink, pasteHealth, pullHealth } from '../../lib/health'
 import { PUSH_URL } from '../../lib/push-config'
+import { LATEST } from '../../data/changelog'
 import { BUILD, applyUpdate, checkNow, useWaiting } from '../../lib/updates'
 import st from './Settings.module.css'
 
@@ -281,11 +282,12 @@ export default function SettingsPage() {
       <Section title="App">
         <div className={st.group}>
           <AppVersion />
+          <Row label="What’s new" sub={`v${LATEST.version} · ${LATEST.title}`} onClick={() => nav('/settings/updates')} />
         </div>
       </Section>
 
       <p className={st.about}>
-        FitApp {__APP_VERSION__}. Exercise images come from the public-domain Free Exercise DB. General fitness information, not medical advice.
+        FitApp v{LATEST.version}. Exercise images come from the public-domain Free Exercise DB. General fitness information, not medical advice.
       </p>
 
       <Sheet open={!!snap} onClose={closeSnap} title={snap ? fmtDate(snap.at, { weekday: 'long', month: 'long', day: 'numeric' }) : ''}>

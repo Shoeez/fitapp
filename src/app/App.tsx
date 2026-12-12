@@ -15,6 +15,7 @@ import WorkoutPage from '../features/train/WorkoutPage'
 import ProgressPage from '../features/progress/ProgressPage'
 import SessionPage from '../features/progress/SessionPage'
 import SettingsPage from '../features/settings/SettingsPage'
+import UpdatesPage from '../features/settings/UpdatesPage'
 import FoodPage from '../features/food/FoodPage'
 import CoachPage from '../features/coach/CoachPage'
 import Onboarding from '../features/onboarding/Onboarding'
@@ -111,6 +112,7 @@ function Shell() {
           <Route path="/progress" element={<ProgressPage />} />
           <Route path="/progress/session/:id" element={<SessionPage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/settings/updates" element={<UpdatesPage />} />
           <Route path="/coach" element={<CoachPage />} />
           <Route path="*" element={<TodayPage />} />
         </Routes>

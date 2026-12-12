@@ -119,3 +119,10 @@
   font-weight: 650;
   font-size: var(--fs-md);
 }
+.newsAll {
+  height: 40px;
+  margin-top: -8px;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}

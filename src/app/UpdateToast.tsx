@@ -4,17 +4,15 @@ import { AnimatePresence, motion } from 'motion/react'
 import { ArrowDownToLine, Check, Sparkles } from 'lucide-react'
 import { BUILD, setWaiting } from '../lib/updates'
 import { Sheet } from '../components/ui'
+import { LATEST } from '../data/changelog'
+import { useNavigate } from 'react-router-dom'
 import s from './UpdateToast.module.css'
 
 // what this build adds, shown once after updating
-const NEW = [
-  'New daily check-in on Home: a sleep slider, battery levels for energy and a face for mood, one question at a time',
-  'Reminders can ring on your iPhone and Apple Watch through Apple Calendar. Settings, Reminders, Add to Calendar',
-  'Connect Gmail to turn takeout receipts into logged meals with one tap',
-  'With Google connected, the coach sees your calendar and plans around it',
-]
+const NEW = LATEST.items.map((i) => i.text)
 
 export default function UpdateToast() {
+  const nav = useNavigate()
   const [busy, setBusy] = useState(false)
   const {
     needRefresh: [needRefresh, setNeedRefresh],
@@ -70,7 +68,7 @@ export default function UpdateToast() {
           </motion.div>
         )}
       </AnimatePresence>
-      <Sheet open={news} onClose={() => setNews(false)} title="What’s new">
+      <Sheet open={news} onClose={() => setNews(false)} title={`What’s new in v${LATEST.version}`}>
         <div className={s.news}>
           <span className={s.newsIcon}>
             <Sparkles size={22} />
@@ -84,6 +82,16 @@ export default function UpdateToast() {
           </ul>
           <button type="button" className={s.newsGo} onClick={() => setNews(false)}>
             Got it
+          </button>
+          <button
+            type="button"
+            className={s.newsAll}
+            onClick={() => {
+              setNews(false)
+              nav('/settings/updates')
+            }}
+          >
+            See all updates
           </button>
         </div>
       </Sheet>
