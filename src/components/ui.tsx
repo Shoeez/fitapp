@@ -56,9 +56,10 @@ export function Header({ eyebrow, title, actions }: { eyebrow?: ReactNode; title
   )
 }
 
+// stays pinned while the page scrolls so back is always in reach
 export function BarHeader({ left, title, right }: { left?: ReactNode; title?: ReactNode; right?: ReactNode }) {
   return (
-    <header className={s.header}>
+    <header className={cx(s.header, s.barHeader)}>
       <div style={{ width: 44, flexShrink: 0 }}>{left}</div>
       <div className={s.titleSm}>{title}</div>
       <div style={{ minWidth: 44, flexShrink: 0, display: 'flex', justifyContent: 'flex-end' }}>{right}</div>

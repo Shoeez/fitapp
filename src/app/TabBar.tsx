@@ -20,7 +20,9 @@ const rubber = (x: number, max: number) => (x < 0 ? x * 0.3 : x > max ? max + (x
 export default function TabBar() {
   const { pathname } = useLocation()
   const nav = useNavigate()
-  const active = Math.max(0, TABS.findIndex((t) => t.match(pathname)))
+  // pages like Settings match no tab, tapping any tab still leaves them
+  const matched = TABS.findIndex((t) => t.match(pathname))
+  const active = Math.max(0, matched)
   const bar = useRef<HTMLDivElement>(null)
   const [tabW, setTabW] = useState(0)
   const [hover, setHover] = useState<number | null>(null)
@@ -78,7 +80,7 @@ export default function TabBar() {
     const left = bar.current!.getBoundingClientRect().left + PAD
     const i = indexAt(e.clientX - left - tabW / 2)
     animate(x, i * tabW, springy)
-    if (i !== active) {
+    if (i !== matched) {
       navigator.vibrate?.(8)
       nav(TABS[i].to)
     }

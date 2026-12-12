@@ -19,6 +19,9 @@ export const CHANGELOG: Release[] = [
       { kind: 'new', area: 'Settings', text: 'Reminders now come from the FitApp server and skip anything you’ve already logged' },
       { kind: 'new', area: 'Settings', text: 'This updates page, with every change since day one' },
       { kind: 'better', area: 'Home', text: 'Import from Apple Health in the check-in grabs synced numbers first' },
+      { kind: 'better', area: 'App', text: 'The back button stays at the top while you scroll Settings and other pages' },
+      { kind: 'fix', area: 'App', text: 'Tapping Home in the tab bar now leaves Settings' },
+      { kind: 'fix', area: 'Home', text: 'The check-in no longer overlaps the protein card' },
     ],
   },
   {
