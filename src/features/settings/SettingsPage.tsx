@@ -14,7 +14,7 @@ import RemindersCard from './RemindersCard'
 import GoogleCard from '../connect/GoogleCard'
 import AiConnect from '../../components/AiConnect'
 import { PROVIDERS, saveAi, useAi } from '../../lib/ai'
-import { healthLink, pasteHealth, pullHealth } from '../../lib/health'
+import { healthLink, pasteHealth, syncHealth, syncMessage } from '../../lib/health'
 import { PUSH_URL } from '../../lib/push-config'
 import { LATEST } from '../../data/changelog'
 import { BUILD, applyUpdate, checkNow, useWaiting } from '../../lib/updates'
@@ -62,9 +62,12 @@ export default function SettingsPage() {
     storageStatus().then((r) => setPersisted(r.persisted))
   }, [])
 
+  // a new message restarts the timer so it isn't cut short by the last one
+  const flashTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const flash = (m: string) => {
     setMsg(m)
-    setTimeout(() => setMsg(null), 2600)
+    clearTimeout(flashTimer.current)
+    flashTimer.current = setTimeout(() => setMsg(null), 2600)
   }
 
   const provider = ai && PROVIDERS.find((p) => p.id === ai.provider)
@@ -441,6 +444,11 @@ function HealthCard({ flash }: { flash: (m: string) => void }) {
   const last = useLiveQuery(async () => (await db.kv.get('healthAt'))?.value as number | undefined, [])
   const auto = useLiveQuery(async () => (await db.kv.get('healthAuto'))?.value as number | undefined, [])
   const online = !!PUSH_URL
+  // ready before the tap, iPhone only copies straight from the tap itself
+  const [link, setLink] = useState('')
+  useEffect(() => {
+    if (online) healthLink().then(setLink)
+  }, [online])
   return (
     <>
       <div className={st.group}>
@@ -448,9 +456,13 @@ function HealthCard({ flash }: { flash: (m: string) => void }) {
           <Button
             small
             onClick={async () => {
+              // with the server there is nothing to paste, just pull and say what happened
+              if (online) {
+                const r = await syncHealth()
+                if (r.kind === 'nokey') setHow(true)
+                return flash(syncMessage(r))
+              }
               try {
-                const got = online ? await pullHealth() : null
-                if (got?.length) return flash(`Got ${got.join(', ')}`)
                 const pasted = await pasteHealth()
                 flash(pasted?.length ? `Got ${pasted.join(', ')}` : 'Run the FitApp Health shortcut first')
               } catch {
@@ -468,7 +480,7 @@ function HealthCard({ flash }: { flash: (m: string) => void }) {
               variant="secondary"
               onClick={async () => {
                 try {
-                  await navigator.clipboard.writeText(await healthLink())
+                  await navigator.clipboard.writeText(link || (await healthLink()))
                   flash('Link copied')
                 } catch {
                   flash('Couldn’t copy, try again')

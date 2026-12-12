@@ -73,30 +73,47 @@ export const healthKey = async () => {
 export const healthLink = async () => (PUSH_URL ? `${PUSH_URL}/health?key=${await healthKey()}&tz=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}` : '')
 
 // pulls whatever the Shortcut sent since last time, runs on open and when the app comes back
+export type SyncResult = { kind: 'nokey' } | { kind: 'error' } | { kind: 'none'; at?: number } | { kind: 'got'; got: string[] }
 let pulling = false
-export const pullHealth = async () => {
-  if (!PUSH_URL || pulling) return null
+export const syncHealth = async (): Promise<SyncResult> => {
+  if (!PUSH_URL) return { kind: 'error' }
   const row = await db.kv.get('health-key')
-  if (!row) return null
+  if (!row) return { kind: 'nokey' }
+  if (pulling) return { kind: 'none' }
   pulling = true
   try {
     const res = await fetch(`${PUSH_URL}/health?key=${row.value}`)
-    if (!res.ok) return null
-    const data = (await res.json()) as { days?: Record<string, { text: string; at: number }> }
+    if (!res.ok) return { kind: 'error' }
+    const data = (await res.json()) as { days?: Record<string, { text: string; at: number }>; at?: number }
     const seen = ((await db.kv.get('healthPulled'))?.value as number | undefined) ?? 0
     const fresh = Object.entries(data.days ?? {})
       .filter(([, d]) => d.at > seen)
       .sort(([a], [b]) => a.localeCompare(b))
-    let got: string[] | null = null
-    for (const [, d] of fresh) got = await importHealth(d.text)
-    if (fresh.length) {
-      await db.kv.put({ key: 'healthPulled', value: Math.max(...fresh.map(([, d]) => d.at)) })
-      await db.kv.put({ key: 'healthAuto', value: Date.now() })
-    }
-    return got
+    if (!fresh.length) return { kind: 'none', at: data.at }
+    let got: string[] = []
+    for (const [, d] of fresh) got = (await importHealth(d.text)) ?? got
+    await db.kv.put({ key: 'healthPulled', value: Math.max(...fresh.map(([, d]) => d.at)) })
+    await db.kv.put({ key: 'healthAuto', value: Date.now() })
+    return { kind: 'got', got }
   } catch {
-    return null
+    return { kind: 'error' }
   } finally {
     pulling = false
   }
+}
+
+export const pullHealth = async () => {
+  const r = await syncHealth()
+  return r.kind === 'got' ? r.got : null
+}
+
+// what to tell someone after they tap Sync
+export const syncMessage = (r: SyncResult) => {
+  if (r.kind === 'got') return r.got.length ? `Got ${r.got.join(', ')}` : 'Synced'
+  if (r.kind === 'nokey') return 'Set up the shortcut first, the steps are below'
+  if (r.kind === 'error') return 'Couldn’t reach the sync server, check your connection'
+  if (!r.at) return 'Nothing from the shortcut yet. Run it once, then tap Sync'
+  const mins = Math.round((Date.now() - r.at) / 60000)
+  const ago = mins < 1 ? 'just now' : mins < 60 ? `${mins} min ago` : mins < 1440 ? `${Math.round(mins / 60)} h ago` : `${Math.round(mins / 1440)} d ago`
+  return `Up to date. The shortcut last sent ${ago}`
 }

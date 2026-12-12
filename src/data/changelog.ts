@@ -22,6 +22,7 @@ export const CHANGELOG: Release[] = [
       { kind: 'better', area: 'App', text: 'The back button stays at the top while you scroll Settings and other pages' },
       { kind: 'fix', area: 'App', text: 'Tapping Home in the tab bar now leaves Settings' },
       { kind: 'fix', area: 'Home', text: 'The check-in no longer overlaps the protein card' },
+      { kind: 'fix', area: 'Health', text: 'Sync no longer asks to paste. It tells you if the shortcut hasn’t sent anything yet' },
     ],
   },
   {

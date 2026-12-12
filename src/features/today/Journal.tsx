@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { ChevronRight, Footprints, HeartPulse, Moon, Pencil, Smile, Zap } from 'lucide-react'
 import { saveDay, useJournal, type Day } from '../../lib/journal'
-import { pasteHealth, pullHealth } from '../../lib/health'
+import { pasteHealth, syncHealth, syncMessage } from '../../lib/health'
+import { PUSH_URL } from '../../lib/push-config'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../db/db'
 import { haptic } from '../../lib/reward'
@@ -207,8 +208,9 @@ export default function Journal({ date }: { date: string }) {
                     className={st.health}
                     onClick={async () => {
                       haptic()
+                      if (PUSH_URL) return setHealthMsg(syncMessage(await syncHealth()))
                       try {
-                        const got = (await pullHealth()) ?? (await pasteHealth())
+                        const got = await pasteHealth()
                         setHealthMsg(got?.length ? `Got ${got.join(', ')}` : 'Run the FitApp Health shortcut first, then tap this')
                       } catch {
                         setHealthMsg('Allow paste when the phone asks')
