@@ -125,12 +125,58 @@ async function tick(env) {
 }
 
 const validId = (id) => typeof id === 'string' && /^[a-zA-Z0-9-]{8,64}$/.test(id)
+const validKey = (k) => typeof k === 'string' && /^[a-f0-9]{32}$/.test(k)
+
+// the Shortcut can send the Text line, JSON fields or a form, all end up as "fitapp k=v ..."
+async function healthText(req) {
+  const type = req.headers.get('content-type') || ''
+  let raw
+  if (type.includes('json')) {
+    const b = await req.json().catch(() => null)
+    if (!b || typeof b !== 'object') return null
+    if (typeof b.text === 'string') raw = b.text
+    else raw = 'fitapp ' + Object.entries(b).map(([k, v]) => `${k}=${String(v).trim()}`).join(' ')
+  } else if (type.includes('form')) {
+    const f = await req.formData().catch(() => null)
+    raw = f && String(f.get('text') || '')
+  } else raw = await req.text()
+  if (!raw || raw.length > 2000 || !/fitapp/i.test(raw)) return null
+  return raw.replace(/\s+/g, ' ').trim()
+}
+
+const safeDate = (tz) => {
+  try {
+    return localNow(tz || 'UTC').date
+  } catch {
+    return localNow('UTC').date
+  }
+}
+
+// inbox for Health numbers, the Shortcut posts and the app reads on open
+async function health(req, url, env) {
+  const key = url.searchParams.get('key')
+  if (!validKey(key)) return json(req, { error: 'bad key' }, 400)
+  const k = `health:${key}`
+  if (req.method === 'GET') return json(req, (await env.SUBS.get(k, 'json')) || { days: {} })
+  if (req.method !== 'POST') return json(req, { error: 'not found' }, 404)
+  const text = await healthText(req)
+  if (!text) return json(req, { error: 'expected a line starting with fitapp' }, 400)
+  const rec = (await env.SUBS.get(k, 'json')) || { days: {} }
+  const date = text.match(/date\s*[=:]\s*(\d{4}-\d{2}-\d{2})/i)?.[1] || url.searchParams.get('date') || safeDate(url.searchParams.get('tz'))
+  rec.days[date] = { text: /date\s*[=:]/i.test(text) ? text : `${text} date=${date}`, at: Date.now() }
+  // two weeks is plenty, the app keeps its own copy
+  for (const d of Object.keys(rec.days).sort().slice(0, -14)) delete rec.days[d]
+  rec.at = Date.now()
+  await env.SUBS.put(k, JSON.stringify(rec))
+  return new Response('Sent to FitApp', { headers: { 'content-type': 'text/plain', ...cors(req) } })
+}
 
 export default {
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors(req) })
     const url = new URL(req.url)
     if (url.pathname === '/vapid') return json(req, { key: env.VAPID_PUBLIC })
+    if (url.pathname === '/health') return health(req, url, env)
     if (req.method !== 'POST') return json(req, { ok: true, name: 'fitapp reminders' })
     const body = await req.json().catch(() => null)
     if (!body || !validId(body.id)) return json(req, { error: 'bad request' }, 400)

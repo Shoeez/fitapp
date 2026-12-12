@@ -6,7 +6,8 @@ import crypto from 'node:crypto'
 
 const NAME = 'fitapp-push'
 const API = 'https://api.cloudflare.com/client/v4'
-// in a Claude cloud session the proxy adds the token, locally set CLOUDFLARE_API_TOKEN
+// in a Claude cloud session the proxy adds the token, run with NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt
+// locally set CLOUDFLARE_API_TOKEN
 const token = process.env.CLOUDFLARE_API_TOKEN || 'from-proxy'
 
 const cf = async (path, init = {}) => {
@@ -34,11 +35,15 @@ if (!sub?.subdomain) {
 const url = `https://${NAME}.${sub.subdomain}.workers.dev`
 
 // keep existing keys on redeploy so phones stay subscribed
-let publicKey = null
-try {
-  const r = await fetch(url + '/vapid')
-  if (r.ok) publicKey = (await r.json()).key
-} catch {}
+// the app config holds the live key, fall back to asking the server
+const cfgPath = new URL('../src/lib/push-config.ts', import.meta.url)
+let publicKey = fs.readFileSync(cfgPath, 'utf8').match(/VAPID_PUBLIC = '([^']+)'/)?.[1] || null
+if (!publicKey) {
+  try {
+    const r = await fetch(url + '/vapid')
+    if (r.ok) publicKey = (await r.json()).key
+  } catch {}
+}
 const bindings = [{ type: 'kv_namespace', name: 'SUBS', namespace_id: kv.id }]
 if (publicKey) {
   bindings.push({ type: 'plain_text', name: 'VAPID_PUBLIC', text: publicKey })
@@ -58,5 +63,5 @@ await cf(`/accounts/${acc}/workers/scripts/${NAME}`, { method: 'PUT', body: form
 await cf(`/accounts/${acc}/workers/scripts/${NAME}/schedules`, { method: 'PUT', body: JSON.stringify([{ cron: '*/5 * * * *' }]) })
 await cf(`/accounts/${acc}/workers/scripts/${NAME}/subdomain`, { method: 'POST', body: JSON.stringify({ enabled: true }) })
 
-fs.writeFileSync(new URL('../src/lib/push-config.ts', import.meta.url), `// written by worker/deploy.mjs\nexport const PUSH_URL = '${url}'\nexport const VAPID_PUBLIC = '${publicKey}'\n`)
+fs.writeFileSync(cfgPath, `// written by worker/deploy.mjs\nexport const PUSH_URL = '${url}'\nexport const VAPID_PUBLIC = '${publicKey}'\n`)
 console.log('live at', url)

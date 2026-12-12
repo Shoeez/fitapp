@@ -14,7 +14,8 @@ import RemindersCard from './RemindersCard'
 import GoogleCard from '../connect/GoogleCard'
 import AiConnect from '../../components/AiConnect'
 import { PROVIDERS, saveAi, useAi } from '../../lib/ai'
-import { pasteHealth } from '../../lib/health'
+import { healthLink, pasteHealth, pullHealth } from '../../lib/health'
+import { PUSH_URL } from '../../lib/push-config'
 import { BUILD, applyUpdate, checkNow, useWaiting } from '../../lib/updates'
 import st from './Settings.module.css'
 
@@ -432,38 +433,60 @@ function AppVersion() {
   )
 }
 
-// a Shortcut reads Health and copies the numbers, the app pastes them in
+// a Shortcut reads Health and sends the numbers to the server, or copies them for Paste
 function HealthCard({ flash }: { flash: (m: string) => void }) {
   const [how, setHow] = useState(false)
   const last = useLiveQuery(async () => (await db.kv.get('healthAt'))?.value as number | undefined, [])
+  const auto = useLiveQuery(async () => (await db.kv.get('healthAuto'))?.value as number | undefined, [])
+  const online = !!PUSH_URL
   return (
     <>
       <div className={st.group}>
-        <Row label="Apple Health and Watch" sub={last ? `Last import ${relativeDay(last).toLowerCase()}` : 'Steps, active calories, sleep, weight and resting heart rate'}>
+        <Row label="Apple Health and Watch" sub={last ? `Last import ${relativeDay(last).toLowerCase()}${auto ? ', syncing on its own' : ''}` : 'Steps, active calories, sleep, weight and resting heart rate'}>
           <Button
             small
             onClick={async () => {
               try {
-                const got = await pasteHealth()
-                flash(got?.length ? `Got ${got.join(', ')}` : 'Run the FitApp Health shortcut first')
+                const got = online ? await pullHealth() : null
+                if (got?.length) return flash(`Got ${got.join(', ')}`)
+                const pasted = await pasteHealth()
+                flash(pasted?.length ? `Got ${pasted.join(', ')}` : 'Run the FitApp Health shortcut first')
               } catch {
                 flash('Allow paste when the phone asks')
               }
             }}
           >
-            Paste
+            {online ? 'Sync' : 'Paste'}
           </Button>
         </Row>
+        {online && (
+          <Row label="Copy sync link" sub="The Shortcut sends your numbers here, keep it private">
+            <Button
+              small
+              variant="secondary"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(await healthLink())
+                  flash('Link copied')
+                } catch {
+                  flash('Couldn’t copy, try again')
+                }
+              }}
+            >
+              Copy
+            </Button>
+          </Row>
+        )}
         {last && (
           <Row
             label="Run the shortcut"
-            sub="Opens Shortcuts, come back and tap Paste"
+            sub={online ? 'Sends today’s numbers now' : 'Opens Shortcuts, come back and tap Paste'}
             onClick={() => {
               location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent('FitApp Health')
             }}
           />
         )}
-        <Row label={how ? 'Hide setup' : 'Set up the shortcut'} sub="One time, about 3 minutes" onClick={() => setHow(!how)} />
+        <Row label={how ? 'Hide setup' : 'Set up the shortcut'} sub="One time, about 5 minutes" onClick={() => setHow(!how)} />
       </div>
       {how && (
         <ol className={st.steps}>
@@ -475,11 +498,25 @@ function HealthCard({ flash }: { flash: (m: string) => void }) {
           <li>
             Add a Text action and type <code>fitapp steps= active= sleep= weight= rhr=</code>, putting each result after its = sign.
           </li>
-          <li>Add Copy to Clipboard. Run it, come back here and tap Paste. A button also shows up in the daily check-in on Home.</li>
-          <li>Optional: in Automation, run it every evening so the numbers are ready.</li>
+          {online ? (
+            <>
+              <li>Tap Copy sync link above. Back in Shortcuts, add Get Contents of URL and paste the link as the URL.</li>
+              <li>Tap Show More. Set Method to POST and Request Body to Form. Add a field named text and set its value to the Text from step 6.</li>
+              <li>Run it once. It should say Sent to FitApp, and the numbers show up here next time you open the app.</li>
+              <li>To make it automatic: go to Automation, tap +, pick Time of Day, set 9 PM and Daily, choose Run Immediately, then pick FitApp Health.</li>
+            </>
+          ) : (
+            <>
+              <li>Add Copy to Clipboard. Run it, come back here and tap Paste. A button also shows up in the daily check-in on Home.</li>
+              <li>Optional: in Automation, run it every evening so the numbers are ready.</li>
+            </>
+          )}
         </ol>
       )}
-      <p className={st.foot}>Web apps can’t read Health directly, Apple only allows that for App Store apps. The Shortcut is the bridge. Apple Watch data comes along since it syncs into Health.</p>
+      <p className={st.foot}>
+        Web apps can’t read Health directly, Apple only allows that for App Store apps. The Shortcut is the bridge. Apple Watch data comes along since it syncs into Health.
+        {online && ' iPhone locks Health data while the phone is locked, so pick a time you’re usually on your phone.'}
+      </p>
     </>
   )
 }

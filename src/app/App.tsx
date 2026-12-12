@@ -23,6 +23,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/db'
 import { dayKey } from '../lib/date'
 import { syncStatus } from '../lib/push'
+import { pullHealth } from '../lib/health'
 
 // any log today resends what is done, so reminders skip it
 function StatusSync() {
@@ -39,7 +40,11 @@ function StatusSync() {
 
 function AutoBackup() {
   useEffect(() => {
-    const run = () => autoSnapshot().catch(() => {})
+    const run = () => {
+      autoSnapshot().catch(() => {})
+      // numbers the Health Shortcut sent in the background
+      pullHealth()
+    }
     const t = setTimeout(run, 3000)
     const vis = () => document.visibilityState === 'visible' && run()
     document.addEventListener('visibilitychange', vis)

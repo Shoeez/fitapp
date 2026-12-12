@@ -1,6 +1,7 @@
 import { db, uid } from '../db/db'
 import { dayKey } from './date'
 import { saveDay } from './journal'
+import { PUSH_URL } from './push-config'
 
 // what the iPhone Shortcut copies, like "fitapp steps=8123 active=412 sleep=7.2 weight=198.4 rhr=58"
 export const parseHealth = (raw: string) => {
@@ -58,4 +59,44 @@ export const importHealth = async (raw: string) => {
 export const pasteHealth = async () => {
   const raw = await navigator.clipboard.readText()
   return importHealth(raw)
+}
+
+// private key in the sync link, the Shortcut posts to it and the app reads from it
+export const healthKey = async () => {
+  const row = await db.kv.get('health-key')
+  if (row) return row.value as string
+  const key = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('')
+  await db.kv.put({ key: 'health-key', value: key })
+  return key
+}
+
+export const healthLink = async () => (PUSH_URL ? `${PUSH_URL}/health?key=${await healthKey()}&tz=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}` : '')
+
+// pulls whatever the Shortcut sent since last time, runs on open and when the app comes back
+let pulling = false
+export const pullHealth = async () => {
+  if (!PUSH_URL || pulling) return null
+  const row = await db.kv.get('health-key')
+  if (!row) return null
+  pulling = true
+  try {
+    const res = await fetch(`${PUSH_URL}/health?key=${row.value}`)
+    if (!res.ok) return null
+    const data = (await res.json()) as { days?: Record<string, { text: string; at: number }> }
+    const seen = ((await db.kv.get('healthPulled'))?.value as number | undefined) ?? 0
+    const fresh = Object.entries(data.days ?? {})
+      .filter(([, d]) => d.at > seen)
+      .sort(([a], [b]) => a.localeCompare(b))
+    let got: string[] | null = null
+    for (const [, d] of fresh) got = await importHealth(d.text)
+    if (fresh.length) {
+      await db.kv.put({ key: 'healthPulled', value: Math.max(...fresh.map(([, d]) => d.at)) })
+      await db.kv.put({ key: 'healthAuto', value: Date.now() })
+    }
+    return got
+  } catch {
+    return null
+  } finally {
+    pulling = false
+  }
 }
